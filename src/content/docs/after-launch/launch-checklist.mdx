@@ -11,7 +11,7 @@ import Checklist from "../../../components/Checklist.astro";
 
 <Glance outcome="every launch risk ticked off or written down with a reason." time="About 1 to 2 hours" need="a deployed app" />
 
-This is the list a careful engineer runs before telling real people "it's live". Each item links to the page that explains it. For a weekend project shown to three friends you can skip plenty, but tick **Security** and **Money** before anyone else signs up.
+This is the list a careful engineer runs before telling real people "it's live". Each item links to the page that explains it. It works with any agent. For a weekend project shown to three friends you can skip plenty, but tick **Security** and **Money** before anyone else signs up.
 
 Go top to bottom, tick what's true, fix what isn't. Anything you skip, write down in your README or `docs/HANDBOOK.md` with a reason. A known gap is fine. A forgotten one isn't. Ticks save in your browser.
 
@@ -53,7 +53,7 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 - `lint`, `typecheck`, `test` and `build` pass locally. ([Tests and checks](/howtovibe/structure/tests-and-checks/))
 - CI runs the same checks on every push and pull request, and it's green. ([CI](/howtovibe/ship/ci/))
-- You've read the diff of the last few agent changes yourself. ([Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/))
+- You've read the diff of the last few agent changes yourself. Simon Willison calls review the bottleneck ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). ([Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/))
 - Every page has sensible empty, loading and error states.
 - The app works on a phone-sized screen.
 
@@ -74,6 +74,7 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 - You've walked through the common leaks and know which apply. ([The big ten](/howtovibe/security/the-big-ten/))
 - You know the first three steps if a key leaks. ([I leaked a key](/howtovibe/security/i-leaked-a-key/))
 - Dependabot alerts are on. ([Keep it updated](/howtovibe/after-launch/keep-it-updated/))
+- Any MCP server, skill or plugin you added is one you trust, read-only where possible, and not pointed at production data. ([MCP servers](/howtovibe/extend/mcp/))
 
 </Checklist>
 

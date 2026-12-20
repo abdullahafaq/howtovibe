@@ -10,10 +10,11 @@ import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you can pick a model tier for planning, building and reviewing, and know where to check current names." />
 
-A coding agent is the tool (Claude Code, Codex, Cursor) plus the model underneath, the AI brain that reads your code and writes answers. You can often pick the model. Pick by tier, so it stays true when names change.
+A coding agent is the tool (<Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" label="Cursor (now Grok Build)" />) plus the model underneath, the AI brain that reads your code and writes answers. You can often pick the model. Pick by tier, so it stays true when names change. Tool setup is in [Pick your tools](/howtovibe/agents/pick-your-tools/).
 
 ## Think in tiers
 
@@ -46,7 +47,7 @@ Leaderboards tell you who wins a test. Try two models on one real task from your
   ]}
 />
 
-Use the small model for chores like find-and-replace, test boilerplate and commit messages. A reviewer from another family catches different mistakes, see [Orchestration](/howtovibe/agents/orchestration/). Planning is covered in [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+Use the small model for chores like find-and-replace, test boilerplate and commit messages. A reviewer from another family catches different mistakes. Engineers also use a fresh reviewer for this ([habits](/howtovibe/agents/how-engineers-work/)). See [Orchestration](/howtovibe/agents/orchestration/). Planning is covered in [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
 
 ## Context size
 
@@ -55,8 +56,8 @@ Each model has a context window: how much text it can hold at once (prompt, file
 ## How to switch
 
 - **Claude Code:** type `/model`, or start with `claude --model <name>` using a name from the official page. See the [model config docs](https://code.claude.com/docs/en/model-config).
-- **Codex CLI:** use its model setting or `/model` command. See the [Codex repo](https://github.com/openai/codex).
-- **Cursor, OpenCode, T3 Code:** pick from the dropdown. T3 Code can change model mid-thread ([T3 Code](/howtovibe/agents/t3code/)).
+- **Codex CLI:** use its model setting or `/model` command. See the [Codex docs](https://learn.chatgpt.com/docs).
+- **Cursor (Grok Build), Copilot, Antigravity, OpenCode, T3 Code:** pick from the model dropdown or menu. See each tool's docs from [Pick your tools](/howtovibe/agents/pick-your-tools/). T3 Code can change model mid-thread ([T3 Code](/howtovibe/agents/t3code/)).
 
 ## Rules of thumb
 

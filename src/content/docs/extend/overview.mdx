@@ -1,0 +1,69 @@
+---
+title: "Extend your agent"
+description: The six ways to give a coding agent new abilities, and when each one is worth it.
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="you can name the six ways to extend an agent and pick the right one for a job." />
+
+Out of the box, a coding agent reads files and runs commands. You can teach it more. There are six ways, and they work on almost every agent: <Logo name="claude" />, <Logo name="codex" />, <Logo name="cursor" label="Cursor (now Grok Build)" />, <Logo name="copilot" />, <Logo name="antigravity" />, <Logo name="opencode" /> and others. The names of the files and commands change from tool to tool. The ideas don't.
+
+<Flow
+  label="The six ways, from simplest to most powerful"
+  items={[
+    { icon: "file-text", label: "Rules file", note: "Notes the agent reads every time", href: "/howtovibe/extend/rules-files/" },
+    { icon: "book-open", label: "Skill", note: "A recipe it loads when needed", href: "/howtovibe/extend/skills/" },
+    { icon: "package", label: "Plugin", note: "A bundle of the other ones", href: "/howtovibe/extend/plugins/" },
+    { icon: "plug", label: "MCP server", note: "A new tool or data source", href: "/howtovibe/extend/mcp/" },
+    { icon: "webhook", label: "Hook", note: "A script that always runs", href: "/howtovibe/extend/subagents-and-hooks/" },
+    { icon: "bot", label: "Subagent", note: "A helper with a fresh start", href: "/howtovibe/extend/subagents-and-hooks/" },
+  ]}
+/>
+
+## What each one is
+
+| Way | In one line | Everyday picture | Use it when | Skip it when |
+| --- | --- | --- | --- | --- |
+| **Rules file** | A markdown file the agent reads at the start of every session. | The house rules on the fridge. | The agent keeps getting a command or habit wrong. | The note only matters once. Just say it in the prompt. |
+| **Skill** | A folder with a `SKILL.md` the agent loads only when the task matches. | A recipe card in a drawer. | You repeat a procedure: a review, a release, a bug report. | A one-line rule is enough. Put it in the rules file. |
+| **Plugin** | A package that bundles skills, hooks, MCP servers and more. | A starter pack. | Someone you trust already made the bundle you need. | You only need one piece of it. |
+| **MCP server** | A program that gives the agent new tools or data. | A new tool in the toolbox. | No command-line tool exists, or you need a login (design files, tickets). | A plain shell command already does the job. |
+| **Hook** | A script the tool runs automatically at set moments. | A smoke alarm. It doesn't ask the agent. | A rule must never be broken, such as "tests pass before done". | A request in the prompt is enough. |
+| **Subagent** | A second agent with its own clean context that reports back. | Asking a colleague to go and read it for you. | Noisy research or an independent review. | A small task you can do in one go. It costs extra tokens. |
+
+Terms like context and token are in the [glossary](/howtovibe/reference/glossary/).
+
+## Start small
+
+Add things only when a real need shows up. Simon Willison and Armin Ronacher both prefer plain shell commands to MCP where a command works ([Willison](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/), [Ronacher](https://lucumr.pocoo.org/2025/6/12/agentic-coding/)). Agents are good at the shell, so write the example commands in your rules file first.
+
+A sensible order for a beginner:
+
+1. A short rules file ([next page](/howtovibe/extend/rules-files/)).
+2. One or two skills you have read ([Skills](/howtovibe/extend/skills/)).
+3. One MCP server, probably docs lookup ([MCP servers](/howtovibe/extend/mcp/)).
+4. Hooks, subagents and parallel agents, once one agent works reliably for you ([Subagents and hooks](/howtovibe/extend/subagents-and-hooks/)).
+
+Every add-on costs context: the agent sees a short description of each one in every session ([How agents read](/howtovibe/prompting/how-agents-read/)). More add-ons means slower, pricier and more confused. Anything you install can run commands on your machine, so read [Install safely](/howtovibe/extend/safety/) before you add anything.
+
+:::note[Cursor is now Grok Build]
+Cursor's docs now redirect to [Grok Build](https://docs.grok.com/build). Reports put the rename at the end of November 2026, but we haven't seen an official announcement, so check their site.
+:::
+
+<Checklist id="extend-overview" title="Check yourself">
+
+- You can say what each of the six is in one sentence.
+- You know your agent reads a rules file, and you know its file name.
+- You have a real problem in mind before you install anything.
+
+</Checklist>
+
+## Next
+
+[Rules files](/howtovibe/extend/rules-files/)

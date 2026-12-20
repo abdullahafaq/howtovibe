@@ -16,7 +16,11 @@ Not to start, but you'll learn some. You can build a small app by describing it 
 
 ### Which tool should I start with?
 
-Pick one agent and stick with it for your first project. Claude Code, Codex and Cursor are all good. [Pick your tools](/howtovibe/agents/pick-your-tools/) compares them. Look at [T3 Code](/howtovibe/agents/t3code/) later, once you're comfortable.
+Pick one agent and stick with it for your first project. Claude Code, Codex, Cursor (now Grok Build), Copilot and Antigravity are all good. [Pick your tools](/howtovibe/agents/pick-your-tools/) compares them. Look at [T3 Code](/howtovibe/agents/t3code/) later, once you're comfortable.
+
+### Which agent should I use?
+
+The one you will actually open every day, and that fits your budget. The habits matter more than the brand: small steps, a plan first, tests, and reading every diff ([how engineers work](/howtovibe/agents/how-engineers-work/)). If you already pay for ChatGPT, try Codex. If you use GitHub all day, try Copilot. If you like a normal editor, try Cursor. Each one reads `AGENTS.md`, so your project notes move with you. Compare them on [Pick your tools](/howtovibe/agents/pick-your-tools/).
 
 ### Do I need to plan before I build?
 
@@ -38,7 +42,15 @@ Long chats fill up. When the context window is full of old attempts, the agent d
 
 ### Can I use a skill or plugin I found online?
 
-Only from sources you trust. A skill or MCP server can run commands and read files on your machine, so a malicious one can do real harm. Read the source first and prefer people or companies you know. See [skills, MCP and plugins](/howtovibe/agents/skills-mcp-plugins/).
+Only from sources you trust. A skill or MCP server can run commands and read files on your machine, so a malicious one can do real harm. Read the source first and prefer people or companies you know. See [install safely](/howtovibe/extend/safety/).
+
+### Do I need skills or MCP?
+
+Not to start. A good `AGENTS.md`, small steps and tests get you far. Add a **skill** when you repeat the same procedure (a review, a release). Add an **MCP server** when your agent needs something it cannot do with plain commands, such as current library docs (Context7) or your error tracker. Simon Willison and Armin Ronacher both prefer plain shell commands where they work ([source](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/)). Start with one or two. See [Extend your agent](/howtovibe/extend/overview/), [skills](/howtovibe/extend/skills/) and [MCP servers](/howtovibe/extend/mcp/).
+
+### Is Cursor now Grok Build?
+
+Probably. Cursor's documentation now redirects to Grok Build at `docs.grok.com/build`, and several news sites report the rename happened at the end of November 2026. We have not found an official announcement, so treat the date as reported, not confirmed. The commands and file paths in the docs (`.cursor/rules`, `.cursor/mcp.json`) still use the Cursor names. Read the [Grok Build docs](https://docs.grok.com/build) for the current details.
 
 ## Safety and money
 

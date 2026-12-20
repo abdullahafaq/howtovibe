@@ -1,0 +1,108 @@
+---
+title: "Rules files"
+description: One short file of notes that every coding agent reads before it starts work.
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a short AGENTS.md in your project, and you know which file each agent reads." time="About 10 minutes" />
+
+A rules file is a README for the agent. It reads it at the start of every session, so you never repeat "use pnpm, not npm" again. [AGENTS.md](https://agents.md) is the open format most tools share. For the full walkthrough, see [AGENTS.md in depth](/howtovibe/structure/agents-md/).
+
+## Which file does each agent read?
+
+| Agent | Reads | Notes |
+| --- | --- | --- |
+| <Logo name="claude" /> | `CLAUDE.md` | Reads `AGENTS.md` only if there is no `CLAUDE.md`. Put `@AGENTS.md` inside `CLAUDE.md` to import it. ([docs](https://code.claude.com/docs/en/memory.md)) |
+| <Logo name="codex" /> | `AGENTS.md` | Global file at `~/.codex/AGENTS.md`. Closer files win. ([docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md)) |
+| <Logo name="cursor" label="Cursor (Grok Build)" /> | `AGENTS.md`, `.cursor/rules/*.mdc` | ([docs](https://docs.grok.com/build/agents-window/rules)) |
+| <Logo name="copilot" /> | `.github/copilot-instructions.md`, `AGENTS.md` | Also reads a root `CLAUDE.md` or `GEMINI.md`. ([docs](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)) |
+| <Logo name="antigravity" /> | `AGENTS.md` or `GEMINI.md`, `.agents/rules/*.md` | Rule files in `.agents/rules` need a `trigger` in their frontmatter or they are silently dropped. ([docs](https://antigravity.google/docs/rules)) |
+| <Logo name="gemini" /> | `GEMINI.md` | `AGENTS.md` only if you list it in `context.fileName` in settings. ([docs](https://geminicli.com/docs/cli/gemini-md/)) |
+| <Logo name="opencode" /> | `AGENTS.md` | Falls back to `CLAUDE.md`. ([docs](https://opencode.ai/docs/rules/)) |
+| <Logo name="windsurf" label="Windsurf (Devin Desktop)" /> | `AGENTS.md`, `.devin/rules/*.md` | Docs now live at docs.devin.ai. ([docs](https://docs.devin.ai/desktop/cascade/memories)) |
+| Kiro | `AGENTS.md`, `.kiro/steering/` | ([docs](https://kiro.dev/docs/steering/)) |
+
+Use one `AGENTS.md` and you cover nearly all of them. Only Claude Code and Gemini CLI need a small extra step.
+
+:::note[Gemini CLI]
+Free and Google One users were moved to Antigravity CLI (`agy`). Gemini CLI is still maintained for Code Assist Standard and Enterprise users, so only follow the Gemini row if you are one.
+:::
+
+## What goes in it
+
+<Compare>
+<Bad title="Too much">
+
+```md
+# Project
+This is a web app. We care about quality.
+Please write clean code and follow best practices.
+(200 more lines of general advice)
+```
+
+The agent already knows this. Long files bury the useful lines.
+
+</Bad>
+<Good title="Just enough">
+
+```md
+# Study Groups
+
+## Commands
+- Dev server: `pnpm dev`
+- Check everything: `pnpm lint && pnpm typecheck && pnpm test`
+
+## Conventions
+- Components live in `src/features/<name>/`.
+- Use the `Button` from `src/ui`. Don't add new packages.
+
+## Gotchas
+- Never edit `src/generated/`. Run `pnpm gen` instead.
+- Secrets go in `.env.local`, which is never committed.
+```
+
+</Good>
+</Compare>
+
+Three headings cover it: **commands** it can run, **conventions** to follow, and **gotchas** it can't guess.
+
+## Keep it short
+
+Anthropic, Cursor and agents.md all say the same: keep it short, and add a line only when the agent repeats a mistake ([Anthropic](https://code.claude.com/docs/en/best-practices), [Cursor](https://cursor.com/blog/agent-best-practices)). Mitchell Hashimoto calls this fixing the harness: when the agent errs, improve the file instead of just retrying ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
+
+<Prompt title="Make your first AGENTS.md">
+
+```md
+Read this project and write a short AGENTS.md at the root.
+Include only: the commands to run, test and lint; the conventions
+you can see in the code; and any gotchas you notice.
+Keep it under 40 lines. Don't invent anything you can't see in the files.
+Show me the file before saving it.
+```
+
+</Prompt>
+
+Then read it. If a line is wrong, the agent will follow the wrong line every time.
+
+<Checklist id="extend-rules-files" title="Check yourself">
+
+- `AGENTS.md` exists at your project root and is under 40 lines.
+- It has the commands to run, test and lint.
+- You know whether your agent reads it directly or needs an import.
+- Nothing in it is a secret. It gets committed.
+
+</Checklist>
+
+## Next
+
+[Skills](/howtovibe/extend/skills/)

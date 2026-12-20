@@ -13,10 +13,11 @@ import Bad from "../../../components/Bad.astro";
 import Good from "../../../components/Good.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="every table in your Supabase project has RLS on, with policies you tested as a second user." time="About 30 minutes" need="a Supabase project" />
 
-Row Level Security (RLS) is a Postgres feature that decides, row by row, who can see or change data. In a Supabase app it is the main lock on your database.
+Row Level Security (RLS) is a <Logo name="postgres" /> feature that decides, row by row, who can see or change data. In a <Logo name="supabase" /> app it is the main lock on your database.
 
 Supabase lets your frontend talk to the database directly, using a **publishable key** (the **anon key** in older projects). That key is public: it sits in your site's JavaScript. That is fine by design, **only** because RLS limits what it can do.
 
@@ -190,6 +191,17 @@ Add an index on user_id. Do not use the service role key anywhere in client code
 ```
 
 </Prompt>
+
+## If your agent connects to the database
+
+You can give an agent the [Supabase MCP server](https://supabase.com/docs/guides/getting-started/mcp) so it can read your schema and run SQL. This is powerful and risky. Supabase's own docs warn that data in your database (a support ticket, for example) can contain instructions that trick the agent into harmful queries, and say its protection against this is "not foolproof".
+
+- Use a **development project or branch**, not production.
+- Turn on **read-only** and scope it to one project by adding `?read_only=true&project_ref=<ref>` to the server URL.
+- Keep **manual approval** on for every tool call.
+- Never expose it to your customers.
+
+More in [MCP servers](/howtovibe/extend/mcp/) and [safety](/howtovibe/extend/safety/).
 
 <Checklist id="security-supabase-rls" title="Done when">
 

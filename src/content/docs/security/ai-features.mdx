@@ -105,6 +105,8 @@ You can't fully stop this with a clever prompt. Design as if it will happen:
 
 Be careful with fetched text too, like web pages, emails or uploaded files. They can hide instructions.
 
+The same risk applies to the coding agent you build with. Instructions hidden in an issue, a web page or a database row can steer it. Review commands before you approve them, and give it the least access it needs. The Claude Code [security docs](https://code.claude.com/docs/en/security) and Supabase's [MCP guide](https://supabase.com/docs/guides/getting-started/mcp) both warn about this. See [safety](/howtovibe/extend/safety/) for MCP servers and skills.
+
 ## Tell your agent
 
 Add this to your [AGENTS.md](/howtovibe/structure/agents-md/).

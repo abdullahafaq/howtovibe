@@ -79,6 +79,12 @@ Pages or Workers, strong for static sites and small apps, with a generous free t
 
 Terms: a **framework** is a ready-made structure for an app. A **database** stores data so it survives a restart, and **Postgres** is the most common proven choice. An **SDK** is a package that makes talking to a service easy. More in the [glossary](/howtovibe/reference/glossary/).
 
+:::tip[Keep dependencies few]
+Armin Ronacher advises being [conservative with dependencies](https://lucumr.pocoo.org/2025/6/12/agentic-coding/): plain functions and plain SQL beat a new library for small jobs. Agents make adding packages feel cheap, but each one is something you must keep updated.
+:::
+
+Whatever you choose, any coding agent can build it. To give your agent current docs for your framework, see [MCP servers](/howtovibe/extend/mcp/).
+
 ## What can change the answer
 
 - **"I already know X."** The best reason to deviate. Don't learn a new language and framework while building your first real product.

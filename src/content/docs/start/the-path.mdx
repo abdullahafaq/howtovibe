@@ -30,12 +30,14 @@ Every app you build with AI goes through the same steps, whether you notice or n
 
 Step 7 is **run**: monitoring, backups, a spending cap and updates ([After launch](/howtovibe/after-launch/monitoring/)). The build loop repeats for every task.
 
+The habit behind the whole path: plan first, work in small steps, and give the agent a way to check its work. Simon Willison and Harper Reed describe the same loop ([Reed's workflow](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)).
+
 ## Each step in brief
 
 1. **Spec.** A short written description: what the app does, who uses it, its pages, its data, its stack and what you're *not* building yet. It turns "make me an app" into a brief the AI can follow.
 2. **Plan.** For anything bigger than a weekend project: a product brief, a design, an architecture, a list of what could go wrong, and a roadmap of small tasks.
 3. **Structure.** Set up the repo (your project folder, tracked by git): sensible folders, an `AGENTS.md` of rules the AI reads every task, git, and automatic checks.
-4. **Build loop.** One small task at a time: write a clear prompt, let the agent make a small change, run it, read what changed, commit. See [Agents and models](/howtovibe/agents/pick-your-tools/).
+4. **Build loop.** One small task at a time: write a clear prompt, let the agent make a small change, run it, read what changed, commit. See [Pick your tools](/howtovibe/agents/pick-your-tools/). To teach your agent new tricks, see [rules files](/howtovibe/extend/rules-files/).
 5. **Check.** Before going public, scan for keys in the code, keys sent to the browser and databases anyone can read.
 6. **Ship.** A host, a database, environment variables for secrets, a domain, and CI (checks that run on every push).
 7. **Run.** Error alerts, backups, a spending cap and updates.
@@ -49,9 +51,9 @@ The three howtovibe tools cover different steps. You can use any one alone.
 | 1. Spec | <Logo name="specstarter" /> | Six clicks, a spec prompt and an `AGENTS.md` |
 | 1 to 3. Plan and structure | <Logo name="groundwork" /> | A full PRD, design, threat model, roadmap and a set-up repo |
 | 5. Check | <Logo name="vibepatrol" /> | `npx vibepatrol` scans for leaked keys and open data |
-| 4. Build | Your coding agent | This is its job |
+| 4. Build | Your coding agent (<Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" label="Cursor" />, <Logo name="copilot" label="Copilot" /> or similar) | This is its job |
 
-**specstarter or groundwork?** specstarter is the two-minute version: a web page, no install. groundwork is the full kickoff inside Claude Code and writes a whole `docs/` folder. Use specstarter for small projects and experiments. Use groundwork when the project matters, will last weeks, or has other people on it. The [toolkit overview](/howtovibe/toolkit/overview/) has more.
+**specstarter or groundwork?** specstarter is the two-minute version: a web page, no install. groundwork is the full kickoff inside <Logo name="claude" label="Claude Code" /> and writes a whole `docs/` folder. Use specstarter for small projects and experiments. Use groundwork when the project matters, will last weeks, or has other people on it. The [toolkit overview](/howtovibe/toolkit/overview/) has more.
 
 ## How much do you need?
 

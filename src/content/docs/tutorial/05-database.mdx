@@ -15,7 +15,7 @@ import Logo from "../../../components/Logo.astro";
 
 This is the most important step for safety. Everything happens locally first, in files you can review. Nothing touches a real project yet.
 
-<Logo name="supabase" /> Supabase lets the browser talk straight to your database with a **publishable key** (the old name was `anon` key). That key is public by design, so the only thing between a stranger and your students' data is **Row Level Security (RLS)**. Missing or sloppy RLS is the number one way vibe-coded Supabase apps leak. Read [Supabase RLS](/howtovibe/security/supabase-rls/) alongside this step.
+<Logo name="supabase" /> Supabase (which runs <Logo name="postgres" />) lets the browser talk straight to your database with a **publishable key** (the old name was `anon` key). That key is public by design, so the only thing between a stranger and your students' data is **Row Level Security (RLS)**. Missing or sloppy RLS is the number one way vibe-coded Supabase apps leak. Read [Supabase RLS](/howtovibe/security/supabase-rls/) alongside this step.
 
 Some rules must also hold when your page code has a bug. "Two people cannot hold the same pod at the same time" cannot be a check-then-save in the app, because two requests can both pass the check. The database must do both in one step.
 
@@ -33,7 +33,7 @@ More in the [glossary](/howtovibe/reference/glossary/).
 
 <Steps>
 
-1. **Start Docker Desktop.** The Supabase CLI runs a small copy of Supabase on your machine. Get [Docker Desktop](https://www.docker.com/products/docker-desktop/) if you do not have it.
+1. **Start Docker Desktop.** The [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) runs a small copy of Supabase on your machine. Get <Logo name="docker" label="Docker Desktop" /> if you do not have it.
 
 2. **Create the stack** on a new branch:
 
@@ -264,7 +264,7 @@ The groundwork example also refuses sign-ups from any email outside the universi
 
 ## Prove it with tests
 
-Untested rules are rules you hope work.
+Untested rules are rules you hope work. This is the habit of giving the agent a check it can run on its own work ([Simon Willison](https://simonwillison.net/2025/Oct/7/vibe-engineering/)). The tests use [pgTAP](https://pgtap.org) through [`supabase test db`](https://supabase.com/docs/guides/local-development/testing/overview).
 
 <Prompt title="Write the database tests">
 

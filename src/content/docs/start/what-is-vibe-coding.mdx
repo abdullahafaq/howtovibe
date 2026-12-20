@@ -10,14 +10,30 @@ import Compare from "../../../components/Compare.astro";
 import Bad from "../../../components/Bad.astro";
 import Good from "../../../components/Good.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you can explain vibe coding, name where it goes wrong, and describe the habits that fix it." />
 
-"Vibe coding" means building software by describing what you want to an AI and letting it write the code. Andrej Karpathy coined the term in early 2025 for a relaxed style where you "give in to the vibes" and barely read the code. It works surprisingly well, right up until it doesn't.
+"Vibe coding" means building software by describing what you want to an AI and letting it write the code. It works surprisingly well, right up until it doesn't.
+
+## Where the term came from
+
+Andrej Karpathy coined it in February 2025. His original post described fully giving in to the vibes and forgetting the code even exists (this wording comes from news reports of the post, as the post itself was not readable by us). Martin Fowler's [definition](https://martinfowler.com/bliki/VibeCoding.html) is simple: you don't look at the code the AI generated. Kent Beck draws the same line in [his writing on augmented coding](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes): in vibe coding you only care that the app behaves.
+
+Beck's alternative is **augmented coding**. You still use an AI to write the code, but you keep the same quality bar as hand-written code: tidy, tested, and understood. Some people now call this agentic engineering (news reports credit Karpathy with the term, but we haven't checked the original). This course teaches that second style, so your app doesn't fall apart at 70%.
+
+<Flow
+  label="Two ways to work with an AI"
+  items={[
+    { icon: "sparkles", label: "Vibe coding", note: "Accept the output, don't read the code. Fine for throwaway projects." },
+    { icon: "hard-hat", label: "Augmented coding", note: "Read, test and commit. Same quality bar as hand-written code." },
+  ]}
+/>
 
 ## What it looks like
 
-You open Claude Code, Cursor, Codex or Lovable and type:
+You open <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" label="Cursor (now Grok Build)" /> or Lovable and type:
 
 ```text
 Make me an app where students can make study groups for a module and join sessions.
@@ -50,7 +66,7 @@ None of these are coding problems. They are planning, structure and checking pro
 
 ## The engineer mindset
 
-You're the **lead engineer**. The AI is a fast, keen junior who never tires but doesn't ask enough questions. The AI types. You decide and check.
+You're the **lead engineer**. The AI is a fast, keen junior who never tires but doesn't ask enough questions. The AI types. You decide and check. Simon Willison says [review is the bottleneck](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/), so the habits below make review easy.
 
 <Compare>
 <Bad title="Vibe coder habit">

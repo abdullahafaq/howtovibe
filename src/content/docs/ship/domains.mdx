@@ -8,6 +8,7 @@ sidebar:
 import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="your own domain opens your live app over https." time="About 20 minutes, plus waiting for DNS" need="a deployed app and a card to buy the domain" />
@@ -44,11 +45,11 @@ You rarely invent these. Your host's dashboard tells you the exact record to add
 
 <Steps>
 
-1. **Buy the domain** from a registrar such as Cloudflare Registrar, Namecheap or Porkbun. Prices vary by ending (`.com`, `.dev`) and renewals can cost more than year one, so check the renewal price. Use a strong password and two-step login.
+1. **Buy the domain** from a registrar such as [Cloudflare Registrar](https://www.cloudflare.com/products/registrar/), [Namecheap](https://www.namecheap.com) or [Porkbun](https://porkbun.com). Prices vary by ending (`.com`, `.dev`) and renewals can cost more than year one, so check the renewal price. Use a strong password and two-step login.
 
 2. **Turn on auto-renew.**
 
-3. **Add the domain in your host.** In [Vercel](/howtovibe/ship/vercel/): Project Settings, Domains. In [Cloudflare](/howtovibe/ship/cloudflare/): your Worker's Settings, Domains and Routes.
+3. **Add the domain in your host.** In <Logo name="vercel" /> ([guide](/howtovibe/ship/vercel/), [docs](https://vercel.com/docs/domains)): Project Settings, Domains. In <Logo name="cloudflare" /> ([guide](/howtovibe/ship/cloudflare/), [docs](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)): your Worker's Settings, Domains and Routes.
 
 4. **Add the DNS records** the host asks for, at your registrar or DNS provider. If your domain is on Cloudflare, use its DNS tab.
 
@@ -60,7 +61,7 @@ You rarely invent these. Your host's dashboard tells you the exact record to add
    nslookup example.com
    ```
 
-   It should show an address. If the host's dashboard shows the domain as verified, you are done.
+   It should show an address. On Windows, `nslookup` works the same way. If the host's dashboard shows the domain as verified, you are done.
 
 </Steps>
 

@@ -10,33 +10,39 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="you have one terminal agent installed, signed in and printing a version number." time="About 15 minutes" need="Node, git and a terminal" />
+<Glance outcome="you have one coding agent installed, signed in and printing a version number." time="About 15 minutes" need="Node, git and a terminal" />
 
-There are lots of AI coding tools and they change every few months. You need one you understand well, plus a rough idea of what the others are for. Everything here is as of December 2026, so check each official page before you install.
+There are lots of AI coding tools and they change every few months. You need one you understand well, plus a rough idea of what the others are for. Everything here is as of December 2026. Check each official page before you install.
 
 ## Two kinds of tool
 
 **App builders** (Lovable, Bolt, v0): describe an app in a chat box and get a hosted first version in the browser. Great for a prototype.
 
-**Coding agents**: work on a real project folder on your computer, reading files, editing them and running commands. This is what you want for a real app, because the code lives in your own git repo ([Git workflow](/howtovibe/structure/git-workflow/)) and you can use every habit in this course.
+**Coding agents**: work on a real project folder on your computer. They read files, edit them and run commands. This is what you want for a real app, because the code lives in your own git repo ([Git workflow](/howtovibe/structure/git-workflow/)) and every habit in this course applies.
 
 ## The coding agents
 
 <Tools cols={3}>
-<Tool name="claude" for="Terminal agent by Anthropic" href="https://claude.com/product/claude-code">Also in VS Code, JetBrains, a desktop app and the web.</Tool>
-<Tool name="codex" for="Terminal agent by OpenAI">Sign in with ChatGPT when you run it.</Tool>
-<Tool name="cursor" for="Editor with an agent" href="https://cursor.com">A fork of VS Code with an agent built in.</Tool>
-<Tool name="github" label="GitHub Copilot" for="CLI and editor extension" href="https://docs.github.com/en/copilot">Also an extension in VS Code. Many students get it free.</Tool>
-<Tool name="v0" for="App builder" href="https://v0.app">Runs in the browser. Nothing to install.</Tool>
+<Tool name="claude" for="Terminal agent by Anthropic" href="https://code.claude.com/docs/en/overview">Also in VS Code, JetBrains, a desktop app and the web.</Tool>
+<Tool name="codex" for="Agent by OpenAI" href="https://github.com/openai/codex">CLI, desktop app and IDE extension. Sign in with ChatGPT.</Tool>
+<Tool name="cursor" label="Cursor (Grok Build)" for="Editor with an agent" href="https://docs.grok.com/build">Cursor's docs now redirect to Grok Build. Same app idea, new name.</Tool>
+<Tool name="copilot" for="By GitHub" href="https://docs.github.com/en/copilot">CLI, VS Code agent mode and a cloud agent. Many students get it free.</Tool>
+<Tool name="antigravity" for="By Google" href="https://antigravity.google/docs">IDE, app and the <code>agy</code> CLI. It replaced Gemini CLI for free users.</Tool>
+<Tool name="opencode" for="Open source terminal agent" href="https://opencode.ai/docs/">Works with many model providers.</Tool>
 <Tool name="t3code" for="One app for several agents" href="/howtovibe/agents/t3code/">Drives the agents you already have. See the T3 Code page.</Tool>
 </Tools>
 
-Lovable ([lovable.dev](https://lovable.dev)) and Bolt ([bolt.new](https://bolt.new)) are the other big app builders, and OpenCode is an open-source terminal agent that can use many model providers.
+:::note[Cursor is now Grok Build]
+Cursor's docs now redirect to [Grok Build](https://docs.grok.com/build). News sites report the rename happened on 30 November 2026, but we haven't found an official announcement, so treat the date as reported, not confirmed. Its rules files are still called `.cursor/rules`.
+:::
+
+Gemini CLI still exists, but free and Google One users were moved to Antigravity's `agy` CLI. Gemini CLI remains for Code Assist Standard and Enterprise ([README](https://github.com/google-gemini/gemini-cli)). Lovable ([lovable.dev](https://lovable.dev)) and Bolt ([bolt.new](https://bolt.new)) are the other big app builders. <Logo name="v0" /> is the one from Vercel.
 
 ## Install one
 
-Install commands are copied from each tool's official docs. Check the version after installing.
+Commands are copied from each tool's official docs. Check the version afterwards.
 
 <Tabs>
 <TabItem label="Claude Code">
@@ -52,82 +58,104 @@ irm https://claude.ai/install.ps1 | iex
 brew install --cask claude-code
 ```
 
-Sign in with a Claude subscription or an Anthropic Console account by running `claude`.
+Then run `claude` and sign in with a Claude plan or an Anthropic Console account. Source: [Claude Code overview](https://code.claude.com/docs/en/overview).
 
 ```bash
 claude --version
 ```
 
 </TabItem>
-<TabItem label="Codex CLI">
+<TabItem label="Codex">
 
 ```bash
+# macOS, Linux
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+
+# or with npm or Homebrew
 npm install -g @openai/codex
-# or
 brew install --cask codex
 ```
 
-Choose "Sign in with ChatGPT" when you run `codex`.
+Run `codex` and choose "Sign in with ChatGPT". Source: [openai/codex](https://github.com/openai/codex). The docs now live at [learn.chatgpt.com/docs](https://learn.chatgpt.com/docs).
 
 ```bash
 codex --version
 ```
 
 </TabItem>
-<TabItem label="Copilot CLI">
+<TabItem label="Cursor / Grok Build">
+
+We didn't verify an install command for this one. Follow the [Grok Build docs](https://docs.grok.com/build) for the current download and sign-in steps.
+
+</TabItem>
+<TabItem label="Copilot">
 
 ```bash
 npm install -g @github/copilot   # needs Node 22+
 # or
 brew install --cask copilot-cli
-# or on Windows
 winget install GitHub.Copilot
+# or
+curl -fsSL https://gh.io/copilot-install | bash
 ```
 
-Type `/login` inside it to sign in.
+Type `/login` inside it to sign in. Source: [Install Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli).
+
+</TabItem>
+<TabItem label="Antigravity">
+
+Google ships an installer for macOS, Linux and Windows. We couldn't confirm the exact command text, so copy it from the [Antigravity docs](https://antigravity.google/docs). Afterwards, check it worked:
+
+```bash
+agy --version
+```
 
 </TabItem>
 <TabItem label="OpenCode">
 
 ```bash
 curl -fsSL https://opencode.ai/v2/install | bash
+# or
+brew install anomalyco/tap/opencode-v2
+npm install -g @opencode/cli
 ```
 
-Sign in with `opencode auth login`.
+Sign in with `opencode auth login`. The live docs describe a "v2", and older guides differ, so follow the [official docs](https://opencode.ai/docs/).
 
 </TabItem>
-<TabItem label="Cursor">
+<TabItem label="T3 Code">
 
-Download it from [cursor.com](https://cursor.com) and sign in with a Cursor account.
+```bash
+brew install --cask t3-code   # macOS
+winget install T3Tools.T3Code # Windows
+```
+
+T3 Code is not an agent itself. Install an agent first, then see [T3 Code](/howtovibe/agents/t3code/).
 
 </TabItem>
 </Tabs>
 
-:::note[Installers change]
-If a command fails, open the tool's official page (linked in [Further reading](/howtovibe/reference/further-reading/)) and copy the current one. Never run an install command from a random blog or a stranger's message.
+:::caution[Installers change]
+If a command fails, open the tool's official page and copy the current one. Never run an install command from a random blog or a stranger's message.
 :::
-
-## About app builders
-
-- They can connect to GitHub, so you can pull the code into a coding agent later. Do this early, before the code gets large.
-- They're quick but easy to outgrow: you hit a wall when you need exact control, tests, or a fix for a bug the builder keeps looping on.
 
 ## Which should I start with?
 
 | You are... | Start with |
 | --- | --- |
-| Brand new, want something on screen today | An app builder, then export to GitHub |
-| Ready to build a real app and learn properly | Claude Code or Codex, or Cursor if you prefer an editor |
+| Brand new, want something on screen today | An app builder, then export to GitHub early |
+| Ready to build a real app and learn properly | Claude Code or Codex in a terminal |
+| Prefer an editor to a terminal | Cursor (Grok Build), Antigravity or Copilot in VS Code |
 | Already paying for Copilot | Copilot, then add a terminal agent |
 | Want to try many models | OpenCode, or [T3 Code](/howtovibe/agents/t3code/) |
 
-A sensible default: **one terminal agent and one editor.** What you learn transfers, because they all read `AGENTS.md` or something like it ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)).
+A sensible default: **one terminal agent and one editor.** What you learn transfers, because nearly all of them read `AGENTS.md` ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)). Every agent runs the same loop: read the prompt, look at files, change things, run commands, report back. Your [prompt](/howtovibe/prompting/the-prompt-shape/), [small steps](/howtovibe/prompting/small-steps/) and tests matter far more than the logo.
 
-Every agent runs the same loop: read the prompt, look at files, change things, run commands, report back. Your [prompt](/howtovibe/prompting/the-prompt-shape/), [small steps](/howtovibe/prompting/small-steps/) and tests matter far more than the logo. See [Models](/howtovibe/agents/models/) and [Costs and limits](/howtovibe/agents/costs-and-limits/) before you pay for anything.
+Next, see how experienced engineers use these tools: [How engineers actually work with agents](/howtovibe/agents/how-engineers-work/). Then read [Models](/howtovibe/agents/models/) and [Costs and limits](/howtovibe/agents/costs-and-limits/) before you pay for anything.
 
 <Checklist id="agents-pick-your-tools" title="Check yourself">
 
-- One terminal agent is installed and prints a version number.
+- One agent is installed and prints a version number.
 - You signed in and ran it inside a project folder.
 - You know why an app builder's code should move to git early.
 
@@ -135,4 +163,4 @@ Every agent runs the same loop: read the prompt, look at files, change things, r
 
 ## Next
 
-[Models](/howtovibe/agents/models/)
+[How engineers actually work with agents](/howtovibe/agents/how-engineers-work/)

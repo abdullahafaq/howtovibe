@@ -1,37 +1,78 @@
 ---
 title: Further reading
-description: Official docs for the tools in the course, a few trusted references, and the three howtovibe toolkit repos.
+description: Primary sources on how engineers work with agents, plus official docs for every tool in the course.
 sidebar:
   order: 4
 ---
 
-Official docs beat old blog posts, because names, commands and prices change. Start from each homepage.
+Official docs and the engineers' own writing beat old blog posts, because names, commands and prices change. Links were checked in December 2026. Each line says why it is worth your time.
+
+## How engineers work with agents
+
+Start with the first two. They are short and practical.
+
+| Resource | Why read it |
+|---|---|
+| [Anthropic: Claude Code best practices](https://code.claude.com/docs/en/best-practices) | The clearest official list: give the agent a check, plan first, clear the chat between tasks. Applies to any agent. |
+| [Cursor: agent best practices](https://cursor.com/blog/agent-best-practices) | Plan mode, tests first and when to start a new conversation, from a team that builds an agent. |
+| [Simon Willison: vibe engineering](https://simonwillison.net/2025/Oct/7/vibe-engineering/) | What changes when you use agents seriously. Strong testing, version control and review habits pay off. |
+| [Simon Willison: designing agentic loops](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/) | How to pick tasks with clear success criteria, and the real risks of auto-approving commands. |
+| [Simon Willison: parallel coding agents](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/) | Why review, not typing, is the bottleneck, and how to run several agents without chaos. |
+| [Harper Reed: my LLM codegen workflow](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/) | The spec, plan, execute loop in detail, with prompts you can copy. |
+| [Addy Osmani: my AI coding workflow](https://addyosmani.com/blog/ai-coding-workflow/) | Small chunks, frequent commits and why you stay accountable for the code. |
+| [Mitchell Hashimoto: my AI adoption journey](https://mitchellh.com/writing/my-ai-adoption-journey) | A sceptic's honest path, and the idea of fixing the harness whenever the agent errs. |
+| [Armin Ronacher: agentic coding](https://lucumr.pocoo.org/2025/6/12/agentic-coding/) | Keep tools fast, logs readable and dependencies few. Also how he sandboxes agents. |
+| [Kent Beck: augmented coding](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes) | Caring about the code, not just the behaviour, and three warning signs: loops, extra features, cheating on tests. |
+| [Martin Fowler: vibe coding](https://martinfowler.com/bliki/VibeCoding.html) | A precise definition: you do not look at the code. Useful to know where the line is. |
+| [Thorsten Ball: how to build an agent](https://ampcode.com/how-to-build-an-agent) | An agent is an LLM, a loop and tools. A short build-it-yourself read that removes the mystery. |
+| [Anthropic: effective context engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Why long chats get worse (context rot) and what compaction and notes files do about it. |
+| [Geoffrey Huntley: the Ralph loop](https://ghuntley.com/ralph/) | Advanced. One task per loop against a fixed plan, with tests as the brake. Read after you can run one agent well. |
+
+Karpathy's "vibe coding" and "agent on a leash" ideas are widely quoted, but we only found secondary summaries. See the [Latent Space write-up](https://www.latent.space/p/s3) for context, and check the original talk before you quote it.
+
+## Skills, rules files and MCP
+
+| Resource | Why read it |
+|---|---|
+| [agents.md](https://agents.md) | The open `AGENTS.md` format and which agents read it. |
+| [Agent Skills spec](https://agentskills.io) | The open `SKILL.md` format, and a list of agents that support it. |
+| [anthropics/skills](https://github.com/anthropics/skills) | Official example skills. The README says they are demos, so read before you install. |
+| [garrytan/gstack](https://github.com/garrytan/gstack) | A founder-style set of review, QA and ship skills. Its README says plainly what has and has not been measured. |
+| [Model Context Protocol registry](https://registry.modelcontextprotocol.io/) | The official list of MCP servers. |
+| [MCP security best practices](https://modelcontextprotocol.io/docs/tutorials/security/security_best_practices) | What can go wrong with local servers, and how to limit it. |
+| [Supabase MCP guide](https://supabase.com/docs/guides/getting-started/mcp) | A vendor being honest about prompt injection, with read-only and project-scoping settings. |
+
+## Official docs for each agent
+
+| Resource | Why read it |
+|---|---|
+| [Claude Code docs](https://code.claude.com/docs/en/overview) | Install, memory (`CLAUDE.md`), skills, plugins, MCP, hooks and subagents. |
+| [Codex docs](https://learn.chatgpt.com/docs) | `AGENTS.md`, skills, plugins, MCP, subagents and hooks. Moved from developers.openai.com. |
+| [Grok Build docs (was Cursor)](https://docs.grok.com/build) | Rules, skills and MCP for the app formerly called Cursor. The rename is reported, not confirmed by us. |
+| [Antigravity docs](https://antigravity.google/docs) | Rules, skills, plugins and MCP, plus migration guides from other agents. |
+| [Gemini CLI docs](https://geminicli.com/docs) | For Code Assist users. Free and Google One users moved to Antigravity CLI. |
+| [GitHub Copilot docs](https://docs.github.com/en/copilot) | Custom instructions, skills, plugins and MCP for Copilot CLI and VS Code. |
+| [OpenCode docs](https://opencode.ai/docs/) | Open source agent. Check which version the docs describe before copying commands. |
+| [Devin Desktop docs (was Windsurf)](https://docs.devin.ai/desktop/cascade/memories) | Rules, skills and MCP for the app formerly called Windsurf. |
+| [Kiro steering docs](https://kiro.dev/docs/steering/) | How Kiro reads `AGENTS.md` and steering files. |
 
 ## Frameworks and platforms
 
-| Resource | What it covers |
+| Resource | Why read it |
 |---|---|
 | [Next.js docs](https://nextjs.org/docs) | The React framework used in the StudyBuddy tutorial. |
 | [Supabase docs](https://supabase.com/docs) | Database, auth, storage and the Supabase CLI. |
-| [Cloudflare Workers docs](https://developers.cloudflare.com/workers/) | Workers, Pages, Wrangler and secrets. |
+| [Cloudflare Workers docs](https://developers.cloudflare.com/workers/) | Workers, Wrangler and secrets. |
 | [Vercel docs](https://vercel.com/docs) | Importing projects, environment variables and preview deployments. |
-
-## AI coding tools
-
-| Resource | What it covers |
-|---|---|
-| [Claude Code docs](https://code.claude.com/docs) | Claude Code's commands, settings, skills and MCP setup. |
-| [OpenAI Codex docs](https://developers.openai.com/codex) | Codex CLI and the Codex agent. |
-| [Cursor docs](https://cursor.com/docs) | The Cursor editor, rules files and agent mode. |
 
 ## Git, GitHub and the web
 
-| Resource | What it covers |
+| Resource | Why read it |
 |---|---|
 | [GitHub Docs](https://docs.github.com) | Repos, pull requests, Actions, and security features such as Dependabot. |
 | [Pro Git book](https://git-scm.com/book) | The free book on git, from the basics to branching and history rewriting. |
 | [MDN Web Docs](https://developer.mozilla.org) | HTML, CSS, JavaScript and browser behaviour, including CORS. |
-| [OWASP Top 10](https://owasp.org/www-project-top-ten/) | The most common web security risks. Read it once you have finished the security section. |
+| [OWASP Top 10](https://owasp.org/www-project-top-ten/) | The most common web security risks. Read it after the security section. |
 
 ## The howtovibe toolkit
 

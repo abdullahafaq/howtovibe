@@ -9,11 +9,12 @@ import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="students sign in with an emailed link, see real pods from the database, and book and cancel with every rule enforced server-side." time="2 to 3 hours" need="the local Supabase and migrations from step 5" />
 
-Students type their university email, get a link, click it and are signed in. No passwords. The key lesson is where "are you signed in?" is checked: **on the server, every time**, not just in the page you see. Hiding a page from the menu is not security, and browser-only checks can be skipped. Read [Auth](/howtovibe/security/auth/) for background. Never roll your own login.
+Students type their university email, get a link, click it and are signed in. No passwords. The key lesson is where "are you signed in?" is checked: **on the server, every time**, not just in the page you see. Hiding a page from the menu is not security, and browser-only checks can be skipped. Read [Auth](/howtovibe/security/auth/) for background. Never roll your own login. The login uses <Logo name="supabase" /> Auth with the <Logo name="nextjs" /> App Router ([Supabase guide for Next.js](https://supabase.com/docs/guides/auth/server-side/nextjs)).
 
 <Flow
   label="The three rounds"
@@ -45,7 +46,7 @@ Students type their university email, get a link, click it and are signed in. No
    npm install @supabase/supabase-js @supabase/ssr zod
    ```
 
-   `@supabase/ssr` keeps the session in cookies. `zod` checks input on the server. If `AGENTS.md` says to ask before adding packages, you just did: these three are expected.
+   `@supabase/ssr` keeps the session in cookies. `zod` ([docs](https://zod.dev)) checks input on the server. If `AGENTS.md` says to ask before adding packages, you just did: these three are expected.
 
 2. **Create `.env.local`** in the project root (git ignores it). Take the values from `npx supabase status`:
 
@@ -103,6 +104,8 @@ By default a magic link only works in the browser that asked for it. Students of
 You repeat this in the hosted dashboard in step 8 (Authentication, Email Templates).
 
 ## Round 1: sign in and out
+
+Send the prompts below to any coding agent (Claude Code, Codex, Cursor, Copilot, Antigravity). Do one round at a time, and have the agent write a plan first if the change touches more than a couple of files.
 
 <Prompt title="Build sign-in and sign-out">
 

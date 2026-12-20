@@ -12,6 +12,7 @@ import Compare from "../../../components/Compare.astro";
 import Bad from "../../../components/Bad.astro";
 import Good from "../../../components/Good.astro";
 import Logo from "../../../components/Logo.astro";
+import Prompt from "../../../components/Prompt.astro";
 
 <Glance outcome="you have a spec for your idea, with an out-of-scope list, ready to paste into your AI tool." time="About 5 minutes" />
 
@@ -94,9 +95,14 @@ Neutral wording for any chat or coding tool.
 Asks it to save the spec as `SPEC.md`, add a short `CLAUDE.md` pointing to it, and write a plan to `PLAN.md` (or show it in plan mode) before any code.
 
 </TabItem>
-<TabItem label="Cursor">
+<TabItem label="Cursor (Grok Build)">
 
-Asks Cursor to save the spec as a project rule (`.cursor/rules/spec.mdc`) so every chat can see it.
+<Logo name="cursor" label="Cursor" /> docs now redirect to Grok Build. The rename date is reported in news, not confirmed by us. The spec asks it to save the spec as a project rule (`.cursor/rules/spec.mdc`) so every chat can see it.
+
+</TabItem>
+<TabItem label="Codex, Copilot, Antigravity, OpenCode">
+
+Use **Any AI**, then save the downloaded `AGENTS.md` in your repo root. These agents read `AGENTS.md` by default. See [rules files](/howtovibe/extend/rules-files/).
 
 </TabItem>
 <TabItem label="Lovable or Bolt">
@@ -105,6 +111,23 @@ Shorter and UI-first: screens with placeholder data first, then real data page b
 
 </TabItem>
 </Tabs>
+
+## Or let the AI interview you
+
+If you'd rather talk it through, Harper Reed's [workflow](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/) has the AI interview you one question at a time, then write the spec. This prompt is in that spirit (it is not his exact wording):
+
+<Prompt title="Interview me, then write the spec">
+
+```md
+I have an idea for an app: <one or two sentences>.
+Ask me one question at a time to flesh it out. Wait for my answer each time.
+Cover who it's for, pages, data, what's out of scope, and what "done" means.
+When we've covered enough, write the result to SPEC.md.
+```
+
+</Prompt>
+
+Then plan, then build one small step at a time, running the tests after each. The [next pages](/howtovibe/plan/prd-design-architecture/) cover the plan.
 
 ## Use the spec
 

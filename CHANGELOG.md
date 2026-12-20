@@ -2,6 +2,14 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.3.0 (2026-12-20)
+
+- New landing page: an animated agent session, a scrolling tool strip, a bento grid of the course stages, and an agent switcher with install commands.
+- New chapter, "Extend your agent": rules files, skills, plugins, MCP servers, subagents and hooks, with setup for each major agent and a safety page.
+- New lesson: how engineers actually work with agents, drawn from primary sources.
+- Every lesson revised: agent-neutral steps, official links next to commands, product logos that link to the real site, and current facts (Cursor's docs now point to Grok Build, Gemini CLI free users moved to Antigravity CLI).
+- Glossary, cheatsheet, FAQ and further reading updated.
+
 ## 0.2.0 (2026-12-20)
 
 - New design: Figtree type, ink-on-paper colours with one orange accent, a colour and icon for each chapter, light and dark mode.

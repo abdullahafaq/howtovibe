@@ -10,6 +10,7 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo for your idea." time="Varies: Express is quick, Guided takes longer" need="Claude Code and a new folder" />
@@ -18,7 +19,7 @@ groundwork starts your project the way a senior engineer would. It asks plain-En
 
 <Tools>
 <Tool name="groundwork" for="Source" href="https://github.com/abdullahafaq/groundwork">MIT licence, free. It runs inside your agent, so it uses your normal Claude Code usage.</Tool>
-<Tool name="claude" for="Works with" href="https://code.claude.com/docs">Claude Code as a plugin. The skills are plain Markdown in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use them too.</Tool>
+<Tool name="claude" for="Works with" href="https://code.claude.com/docs">Claude Code as a plugin. The skills are plain Markdown in the open [Agent Skills](https://agentskills.io) format, so <Logo name="codex" /> and other agents can use them too. See [OTHER-AGENTS.md](https://github.com/abdullahafaq/groundwork/blob/main/docs/OTHER-AGENTS.md) and the [skills section](/howtovibe/reference/cheatsheet/) of the cheatsheet for where each agent keeps skills.</Tool>
 </Tools>
 
 Most beginner projects die because nobody decided what the thing was, which stack it used or what done looked like, so the AI kept guessing. groundwork runs that "day zero" with you. In Beginner mode it explains every term (PRD, ADR, RLS, CI) the first time it appears. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) for the full walkthrough.
@@ -27,7 +28,7 @@ Most beginner projects die because nobody decided what the thing was, which stac
 
 <Steps>
 
-1. **Install the plugin** in Claude Code:
+1. **Install the plugin** in Claude Code (a **plugin** bundles skills and commands; see [plugin docs](https://code.claude.com/docs/en/plugins/install.md)):
 
    ```text
    /plugin install groundwork --marketplace abdullahafaq/groundwork

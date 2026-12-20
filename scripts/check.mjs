@@ -8,7 +8,7 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const DOCS = join(ROOT, "src/content/docs");
 const BASE = "/howtovibe";
 // Sections whose pages are a sequence and must end by pointing to the next one.
-const CHAPTERS = new Set(["start", "plan", "structure", "prompting", "agents", "security", "ship", "after-launch", "tutorial"]);
+const CHAPTERS = new Set(["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial"]);
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {

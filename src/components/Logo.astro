@@ -1,12 +1,15 @@
 ---
 // A product logo with its name. Use inside text or in a Tools grid.
 import { brand } from "../lib/icons";
-interface Props { name: string; label?: string; href?: string; size?: "sm" | "md" }
-const { name, label, href, size = "sm" } = Astro.props;
+interface Props { name: string; label?: string; href?: string; size?: "sm" | "md"; nolink?: boolean }
+const { name, label, size = "sm", nolink } = Astro.props;
 const b = brand(name);
+// Links to the product's official site unless told otherwise.
+const href = nolink ? undefined : (Astro.props.href ?? b.url);
+const external = href?.startsWith("http");
 const Tag = href ? "a" : "span";
 ---
-<Tag class:list={["hv-logo", `hv-logo--${size}`]} href={href} style={b.hex ? `--brand:#${b.hex}` : undefined}>
+<Tag class:list={["hv-logo", `hv-logo--${size}`]} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined} style={b.hex ? `--brand:#${b.hex}` : undefined}>
   <span class="hv-logo__mark" set:html={b.svg} />
   <span class="hv-logo__name">{label ?? b.name}</span>
 </Tag>

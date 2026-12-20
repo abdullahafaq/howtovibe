@@ -9,15 +9,16 @@ import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
-<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and Claude Code" />
+<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and Claude Code (or an agent that can read groundwork's Markdown)" />
 
 A spec says **what**. You also need **how**: screens, data, who may see what, what can go wrong, and the build order. [groundwork](/howtovibe/toolkit/groundwork/) interviews you and writes all of it as Markdown in your repo. That written plan is the memory the agent does not have between sessions. See [Why plan](/howtovibe/plan/why-plan/) and [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
 
 ## Install groundwork
 
-groundwork is a [Claude Code](https://code.claude.com/docs) plugin.
+groundwork is a plugin for <Logo name="claude" /> ([plugin docs](https://code.claude.com/docs/en/plugins/install.md)). A **plugin** is a bundle of skills and commands you install into an agent (see [skills, plugins and MCP](/howtovibe/extend/overview/)).
 
 <Steps>
 
@@ -116,7 +117,7 @@ Do not read everything. Spend 30 minutes on these:
 </Steps>
 
 :::tip[Get a second opinion]
-Run `/groundwork-review` and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. See [Orchestration](/howtovibe/agents/orchestration/).
+Run `/groundwork-review` and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. That is a fresh **subagent** (a helper agent with a clean context), which Anthropic recommends for review ([source](https://code.claude.com/docs/en/best-practices)). See [Orchestration](/howtovibe/agents/orchestration/).
 :::
 
 You should now have:

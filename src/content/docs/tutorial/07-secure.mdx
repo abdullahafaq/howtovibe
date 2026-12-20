@@ -11,10 +11,11 @@ import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a clean vibepatrol scan, a CI check that runs it on every pull request, and a manual checklist worked through once." time="About 1 hour" need="Node.js 20 or newer" />
 
-Working code is not safe code. The usual failures are boring: a secret in a committed file, a table with RLS left off, a private key exposed through a `NEXT_PUBLIC_` variable. See [The big ten](/howtovibe/security/the-big-ten/) and [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
+Working code is not safe code. <Logo name="vibepatrol" /> is the scanner used here. The usual failures are boring: a secret in a committed file, a table with RLS left off, a private key exposed through a `NEXT_PUBLIC_` variable. See [The big ten](/howtovibe/security/the-big-ten/) and [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
 
 <Tools cols={3}>
 <Tool name="vibepatrol" for="Scanner" href="https://github.com/abdullahafaq/vibepatrol">Runs on your machine and sends nothing anywhere. No install, no sign-up.</Tool>
@@ -145,7 +146,7 @@ First look for `vibepatrol` in `.github/workflows/ci.yml`. groundwork may alread
              fail-on: high
    ```
 
-   The job fails on anything **high** or worse. Uploading findings to the GitHub Security tab works on public repos and private repos with GitHub Code Security. Elsewhere the upload is skipped with a warning and the check still runs. You can also set `sarif: false`. See [CI](/howtovibe/ship/ci/) and the [vibepatrol CI docs](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md).
+   The job fails on anything **high** or worse. Uploading findings to the GitHub Security tab works on public repos and private repos with GitHub Code Security. Elsewhere the upload is skipped with a warning and the check still runs. You can also set `sarif: false`. See [CI](/howtovibe/ship/ci/), [GitHub's protected branches docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) and the [vibepatrol CI docs](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md).
 
 3. **Commit, push and open a pull request.**
 
@@ -163,7 +164,7 @@ First look for `vibepatrol` in `.github/workflows/ci.yml`. groundwork may alread
 
 ## Get a second review
 
-The agent that wrote the code is the worst reviewer of it. Start a **fresh session**, ideally a different model:
+The agent that wrote the code is the worst reviewer of it. Start a **fresh session** (a new chat, or a **subagent**, which is a helper agent with a clean context), ideally a different model. Anthropic notes a fresh reviewer helps because it has not seen your reasoning ([source](https://code.claude.com/docs/en/best-practices)):
 
 <Prompt title="Adversarial review">
 
@@ -183,7 +184,7 @@ If you find nothing, say what you checked.
 
 </Prompt>
 
-Treat its list as leads, not truth. Verify each one yourself before changing anything. See [Orchestration](/howtovibe/agents/orchestration/).
+Treat its list as leads, not truth. Reviewing is also where prompt injection shows up: text in files or web pages can try to steer an agent, so never let a review run with write access or secrets ([glossary](/howtovibe/reference/glossary/)). Verify each one yourself before changing anything. See [Orchestration](/howtovibe/agents/orchestration/).
 
 <Checklist id="tutorial-secure" title="Done when">
 

@@ -9,6 +9,7 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a structured spec prompt for your idea, ready to paste into any AI tool." time="About 2 minutes" need="a browser" />
 
@@ -40,14 +41,14 @@ The spec updates on the right as you go, and your answers are saved in your brow
 
 ## Pick your tool
 
-Choose where you'll paste it. The content stays the same, only the framing changes.
+Choose where you'll paste it (<Logo name="claude" />, <Logo name="cursor" label="Cursor" />, <Logo name="chatgpt" /> and others). The content stays the same, only the framing changes.
 
 | Target | What changes |
 |---|---|
 | **Any AI** | Neutral wording for any chat or coding tool. |
 | **Claude Code** | Asks it to save the spec as `SPEC.md`, add a short `CLAUDE.md` pointing to it, and write a plan to `PLAN.md` (or show it in plan mode) before any code. |
-| **Cursor** | Asks it to save the spec as a project rule (`.cursor/rules/spec.mdc` with `alwaysApply: true`). |
-| **Lovable** / **Bolt** | Shorter and UI-first: screens with placeholder data, then real data page by page. |
+| **Cursor** (now Grok Build) | Asks it to save the spec as a project rule (`.cursor/rules/spec.mdc` with `alwaysApply: true`). |
+| **Lovable** / **Bolt** ([Lovable](https://lovable.dev), [Bolt](https://bolt.new)) | Shorter and UI-first: screens with placeholder data, then real data page by page. |
 
 ## What you get
 
@@ -55,7 +56,7 @@ Choose where you'll paste it. The content stays the same, only the framing chang
 |---|---|
 | **Copy spec** | Copies it, ready to paste as your first message. |
 | **Download .md** | Saves a Markdown file named after your project. |
-| **Download AGENTS.md** | Same content shaped as an `AGENTS.md` for your repo root. See [AGENTS.md](/howtovibe/structure/agents-md/). |
+| **Download AGENTS.md** | Same content shaped as an `AGENTS.md` for your repo root. Nearly every agent reads this file ([agents.md](https://agents.md)). See [AGENTS.md](/howtovibe/structure/agents-md/). |
 | **Share link** | Copies a link with your answers in it. |
 | **Start over** | Clears everything, with an undo. |
 

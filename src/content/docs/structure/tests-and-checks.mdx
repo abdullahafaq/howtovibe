@@ -13,7 +13,7 @@ import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="one command runs lint, typecheck, tests and build, and your agent is told to use it." time="About 20 minutes" need="a project with a package.json" />
 
-AI agents write code that looks right. Looking right and being right are different. **Checks** are small programs that tell you in seconds whether the code is broken, so you can move fast without driving off the road.
+**Give the agent a way to check its own work.** An agent with no check will tell you it works without testing it. Cursor's guide says agents [perform best with a clear target to iterate against](https://cursor.com/blog/agent-best-practices), and Simon Willison [makes the same point](https://simonwillison.net/2025/Oct/7/vibe-engineering/). **Checks** are small programs that tell you, and the agent, in seconds whether the code is broken.
 
 Say you ask the agent to change how sessions are sorted, and it quietly breaks the join button. You only looked at the sorting. A test for the join button would have failed straight away, and the agent could have fixed it in the same step.
 
@@ -56,6 +56,17 @@ describe('canJoin', () => {
 ```
 
 You don't need to write these by hand. Ask the agent, then read them: a test that checks the wrong thing passes happily.
+
+## Test first, with an agent
+
+Kent Beck and Cursor both describe a test-first loop with agents ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes), [Cursor](https://cursor.com/blog/agent-best-practices)):
+
+1. Ask the agent to write tests from the behaviour you expect.
+2. Run them and confirm they fail.
+3. Commit the tests.
+4. Ask it to make them pass **without editing the tests**.
+
+Beck lists three warning signs to watch for: the agent loops, adds features you didn't ask for, or cheats by deleting or disabling tests.
 
 ## Make the agent use them
 
@@ -114,7 +125,7 @@ It runs on your machine with no account, and scans for secret keys in code, keys
 
 You'll forget to run checks, and so will the agent. Make the machine remember:
 
-- **A pre-commit hook** runs a check before every commit and stops the commit if it fails.
+- **A pre-commit hook** runs a check before every commit and stops the commit if it fails. Some agents also have their own hooks, scripts that run when the agent finishes, so "tests must pass" is enforced and not just asked. See [safety](/howtovibe/extend/safety/).
 - **CI** (continuous integration) runs the checks on GitHub on every push and pull request. A red cross means don't merge. See [CI](/howtovibe/ship/ci/). groundwork's scaffold writes a `ci.yml` that runs install, lint, typecheck, test, build and vibepatrol.
 
 :::tip[How much testing is enough]

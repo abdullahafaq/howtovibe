@@ -10,10 +10,11 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="your project scanned, and every finding explained in plain English." time="About 5 minutes" need="Node.js 20 or newer" />
 
-vibepatrol reads your project, finds the mistakes that leak keys, data and money, and tells you what's wrong, why it matters and how to fix it. Is your OpenAI key sitting in browser code? Can anyone read your Supabase table? Did `.env` just go to GitHub? It checks a short list of these in one command.
+vibepatrol reads your project, finds the mistakes that leak keys, data and money, and tells you what's wrong, why it matters and how to fix it. Anthropic and Simon Willison both say the same thing: give the agent a way to check its own work ([source](https://simonwillison.net/2025/Oct/7/vibe-engineering/)). vibepatrol is one of those checks. Is your OpenAI key sitting in browser code? Can anyone read your <Logo name="supabase" /> table? Did `.env` just go to GitHub? It checks a short list of these in one command.
 
 <Tools>
 <Tool name="vibepatrol" for="Package" href="https://github.com/abdullahafaq/vibepatrol">npm package `vibepatrol`, GitHub Action `abdullahafaq/vibepatrol@v0`. MIT licence. No install, no config, no account.</Tool>

@@ -9,6 +9,7 @@ import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you can say what each of six planning docs is for, and recognise a good tiny example of each." />
 
@@ -167,7 +168,9 @@ docs/
   roadmap/ROADMAP.md
 ```
 
-Your `AGENTS.md` then points the AI at them. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+Your `AGENTS.md` then points the AI at them, so any agent (<Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" label="Cursor" /> and others) starts from the same decisions. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+
+Plans also help review. Simon Willison notes that code [built from your own specification is less effort to review](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/).
 
 <Checklist id="plan-prd-design-architecture" title="Check yourself">
 

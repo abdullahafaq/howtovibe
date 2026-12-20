@@ -9,10 +9,11 @@ import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you can review an AI diff in five minutes and spot the common red flags." time="About 5 minutes per change" need="a project in git with some uncommitted changes" />
 
-You don't need to understand every line. You need to know where to look. This is the step beginners skip most, and the one that catches leaked keys, deleted checks and silent breakage before users see them.
+You don't need to understand every line. You need to know where to look. This is the step beginners skip most, and the one that catches leaked keys, deleted checks and silent breakage before users see them. Simon Willison says reviewing is the bottleneck of agent work ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)), so make it a small habit.
 
 ## What a diff looks like
 
@@ -35,7 +36,7 @@ diff --git a/src/features/groups/actions.ts b/src/features/groups/actions.ts
 +}
 ```
 
-It's easier in an editor. VS Code and Cursor have a Source Control panel with side-by-side changes, and most agent apps like [T3 Code](/howtovibe/agents/t3code/) show each turn's diff.
+It's easier in an editor. <Logo name="vscode" label="VS Code" /> and <Logo name="cursor" label="Cursor (Grok Build)" /> have a Source Control panel with side-by-side changes, and most agent apps like [T3 Code](/howtovibe/agents/t3code/) show each turn's diff.
 
 ## The five-minute routine
 
@@ -86,7 +87,7 @@ Auth, payments, database policies, migrations, environment variables and CI dese
 ## Let tools help
 
 - **Lint, typecheck and tests** catch broken code. See [Tests and checks](/howtovibe/structure/tests-and-checks/).
-- **vibepatrol** scans for the security mistakes AI makes most. Run it before every push, see [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/):
+- **<Logo name="vibepatrol" />** scans for the security mistakes AI makes most. Run it before every push, see [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/):
 
   ```bash
   npx vibepatrol
@@ -94,7 +95,7 @@ Auth, payments, database policies, migrations, environment variables and CI dese
 
 - **A second agent** that didn't write the code reviews well, because it has no reason to defend it. See [Orchestration](/howtovibe/agents/orchestration/) and the [prompt library](/howtovibe/prompting/prompt-library/).
 
-A reviewer asked to find problems will always find something. Ask for findings sorted by severity, skip style nitpicks, and fix real bugs and security issues first.
+Kent Beck's three warning signs: loops, features you didn't ask for, and the agent cheating on tests ([source](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)). A reviewer asked to find problems will always find something. Ask for findings sorted by severity, skip style nitpicks, and fix real bugs and security issues first.
 
 <Checklist id="prompting-reviewing-ai-code" title="Check yourself">
 

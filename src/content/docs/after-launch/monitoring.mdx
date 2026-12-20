@@ -5,12 +5,13 @@ sidebar:
   order: 1
 ---
 
-import { Steps } from "@astrojs/starlight/components";
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="error alerts, an uptime check and a known place to read logs." time="About an hour" need="a deployed app" />
@@ -53,14 +54,36 @@ It catches crashes in the browser and on the server, groups identical ones, and 
 </Steps>
 
 :::caution[Don't send personal data to Sentry]
-Leave "send default PII" off unless you have a reason, and never log passwords, tokens or card numbers. With UK or EU users, mention error tracking in your privacy notice.
+Leave "send default PII" (personal data) off unless you have a reason, and never log passwords, tokens or card numbers. With UK or EU users, mention error tracking in your privacy notice.
 :::
 
-Your host's own error views (Vercel's Observability tab, Cloudflare's Workers logs) are fine to start with. PostHog and Bugsnag are alternatives. Pick one and stop shopping.
+Your host's own error views (<Logo name="vercel" /> Observability tab, <Logo name="cloudflare" /> Workers logs) are fine to start with. <Logo name="posthog" /> and [Bugsnag](https://www.bugsnag.com) are alternatives. Pick one and stop shopping.
+
+### Let your agent read the errors
+
+Sentry has an official [MCP server](/howtovibe/extend/mcp/) (a plug-in that lets your agent query Sentry). With it, you can ask "what are the top new errors this week, and which file causes the first one?" The remote server is `https://mcp.sentry.dev`.
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```bash
+claude plugin marketplace add getsentry/sentry-mcp
+claude plugin install sentry-mcp@sentry-mcp
+```
+
+</TabItem>
+<TabItem label="Other agents">
+
+Add the remote server `https://mcp.sentry.dev` the way your agent adds MCP servers. The [Sentry MCP repo](https://github.com/getsentry/sentry-mcp) lists each one, and the [cheatsheet](/howtovibe/reference/cheatsheet/) shows where each agent keeps its MCP settings.
+
+</TabItem>
+</Tabs>
+
+Use a token with only the scopes you need. It is a mid-level step, so do it after the basics above work.
 
 ## Uptime checks
 
-An uptime monitor visits your site every few minutes from outside and emails you if it stops answering. It catches what error tracking can't: an expired domain, a paused database, a host outage.
+An **uptime monitor** visits your site every few minutes from outside and emails you if it stops answering. It catches what error tracking can't: an expired domain, a paused database, a host outage.
 
 | Service | Free plan (December 2026) |
 |---|---|
@@ -93,9 +116,9 @@ Logs are what your server prints while it works. When something breaks and Sentr
 
 | Host | Where the logs are |
 |---|---|
-| Vercel | Project, then **Logs**. Or `vercel logs <deployment-url>`. |
-| Cloudflare Workers | Dashboard, your Worker, then **Logs**. Or `npx wrangler tail` to stream live. |
-| Supabase | Project, then **Logs** (API, Postgres, Auth and Edge Functions each have their own). |
+| <Logo name="vercel" nolink /> Vercel | Project, then **Logs**. Or `vercel logs <deployment-url>`. |
+| <Logo name="cloudflare" nolink /> Workers | Dashboard, your Worker, then **Logs**. Or `npx wrangler tail` to stream live. |
+| <Logo name="supabase" nolink /> Supabase | Project, then **Logs** (API, Postgres, Auth and Edge Functions each have their own). |
 
 - Log **events**, not data: `"booking created", { bookingId }`, not the whole user object.
 - Never log secrets, passwords or full request headers (they hold session cookies).

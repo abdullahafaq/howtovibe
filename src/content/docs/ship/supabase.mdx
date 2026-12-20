@@ -12,7 +12,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a Supabase project with the right keys in the right places, schema in migrations, and RLS on." time="About 30 minutes" need="a Supabase account" />
 
-<Logo name="supabase" /> Supabase gives you a Postgres database, user logins and file storage without running servers. It is the backend half of the default stack on [Where to host](/howtovibe/ship/where-to-host/).
+<Logo name="supabase" /> gives you a <Logo name="postgres" /> database, user logins and file storage without running servers. It is the backend half of the default stack on [Where to host](/howtovibe/ship/where-to-host/).
 
 Your browser talks to the database directly, so the keys and security rules matter more here than anywhere. Get them wrong and anyone can read your users' data.
 
@@ -92,7 +92,15 @@ npx vibepatrol
 
 Rule VP005 flags any table in your migrations created without RLS. Also check the **Security Advisor** in the dashboard.
 
-## 5. Pausing and backups
+## 5. Let your agent help (optional)
+
+Supabase has an official MCP server, which lets your agent read your database and logs. An **MCP server** is a plug-in that gives an agent new abilities (see [MCP servers](/howtovibe/extend/mcp/)).
+
+:::caution[Read-only, one project, never production]
+Supabase's own docs warn that a prompt injection can trick the agent into harmful queries. Add `?read_only=true&project_ref=<ref>` to the server URL, point it at your **development** project, and keep manual approval on. The server URL is `https://mcp.supabase.com/mcp`. Setup per agent: [Supabase MCP docs](https://supabase.com/docs/guides/getting-started/mcp).
+:::
+
+## 6. Pausing and backups
 
 At the time of writing (December 2026), Supabase's docs say Free plan projects are paused after a period of low activity (about a week), while paid plans are not. A paused project can be restored from the dashboard for a limited time. Don't run something real on a free project you rarely open. See [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
 

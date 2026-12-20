@@ -19,7 +19,7 @@ You get a real, empty app with the safety rails already in place: lint, type che
 
 <Steps>
 
-1. **Restart groundwork** if you stopped before phase 6. In Claude Code:
+1. **Restart groundwork** if you stopped before phase 6. In Claude Code (the plugin's home):
 
    ```text
    /groundwork
@@ -33,7 +33,7 @@ You get a real, empty app with the safety rails already in place: lint, type che
    npx create-next-app@latest studybuddy-app
    ```
 
-   Choose TypeScript yes, ESLint, Tailwind CSS yes, **`src/` directory yes** (the plan's folder map assumes it), App Router and the default alias `@/*`. These prompts were checked against the Next.js docs in December 2026. Recent versions can add their own `AGENTS.md`: keep the one groundwork writes, merge anything useful into it, so there is one rules file.
+   Source: [create-next-app docs](https://nextjs.org/docs/app/api-reference/cli/create-next-app). Choose TypeScript yes, ESLint, Tailwind CSS yes, **`src/` directory yes** (the plan's folder map assumes it), App Router and the default alias `@/*`. These prompts were checked against the Next.js docs in December 2026. Recent versions can add their own `AGENTS.md`: keep the one groundwork writes, merge anything useful into it, so there is one rules file.
 
 </Steps>
 
@@ -81,7 +81,7 @@ Open [http://localhost:3000](http://localhost:3000). A starter page means it wor
 
 ## Read the rules file
 
-Open `AGENTS.md`, the first thing every agent reads here ([AGENTS.md](/howtovibe/structure/agents-md/) explains why). Check it says:
+Open `AGENTS.md`, the first thing every agent reads here (nearly every agent reads it: Codex, Cursor, Copilot, Gemini and more. Claude Code reads `CLAUDE.md`, which groundwork also writes. See [agents.md](https://agents.md)) ([AGENTS.md](/howtovibe/structure/agents-md/) explains why). Check it says:
 
 | Part | What it should say |
 |---|---|
@@ -93,7 +93,7 @@ Open `AGENTS.md`, the first thing every agent reads here ([AGENTS.md](/howtovibe
 
 ## Add the folder map
 
-In Claude Code:
+In Claude Code (or ask any other agent to follow the groundwork map skill):
 
 ```text
 /groundwork-map
@@ -121,7 +121,7 @@ This adds a short `AGENTS.md` card inside the main folders, a map in the root `A
    git branch -M main
    ```
 
-3. **Create the repo.** On [github.com/new](https://github.com/new) make an empty repository called `studybuddy`. Choose **Private**. Add no README or licence.
+3. **Create the repo.** On [github.com/new](https://github.com/new) make an empty repository called `studybuddy`. Choose **Private**. Add no README or licence. ([GitHub docs: create a repo](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-new-repository).)
 
 4. **Connect and push**, with your own username:
 

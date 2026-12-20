@@ -53,6 +53,14 @@ With Supabase, the newer **secret key** is replaced by creating a new one and de
 A Firebase web API key (starting `AIza` in your Firebase config) is designed to be public. Your Security Rules protect the data. Provider not listed? Search "your provider rotate API key". Every serious provider has a way.
 :::
 
+## If it leaked through your agent
+
+Keys can also leak through the agent. Check these too:
+
+- **A chat or log.** If you pasted the key into an AI chat, treat it as leaked and rotate it.
+- **A config file.** A token written into an MCP or plugin config file that you committed. Move it to an environment variable. See [MCP servers](/howtovibe/extend/mcp/).
+- **A skill or MCP server you didn't write.** If you installed something untrusted that could read your files, rotate every key it could have seen. See [safety](/howtovibe/extend/safety/).
+
 ## Then clean up git
 
 Once the key is dead, removing it from history is tidiness, not safety. The standard tool is [git filter-repo](https://github.com/newren/git-filter-repo). It rewrites history, so first make a backup or fresh clone, tell anyone else on the repo (they will need to re-clone), and expect to force-push.

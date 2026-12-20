@@ -1,0 +1,119 @@
+---
+title: How engineers work with agents
+description: Twelve habits that experienced engineers use with coding agents, with sources.
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you know twelve habits that experienced engineers use with coding agents, and which to adopt first." />
+
+You don't need to invent a workflow. Engineers who use agents every day have written down what works. These habits are the common ground, and every link goes to the person's own writing or the tool's own docs. They work with any agent.
+
+## Vibe coding or a leash
+
+Andrej Karpathy named "vibe coding" in a February 2025 post: you give in to the vibes and forget the code exists. We only saw that wording quoted in news reports, because the original post wouldn't load for us. Martin Fowler defines it more plainly: you don't look at the generated code ([Fowler](https://martinfowler.com/bliki/VibeCoding.html)).
+
+Kent Beck prefers "augmented coding": the same quality bar as hand-written code, with tests and a watch on complexity ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)). Karpathy has also talked about keeping AI "on a leash" and an "autonomy slider" ([Latent Space summary](https://www.latent.space/p/s3)). We only found summaries of that talk, so treat the exact wording as secondhand.
+
+<Compare>
+<Bad title="Vibe coding">
+
+You accept what comes out and never read it. Fine for a throwaway toy.
+
+</Bad>
+<Good title="On a leash">
+
+You read the diff, run the checks and keep steps small. Needed for anything real or shared.
+
+</Good>
+</Compare>
+
+## The workflow in one picture
+
+<Flow
+  label="Most of the habits below fit this loop"
+  items={[
+    { icon: "file-text", label: "Spec", note: "What and why, written down" },
+    { icon: "clipboard-list", label: "Plan", note: "Agent proposes, you edit" },
+    { icon: "hammer", label: "One small step", note: "Then run the checks" },
+    { icon: "git-commit-horizontal", label: "Commit", note: "A save point" },
+    { icon: "eye", label: "Review", note: "You read the diff" },
+  ]}
+/>
+
+## The twelve habits
+
+### 1. Plan first
+
+Ask the agent to read and propose a plan before it edits anything. If the result is wrong, fix the plan and rerun, don't patch the output. Cursor and Anthropic both say this ([Cursor](https://cursor.com/blog/agent-best-practices), [Anthropic](https://code.claude.com/docs/en/best-practices)).
+
+### 2. Spec, then plan, then execute
+
+Harper Reed has an AI interview him one question at a time and write `spec.md`. Then a model turns it into a plan and a todo list, and he runs one prompt at a time ([source](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)). Addy Osmani describes the same loop ([source](https://addyosmani.com/blog/ai-coding-workflow/)).
+
+### 3. Small steps
+
+One change, test it, then the next. Osmani says big requests produce a jumbled mess ([source](https://addyosmani.com/blog/ai-coding-workflow/)). See [Small steps](/howtovibe/prompting/small-steps/).
+
+### 4. Give the agent a way to check itself
+
+Tests, lint, a script or a screenshot. Cursor: "Agents perform best when they have a clear target to iterate against" ([source](https://cursor.com/blog/agent-best-practices)). Simon Willison says the same ([source](https://simonwillison.net/2025/Oct/7/vibe-engineering/)).
+
+### 5. Tests first, with agents
+
+Have the agent write tests from expected inputs and outputs, confirm they fail, and commit them. Then it writes the code without touching the tests ([Cursor](https://cursor.com/blog/agent-best-practices)). Beck also warns about agents that delete or disable tests to get a pass ([source](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)).
+
+### 6. Commit as save points
+
+Commit after every working step, and keep tidy-ups and behaviour changes in separate commits ([Osmani](https://addyosmani.com/blog/ai-coding-workflow/), [Willison](https://simonwillison.net/2025/Oct/7/vibe-engineering/)). Your undo button is git ([When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/)).
+
+### 7. Review is the bottleneck
+
+Willison found that how fast he can review limits how much agents help ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Hand agents work you already specified, because it's easier to review. Use a second model for review too ([Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/)).
+
+### 8. A fresh session per task
+
+Clear the conversation between unrelated tasks. Corrected the same thing twice? Clear it and write one better prompt ([Anthropic](https://code.claude.com/docs/en/best-practices)).
+
+### 9. Keep the rules file short
+
+Put build commands, conventions and gotchas in `AGENTS.md` or `CLAUDE.md`. Add a line only when the agent repeats a mistake ([Anthropic](https://code.claude.com/docs/en/best-practices), [agents.md](https://agents.md)). See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+
+### 10. Harness engineering
+
+Mitchell Hashimoto: when the agent errs, fix its setup, don't just retry. Improve the rules file or build a small tool, like a screenshot script ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
+
+### 11. Sandbox before auto-approve
+
+"YOLO mode" auto-approves every command. Willison lists the risks: bad shell commands, stolen data and your machine used for attacks. Use Docker, a disposable machine or a cloud sandbox, and scope credentials tightly ([source](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/)).
+
+### 12. Turn the autonomy slider up slowly
+
+Start with the agent asking before each edit. Give it more freedom only as your checks get stronger. This is Karpathy's slider idea (secondhand, see above), and it matches Willison and Beck.
+
+:::tip[Pick two]
+Don't try all twelve this week. Start with habits 1 and 4: plan first, and give it something to check against.
+:::
+
+<Checklist id="agents-how-engineers-work" title="Your working habits">
+
+- You ask for a plan before any change that touches more than one file.
+- Every task has a check you can run: tests, lint or something you can see.
+- You commit after each working step.
+- You read the diff before you commit.
+- You clear the session between tasks.
+- Your rules file is short, and you add to it when a mistake repeats.
+- The agent asks before editing, until you trust your checks.
+
+</Checklist>
+
+## Next
+
+[Models](/howtovibe/agents/models/)

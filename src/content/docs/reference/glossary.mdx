@@ -9,19 +9,23 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 
 | Term | What it means |
 |---|---|
-| Agent | An AI tool that can read your files, run commands and make changes, not just answer questions. Claude Code and Codex are agents. See [pick your tools](/howtovibe/agents/pick-your-tools/). |
-| AGENTS.md | A plain text file in your project that tells AI agents how the project works, what to run and what not to touch. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/). |
-| Anon key | The public Supabase key for browser code. It's meant to be public, so Row Level Security does the real protecting. See [Supabase](/howtovibe/ship/supabase/). |
+| Agent | An AI tool that can read your files, run commands and make changes in a loop until a goal is met, not just answer questions. Claude Code, Codex, Cursor and Copilot are agents. See [pick your tools](/howtovibe/agents/pick-your-tools/). |
+| AGENTS.md | A plain text file in your project that tells AI agents how the project works, what to run and what not to touch. Nearly every agent reads it (Codex, Cursor, Copilot, Gemini CLI and more). Claude Code reads `CLAUDE.md` instead, and uses `AGENTS.md` only if there is no `CLAUDE.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/) and [rules files](/howtovibe/extend/rules-files/). |
+| Anon key | The older name for Supabase's publishable key, the public key for browser code. It is meant to be public, so Row Level Security does the real protecting. See [Supabase](/howtovibe/ship/supabase/). |
 | API | An agreed way for two programs to talk to each other, usually over the internet. Your app calls an API to save data or ask an AI model for an answer. |
 | API key | A long secret string that proves a request is yours. Anyone holding it can spend your money, so keep it secret. See [secrets](/howtovibe/security/secrets/). |
 | Auth (authentication) | Checking who a person is, usually with an email and password, a magic link or a login with Google. See [auth](/howtovibe/security/auth/). |
 | Authorisation | Checking what a signed-in person is allowed to do, such as reading only their own notes. Auth says who you are, authorisation says what you may touch. |
+| Autonomy slider | How much you let the agent do alone, from tab-complete up to a full agent. Andrej Karpathy uses the phrase. Raise it only as your checks (tests, review) get stronger. See [how engineers work](/howtovibe/agents/how-engineers-work/). |
+| Background agent | An agent that works without you watching, often on a remote machine, so you review the result later. Good for well-scoped tasks. See [orchestration](/howtovibe/agents/orchestration/). |
 | Branch | A separate line of work in git. You make changes on a branch, then merge them into the main line when they are ready. See [git workflow](/howtovibe/structure/git-workflow/). |
 | Build | Turning your source code into the final files that run. You run it with `npm run build`, and a failed build means a broken change. |
 | CI (continuous integration) | A robot that runs your checks, such as tests, lint and vibepatrol, every time you push code. GitHub Actions is the most common CI for small projects. See [CI](/howtovibe/ship/ci/). |
 | CLI (command line interface) | A program you run by typing commands in the terminal, such as `git`, `npm` or `vercel`. |
 | Commit | A saved snapshot of your changes, with a short message saying what changed. Small commits make it easy to undo a mistake. See [terminal and git basics](/howtovibe/start/terminal-and-git-basics/). |
-| Context window | How much text an AI model can hold in mind at once. In a very long chat it forgets early details. See [how agents read](/howtovibe/prompting/how-agents-read/). |
+| Compaction | The agent summarises a long chat and continues in a fresh window, so it can keep going. Some agents do it for you, and Claude Code has `/compact`. A plan or todo file also survives it. See [how agents read](/howtovibe/prompting/how-agents-read/). |
+| Context rot | The model recalls less accurately as its context window fills up. Start a new session for each task instead of one endless chat. See [how agents read](/howtovibe/prompting/how-agents-read/). |
+| Context window | Everything the model can see at once: your prompt, the files it read and the chat so far. When it is full of old attempts the agent drifts. See [how agents read](/howtovibe/prompting/how-agents-read/). |
 | CORS (Cross-Origin Resource Sharing) | A browser rule that stops one site calling another site's API unless that API allows it. "Allow everyone" is a common mistake. |
 | Database | A place where your app stores data in an organised way, such as users, posts or orders. Supabase gives you a Postgres database. See [Supabase](/howtovibe/ship/supabase/). |
 | Deploy | Putting a built version of your app on a server so other people can use it. See [where to host](/howtovibe/ship/where-to-host/). |
@@ -31,22 +35,33 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 | Framework | A ready-made structure for building apps, such as Next.js, Astro or React. It decides how your files are laid out and how pages are made. |
 | Git | A tool that records the history of your files. It lets you save snapshots, go back in time and try ideas on a branch. See [terminal and git basics](/howtovibe/start/terminal-and-git-basics/). |
 | GitHub | A website that stores git repositories online and adds pull requests, issues and automated checks. It is where you share your code and where hosts usually pull it from. |
+| Hook | A script that runs automatically at a set moment, such as before a command runs or when the agent stops. Use hooks for rules that must never break, because a prompt can be ignored. See [subagents and hooks](/howtovibe/extend/subagents-and-hooks/). |
 | Lint | An automatic check that finds messy or risky code patterns, such as unused variables, before you run the app. |
 | LLM (large language model) | The kind of AI model that writes and reads text, such as Claude, GPT or Gemini. Coding agents are built on top of one. |
-| MCP (Model Context Protocol) | A standard way for an AI tool to connect to outside tools and data, such as a database or a design tool. Only connect MCP servers you trust. See [skills, MCP and plugins](/howtovibe/agents/skills-mcp-plugins/). |
+| MCP (Model Context Protocol) | A standard way for an AI tool to connect to outside tools and data, such as a database or a design tool. Only connect servers you trust. See [MCP servers](/howtovibe/extend/mcp/). |
+| MCP server | A program that offers tools to your agent over MCP, such as "read my Sentry errors" or "look up current docs". Local ones run on your machine with your permissions. See [MCP servers](/howtovibe/extend/mcp/) and [install safely](/howtovibe/extend/safety/). |
 | Merge | Joining the changes from one branch into another, usually main. A merge is the moment a change becomes part of the real project. |
 | Migration | A saved file of database changes, like "add a table". It applies the same changes every time, locally and in production. See [Supabase](/howtovibe/ship/supabase/). |
 | Model | The AI brain that answers your prompts, such as Claude Sonnet or GPT. Bigger models are usually better at hard work and cost more. See [models](/howtovibe/agents/models/). |
 | npm | The package manager that comes with Node.js. You use it to install libraries and run your project's scripts, such as `npm run dev`. |
+| Orchestration | One agent (or you) splitting a job across several agents and merging their results. Learn to run one agent well first. See [orchestration](/howtovibe/agents/orchestration/). |
 | Package | A piece of reusable code that someone else wrote and published, such as a date library. You install it with npm or another package manager. |
+| Plan mode | The agent reads and proposes a plan, but edits nothing until you approve. Use it for anything that touches more than one file. See [the prompt shape](/howtovibe/prompting/the-prompt-shape/). |
+| Plugin | A bundle that installs skills, commands, hooks or MCP servers into an agent in one step. Read it before you install, because it runs with your permissions. See [plugins](/howtovibe/extend/plugins/). |
 | PR (pull request) | A request on GitHub to merge one branch into another. It shows the diff so someone can review it before it goes in. |
 | Production | The live version of your app that real users see. Anything you break in production affects them, so test first. See [ship](/howtovibe/ship/where-to-host/). |
 | Prompt | The message you type to an AI tool. A clear one has a goal, context, rules and a "done when". See [the prompt shape](/howtovibe/prompting/the-prompt-shape/). |
+| Prompt injection | Hidden instructions in a web page, issue or database row that try to steer your agent. Review what the agent runs, and keep write access and secrets away from untrusted content. See [install safely](/howtovibe/extend/safety/). |
 | Repo (repository) | A project folder that git tracks, along with its full history. Most projects live in one repo on GitHub. |
 | RLS (Row Level Security) | A Postgres feature that decides which rows each user can read or change. Without it, anyone with your public key can read the whole table. See [Supabase RLS](/howtovibe/security/supabase-rls/). |
+| Rules file | A short file the agent reads before every task, with your commands, conventions and gotchas. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.cursor/rules` are rules files. See [rules files](/howtovibe/extend/rules-files/). |
+| Sandbox | A walled-off place where the agent can run commands without touching your real machine or data, such as Docker or a cloud sandbox. Use one before you let an agent auto-approve commands. See [install safely](/howtovibe/extend/safety/). |
 | Secret | Any value that gives access to something, such as an API key, a database password or a signing key. Secrets never go in code or in git. See [secrets](/howtovibe/security/secrets/). |
 | Server | A computer that runs your code and answers requests. Your hosting provider runs servers for you, so you don't have to buy hardware. |
 | Service role key | A powerful Supabase key that skips all Row Level Security. It must only ever run on a server, never in browser code. |
+| Skill | A folder with a `SKILL.md` file of instructions the agent loads only when a task matches, for a procedure you repeat, like a review. See [skills](/howtovibe/extend/skills/). |
+| Spec-driven development | Write what you are building, for whom, and what is out of scope before any code. Then plan, then build. See [write a spec](/howtovibe/plan/write-a-spec/). |
 | SQL | The language most databases use to read and change data, such as `select * from notes`. Supabase lets you write it in the dashboard or in migration files. |
+| Subagent | A helper agent that starts with a clean context, does one job (research or review) and returns a short summary. It costs extra tokens. See [subagents and hooks](/howtovibe/extend/subagents-and-hooks/). |
 | Token | A small piece of text an AI model reads or writes, and the unit it's billed in. It can also mean a login or access string, so check which one a page means. |
-| Worktree | A second folder that shares the same git repo, so you can work on two branches at once without switching. Agents use them to run tasks in parallel. See [orchestration](/howtovibe/agents/orchestration/). |
+| Worktree | A second folder that shares the same git repo, so you can work on two branches at once without switching. Agents use one each to run tasks in parallel without colliding. See [orchestration](/howtovibe/agents/orchestration/). |

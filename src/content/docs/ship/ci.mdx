@@ -8,13 +8,14 @@ sidebar:
 import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="every push and pull request runs your build, tests and a security scan, and a red check blocks the merge." time="About 20 minutes" need="a GitHub repo with an npm project" />
 
-**CI** (continuous integration) means a robot runs your checks every time you push code. **GitHub Actions** is GitHub's built-in robot. You describe the steps in a file and GitHub runs them for you.
+**CI** (continuous integration) means a robot runs your checks every time you push code. <Logo name="actions" label="GitHub Actions" /> is <Logo name="github" />'s built-in robot. You describe the steps in a file and GitHub runs them for you.
 
-You forget to run the checks, and so does your AI agent. CI doesn't. It catches the broken build or the leaked key before it reaches your live site. It pairs with [Tests and checks](/howtovibe/structure/tests-and-checks/).
+You forget to run the checks, and so does your AI agent. CI doesn't. Anthropic's advice is to give the agent a way to verify its work ([best practices](https://code.claude.com/docs/en/best-practices)), and CI is that check for every push. It catches the broken build or the leaked key before it reaches your live site. It pairs with [Tests and checks](/howtovibe/structure/tests-and-checks/).
 
 <Flow
   label="What runs on each push"
@@ -104,13 +105,13 @@ Now the flow in [Git workflow](/howtovibe/structure/git-workflow/) has teeth.
 
 2. **Reproduce it locally** with the same command, such as `npm run build`.
 
-3. **Give your agent the exact error text** and ask for a minimal fix.
+3. **Give your agent the exact error text** (Claude Code, Codex, Cursor or any other) and ask for a minimal fix.
 
 4. **Push** and watch it go green.
 
 </Steps>
 
-Official docs: [GitHub Actions](https://docs.github.com/en/actions).
+Official docs: [GitHub Actions](https://docs.github.com/en/actions), [protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches), [`actions/setup-node`](https://github.com/actions/setup-node).
 
 <Checklist id="ship-ci" title="Done when">
 

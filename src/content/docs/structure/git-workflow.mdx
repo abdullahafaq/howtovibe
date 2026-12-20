@@ -60,11 +60,17 @@ Without small commits, you ask for a feature, the agent changes 40 files in ten 
 
 </Steps>
 
+Commits are your save points. Keep refactors (tidying, no behaviour change) and behaviour changes in separate commits, so each is easy to review. Addy Osmani and Simon Willison both stress frequent commits with agents ([Osmani](https://addyosmani.com/blog/ai-coding-workflow/)).
+
 A common message style is **Conventional Commits**: start with `feat:`, `fix:`, `docs:` or `chore:`, then a short description. Rules of thumb:
 
 - One idea per commit. If your message needs "and", it's probably two commits.
 - Commit only when it runs. Broken in-between states make going back painful.
 - Ask the agent to suggest the message, but read it before you accept.
+
+## Several agents at once
+
+Running more than one agent on the same folder makes edits collide. Give each its own **git worktree** (a second checkout of the same repo on its own branch), and don't share a database between them. Willison calls this [mentally exhausting](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/), and says review is the limit. Start with one agent. See [orchestration](/howtovibe/agents/orchestration/).
 
 ## Undo safely
 

@@ -61,6 +61,15 @@ vibepatrol also flags CORS open to every website (VP008), weak or hardcoded logi
 
 **10. No spending limits.** AI, image, email and SMS APIs cost money per call. Add rate limits and set spending caps at every provider.
 
+## Two newer risks the scanner can't see
+
+These come from the agent itself, not from your code.
+
+- **Prompt injection.** Instructions hidden in a web page, issue, ticket or database row can steer your agent. Claude Code's [security docs](https://code.claude.com/docs/en/security) say to review commands before approving them and to be careful with untrusted content. Anthropic adds that no system is completely immune.
+- **Untrusted skills and MCP servers.** A skill or plugin can run scripts with your permissions, and nobody audits most MCP servers. Anthropic's [plugin repo](https://github.com/anthropics/claude-plugins-official) says to make sure you trust a plugin before installing it.
+
+The fix is mostly habit: install only what you trust, read it first, and give the agent the least access it needs. The [safety page](/howtovibe/extend/safety/) has the full list.
+
 ## Use this page
 
 <Steps>

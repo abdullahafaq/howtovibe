@@ -14,7 +14,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="your project has a docs folder with a full plan, a set-up repo and a first task to hand your agent." time="30 to 60 minutes of answering questions" need="Claude Code installed and signed in, and an empty project folder" />
 
-[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a Claude Code plugin that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
+[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a <Logo name="claude" label="Claude Code" /> plugin that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
 
 It stops at a healthy, empty-but-runnable project and a plan. It never writes your app's features.
 
@@ -22,7 +22,7 @@ It stops at a healthy, empty-but-runnable project and a plan. It never writes yo
 
 Without a plan, the AI forgets what you agreed, a key ends up in the frontend, nobody wrote down what the MVP (the smallest version worth shipping) was, and there are no tests or backups. That's a day-zero problem, and groundwork runs day zero with you. See [why plan](/howtovibe/plan/why-plan/).
 
-groundwork is plain Markdown skills in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use it too. This page covers Claude Code. If you haven't set up yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
+groundwork is plain Markdown skills in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use it too. This page covers Claude Code, where the plugin install is verified. For other agents, install it as a skill using that agent's skills folder (for example `.agents/skills/` in Codex, Copilot, Antigravity and OpenCode). See [skills, plugins and MCP](/howtovibe/extend/skills/) and the [groundwork README](https://github.com/abdullahafaq/groundwork). If you haven't set up yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
 
 ## Install
 
@@ -144,7 +144,7 @@ Read AGENTS.md and docs/HANDBOOK.md, then do task M0.1 from docs/roadmap/ROADMAP
 
 </Prompt>
 
-Paste it into your agent and you're in the build loop, with a plan. Want to see output first? The groundwork repo has a complete StudyBuddy run in [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), and the [tutorial](/howtovibe/tutorial/overview/) builds the same app step by step.
+Paste it into your agent and you're in the build loop, with a plan. This is the spec, plan, then one task at a time loop that [Harper Reed](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/) and others use. Want to see output first? The groundwork repo has a complete StudyBuddy run in [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), and the [tutorial](/howtovibe/tutorial/overview/) builds the same app step by step.
 
 :::note[specstarter or groundwork?]
 Use specstarter for small projects and quick experiments. Use groundwork when the project matters, will last more than a few weeks, or other people will work on it. The [toolkit overview](/howtovibe/toolkit/overview/) compares them.

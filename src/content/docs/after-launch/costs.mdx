@@ -14,7 +14,7 @@ import Logo from "../../../components/Logo.astro";
 
 Most beginner apps cost nothing to run. The danger is the surprise bill: a leaked AI key, a loop calling an API ten thousand times, or a viral post on a pay-as-you-go plan. The story is nearly always the same: a card added "just in case", usage billing with no cap, then something goes wrong at 3am.
 
-The fix is a ceiling on every account that can charge you.
+The fix is a ceiling on every account that can charge you. Simon Willison's advice for agents is the same: scope credentials tightly and cap budgets ([source](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/)).
 
 ## Caps and alerts
 
@@ -41,7 +41,7 @@ This is accurate at the time of writing (December 2026). Billing settings change
 </TabItem>
 <TabItem label="OpenAI">
 
-- Prepaid billing works the same way, and auto recharge is optional. The balance is **not** an instant cut-off, so you can go slightly negative. See [prepaid billing](https://help.openai.com/en/articles/8264644-how-can-i-set-up-prepaid-billing).
+- [OpenAI API](https://platform.openai.com): prepaid billing works the same way, and auto recharge is optional. The balance is **not** an instant cut-off, so you can go slightly negative. See [prepaid billing](https://help.openai.com/en/articles/8264644-how-can-i-set-up-prepaid-billing).
 - Each **project** can have a monthly budget. By default it only monitors. Turn on **Enforce a hard limit** to make requests fail at the budget. You can also limit a single API key. See [managing projects](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform).
 
 </TabItem>
@@ -84,7 +84,7 @@ This is accurate at the time of writing (December 2026). Billing settings change
 | AI calls from the browser | Anyone can copy your key and spend your credits. | Keep AI keys on the server. See [AI features](/howtovibe/security/ai-features/). |
 | No rate limit on AI routes | One bot can hit your AI endpoint thousands of times. | Rate limit per user. See [AI features](/howtovibe/security/ai-features/). |
 
-Your AI coding tools are a separate cost from your app's bills. Subscriptions are usually safer for beginners than pay-per-token API keys. See [Costs and limits](/howtovibe/agents/costs-and-limits/).
+Your AI coding agents (<Logo name="claude" />, <Logo name="codex" />, <Logo name="cursor" label="Cursor (Grok Build)" /> and others) are a separate cost from your app's bills. Subscriptions are usually safer for beginners than pay-per-token API keys. See [Costs and limits](/howtovibe/agents/costs-and-limits/).
 
 ## The 20-minute cost check
 

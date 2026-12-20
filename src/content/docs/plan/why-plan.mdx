@@ -40,6 +40,8 @@ Give an AI "make me a study group app" and it guesses dozens of things: who sign
 - **Missing safety basics.** Nobody said "users only see their own data".
 - **No finish line.** Without a written "v1 is done when...", it never ships.
 
+Engineers who use agents daily agree on this. Harper Reed writes a spec first, then a plan, then builds one step at a time ([his workflow](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)). Addy Osmani calls it ["waterfall in 15 minutes"](https://addyosmani.com/blog/ai-coding-workflow/). Cursor's own guide also says to plan before you code ([source](https://cursor.com/blog/agent-best-practices)).
+
 ## What a plan answers
 
 <Compare>
@@ -103,7 +105,9 @@ You can start small and add more later. groundwork can even run a single phase, 
 
 ## A plan is for the AI too
 
-Coding agents read files in your repo. If the plan lives there (in `docs/` and an `AGENTS.md` file), every new session starts from the same decisions instead of guessing again. That's how you stop drift. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+Most agents have a **plan mode** where they read your code and propose a plan before they edit anything. Use it for any task that touches more than one file. Skip it for tiny fixes. If the plan is wrong, fix the plan and run it again, instead of patching the result.
+
+Coding agents read files in your repo. If the plan lives there (in `docs/` and an `AGENTS.md` file), every new session starts from the same decisions instead of guessing again. That's how you stop drift. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/), and [rules files for every agent](/howtovibe/extend/rules-files/).
 
 Planning is not a 40-page document, it isn't set in stone, and it isn't only for big companies. Change your mind on purpose, in writing, so the AI changes with you.
 

@@ -1,0 +1,126 @@
+---
+title: "Plugins and marketplaces"
+description: One-step bundles of skills, hooks and servers, and how to install them in each agent.
+sidebar:
+  order: 4
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="you can install a plugin in your agent and see what it added." time="About 10 minutes" need="any coding agent" />
+
+A plugin is a package. Instead of copying a skill here and a config file there, you install one thing and get the lot. A marketplace is a catalogue of plugins, often just a GitHub repo.
+
+<Flow
+  label="What a plugin can bundle"
+  items={[
+    { icon: "book-open", label: "Skills", note: "Recipes", href: "/howtovibe/extend/skills/" },
+    { icon: "plug", label: "MCP servers", note: "New tools", href: "/howtovibe/extend/mcp/" },
+    { icon: "webhook", label: "Hooks", note: "Automatic checks", href: "/howtovibe/extend/subagents-and-hooks/" },
+    { icon: "bot", label: "Subagents", note: "Helpers" },
+  ]}
+/>
+
+Exact bundles differ by tool. A plugin runs with your permissions, so Anthropic's own marketplace says to trust a plugin before installing or updating it ([source](https://github.com/anthropics/claude-plugins-official)).
+
+## Install one
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```text
+/plugin
+/plugin install commit-commands@claude-plugins-official
+/plugin marketplace add owner/repo
+```
+
+`/plugin` opens a browser with a Discover tab. The official marketplace is added for you. From a normal terminal, use `claude plugin install name@marketplace --scope user|project|local`.
+
+Docs: [install plugins](https://code.claude.com/docs/en/plugins/install.md).
+
+</TabItem>
+<TabItem label="Codex">
+
+Run `codex`, then type `/plugins`. Install in the marketplace tabs, press Space to toggle, and start a new session. In the desktop app, use the Plugins tab and the plus button. The IDE extension does not support plugins.
+
+Docs: [Codex plugins](https://learn.chatgpt.com/docs/plugins).
+
+</TabItem>
+<TabItem label="Cursor / Grok Build">
+
+Marketplace entries have an "Add to Grok Build" button. A community directory is at [cursor.directory](https://cursor.directory). To add your own, use Customize, then From GitHub Repository (the repo needs `.cursor-plugin/marketplace.json`).
+
+Docs: [Grok Build](https://docs.grok.com/build/agents-window/skills).
+
+</TabItem>
+<TabItem label="Copilot">
+
+```bash
+copilot plugin marketplace add OWNER/REPO
+copilot plugin install NAME@MARKETPLACE
+copilot plugin marketplace browse NAME
+```
+
+Inside a session, use `/plugin install`. Installing straight from a repo or URL is deprecated.
+
+Docs: [finding and installing plugins](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing).
+
+</TabItem>
+<TabItem label="Antigravity">
+
+```bash
+agy plugin install <name>
+agy plugin install <name>@antigravity-plugins-partners
+agy plugin install https://github.com/owner/repo
+agy plugin list
+```
+
+Other subcommands: `enable`, `disable`, `uninstall`, `validate`, and `agy plugin import gemini|claude` to bring plugins from those tools.
+
+Docs: [Antigravity plugins](https://antigravity.google/docs/cli/plugins).
+
+</TabItem>
+<TabItem label="Gemini CLI">
+
+Gemini CLI calls them extensions:
+
+```bash
+gemini extensions install https://github.com/gemini-cli-extensions/workspace
+```
+
+Browse the [extensions gallery](https://geminicli.com/extensions/browse/). Docs: [extensions](https://geminicli.com/docs/extensions/).
+
+</TabItem>
+<TabItem label="OpenCode">
+
+Add npm package names to the `plugins` array in your config, or run `opencode plugin add <package>` for a global plugin. You can also drop files into `.opencode/plugins/`.
+
+Docs: [OpenCode plugins](https://opencode.ai/docs/plugins/). The docs describe a "v2", so check your version.
+
+</TabItem>
+</Tabs>
+
+## After you install
+
+- Start a new session. Many tools only load plugins at startup.
+- Type `/` and look for new commands.
+- Open the plugin's page or repo and read what it added.
+
+Windsurf (now Devin Desktop) has its own `devin plugins` commands. See [its plugin docs](https://docs.devin.ai/cli/extensibility/plugins/overview.md) for the commands.
+
+<Checklist id="extend-plugins" title="Check yourself">
+
+- You installed one plugin in your agent.
+- You can list what it added (skills, commands, servers).
+- You know who made it and have opened its repo.
+- You know how to uninstall it.
+
+</Checklist>
+
+## Next
+
+[MCP servers](/howtovibe/extend/mcp/)

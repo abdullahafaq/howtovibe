@@ -13,7 +13,7 @@ import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="you've picked a frontend host and, if you need data, a database." />
 
-**Hosting** means a computer that is always on and serves your app to visitors. You give a company your code and they run it. Hosts differ in what they are good at, how they bill, and what happens when you go over a free limit. See also [Costs](/howtovibe/after-launch/costs/).
+**Hosting** means a computer that is always on and serves your app to visitors. You give a company your code and they run it (a **frontend host** serves the pages people see). Hosts differ in what they are good at, how they bill, and what happens when you go over a free limit. See also [Costs](/howtovibe/after-launch/costs/).
 
 ## The sensible default
 
@@ -37,17 +37,17 @@ For a first app, pick **one frontend host** and **Supabase** for the database an
 <Tool name="supabase" for="Database, logins, storage" href="/howtovibe/ship/supabase/">A backend, not a place to host your whole website. Free projects can pause when unused.</Tool>
 </Tools>
 
-Need something running all the time, like a queue or a worker that never sleeps, or a custom Docker setup? Look at Railway, Fly.io or Render. They take more setup, and usage-based bills can grow, so set limits.
+Need something running all the time, like a queue or a worker that never sleeps, or a custom Docker setup? Look at [Railway](https://railway.com), [Fly.io](https://fly.io) or [Render](https://render.com). They take more setup, and usage-based bills can grow, so set limits.
 
-Prices and free limits change often. At the time of writing (December 2026), check each pricing page before you commit: [Cloudflare](https://www.cloudflare.com/plans/developer-platform/), [Vercel](https://vercel.com/pricing), [Netlify](https://www.netlify.com/pricing/), [Supabase](https://supabase.com/pricing).
+Prices and free limits change often. At the time of writing (December 2026), check each pricing page before you commit (docs: [Cloudflare Workers](https://developers.cloudflare.com/workers/), [Vercel](https://vercel.com/docs), [Supabase](https://supabase.com/docs)): [Cloudflare](https://www.cloudflare.com/plans/developer-platform/), [Vercel](https://vercel.com/pricing), [Netlify](https://www.netlify.com/pricing/), [Supabase](https://supabase.com/pricing).
 
 ## Which one?
 
-Ask in order:
+Ask these in order. Stop at the first one that fits:
 
 1. **Just pages, no accounts or database?** Cloudflare, Vercel or Netlify all work. Pick the one you know.
 2. **Needs accounts and data?** Add Supabase (or another database) to your frontend host.
-3. **Needs something running all the time?** Look at Railway, Fly.io or Render.
+3. **Needs something running all the time?** Look at [Railway](https://railway.com), [Fly.io](https://fly.io) or [Render](https://render.com).
 4. **A business with paying customers?** Read the plan terms first. A free hobby plan may not allow commercial use.
 
 :::tip[Don't agonise]

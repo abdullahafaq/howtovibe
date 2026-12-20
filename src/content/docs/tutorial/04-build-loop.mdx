@@ -15,7 +15,7 @@ import Flow from "../../../components/Flow.astro";
 
 This is the habit that matters most in the course: **plan, make one small change, run it, read the diff, commit.** You will go round the loop twice: a health check (a URL that says "I am alive") and a Pods page with hard-coded pods. The database arrives in step 5.
 
-Asking an agent for "the whole booking feature" gets you 40 files you cannot review. Small steps keep each change readable and mistakes cheap. See [Small steps](/howtovibe/prompting/small-steps/) and [Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/).
+Asking an agent for "the whole booking feature" gets you 40 files you cannot review. Addy Osmani warns big requests produce a "jumbled mess" ([source](https://addyosmani.com/blog/ai-coding-workflow/)). Small steps keep each change readable and mistakes cheap. See [Small steps](/howtovibe/prompting/small-steps/) and [Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/).
 
 <Flow
   label="The build loop"
@@ -38,7 +38,7 @@ Asking an agent for "the whole booking feature" gets you 40 files you cannot rev
    git switch -c m0-1-health-check
    ```
 
-2. **Ask for a plan first.** Send the prompt below to your agent. It asks for a plan and **no code yet**.
+2. **Ask for a plan first.** Send the prompt below to your agent (Claude Code, Codex, Cursor, Copilot or any other). It asks for a plan and **no code yet**. Many agents also have a **plan mode** that stops them editing files: in Claude Code and Cursor press `Shift+Tab`, then check [Claude Code best practices](https://code.claude.com/docs/en/best-practices) or [Cursor's agent tips](https://cursor.com/blog/agent-best-practices). In other agents, the prompt alone does the job.
 
 3. **Read the plan.** You want one route file under `src/app/api/health/` and one test file. If it adds a package, a database call or a dashboard, ask for the smaller version.
 
@@ -147,7 +147,7 @@ What to look for in the diff:
    git push -u origin m1-pods-page
    ```
 
-6. **Open the pull request** GitHub offers. When CI is green, merge with a normal **merge commit**. Push and merge `m0-1-health-check` the same way first. See [Git workflow](/howtovibe/structure/git-workflow/).
+6. **Open the pull request** GitHub offers (a **pull request**, or PR, is a request to merge your branch; [GitHub docs](https://docs.github.com/en/pull-requests)). When CI is green, merge with a normal **merge commit**. Push and merge `m0-1-health-check` the same way first. See [Git workflow](/howtovibe/structure/git-workflow/).
 
 7. **Update local main.**
 
@@ -187,7 +187,7 @@ Done when:
 
 </Prompt>
 
-Red flags AI code often has:
+Red flags AI code often has. Kent Beck's three warning signs are loops, features you did not ask for, and an agent that deletes or disables tests ([source](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)):
 
 - A `"use client"` line at the top of `page.tsx` that was not needed.
 - A new dependency in `package.json` you did not agree to.
@@ -206,7 +206,7 @@ by default. Remove it and confirm the page still works. Change nothing else.
 </Prompt>
 
 :::tip[If the agent goes in circles]
-Asked three times for the same fix? Stop. Revert with `git restore .` or `git switch main`, start a fresh session, and describe the problem again with the exact error. See [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+Asked twice or three times for the same fix? Stop. Revert with `git restore .` or `git switch main`, start a fresh session (Claude Code: `/clear`), and describe the problem again with the exact error. Anthropic gives the same advice ([source](https://code.claude.com/docs/en/best-practices)). See [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
 :::
 
 <Checklist id="tutorial-build-loop" title="Done when">

@@ -14,6 +14,7 @@ export const chapters: Chapter[] = [
   { dir: "structure", label: "Structure", short: "Structure", icon: "folder-tree", hue: "structure", blurb: "Folders, AGENTS.md and git, so the agent never gets lost." },
   { dir: "prompting", label: "Prompting", short: "Prompt", icon: "message-square-text", hue: "prompting", blurb: "Prompts that get the right change on the first go." },
   { dir: "agents", label: "Agents and models", short: "Agents", icon: "bot", hue: "agents", blurb: "Pick tools and models, and run several agents at once." },
+  { dir: "extend", label: "Extend your agent", short: "Extend", icon: "blocks", hue: "extend", blurb: "Rules files, skills, plugins, MCP servers and subagents, for every agent." },
   { dir: "security", label: "Security", short: "Secure", icon: "shield-check", hue: "security", blurb: "Keys, database rules and logins: the leaks beginners ship." },
   { dir: "ship", label: "Ship it", short: "Ship", icon: "rocket", hue: "ship", blurb: "Put it online with Vercel, Cloudflare and Supabase." },
   { dir: "after-launch", label: "After launch", short: "Run", icon: "activity", hue: "after", blurb: "Monitoring, backups, costs and updates once people use it." },

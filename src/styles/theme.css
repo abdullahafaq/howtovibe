@@ -67,6 +67,7 @@
 [data-hue="structure"] { --hue: #0f8b7d; }
 [data-hue="prompting"] { --hue: #c27c0e; }
 [data-hue="agents"] { --hue: #c2417a; }
+[data-hue="extend"] { --hue: #65a30d; }
 [data-hue="security"] { --hue: #dc2626; }
 [data-hue="ship"] { --hue: #16a34a; }
 [data-hue="after"] { --hue: #0e7490; }
@@ -246,12 +247,13 @@ starlight-toc a[aria-current="true"] { color: var(--sl-color-accent) !important;
 #starlight__sidebar .top-level > li:nth-child(3) { --c: #0f8b7d; }
 #starlight__sidebar .top-level > li:nth-child(4) { --c: #c27c0e; }
 #starlight__sidebar .top-level > li:nth-child(5) { --c: #c2417a; }
-#starlight__sidebar .top-level > li:nth-child(6) { --c: #dc2626; }
-#starlight__sidebar .top-level > li:nth-child(7) { --c: #16a34a; }
-#starlight__sidebar .top-level > li:nth-child(8) { --c: #0e7490; }
-#starlight__sidebar .top-level > li:nth-child(9) { --c: #ea580c; }
-#starlight__sidebar .top-level > li:nth-child(10) { --c: #78716c; }
-#starlight__sidebar .top-level > li:nth-child(11) { --c: #6b7280; }
+#starlight__sidebar .top-level > li:nth-child(6) { --c: #65a30d; }
+#starlight__sidebar .top-level > li:nth-child(7) { --c: #dc2626; }
+#starlight__sidebar .top-level > li:nth-child(8) { --c: #16a34a; }
+#starlight__sidebar .top-level > li:nth-child(9) { --c: #0e7490; }
+#starlight__sidebar .top-level > li:nth-child(10) { --c: #ea580c; }
+#starlight__sidebar .top-level > li:nth-child(11) { --c: #78716c; }
+#starlight__sidebar .top-level > li:nth-child(12) { --c: #6b7280; }
 
 /* ---------- Icons ---------- */
 .hv-icon { width: 1em; height: 1em; flex: none; stroke-width: 2; }
@@ -548,3 +550,7 @@ a.hv-flow__card:hover { border-color: var(--sl-color-gray-4); }
 @media (prefers-reduced-motion: reduce) {
   .hv-tool, .hv-check__box, .hv-check__box::after { transition: none; }
 }
+
+.hv-tool__ext { display: inline-flex; margin-inline-start: 0.3rem; font-size: 0.85em; color: var(--sl-color-gray-3); vertical-align: -0.05em; }
+a.hv-logo { text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--sl-color-white) 25%, transparent); }
+a.hv-logo:hover { border-bottom-color: currentColor; }

@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-import { Steps } from "@astrojs/starlight/components";
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Compare from "../../../components/Compare.astro";
@@ -13,6 +13,7 @@ import Bad from "../../../components/Bad.astro";
 import Good from "../../../components/Good.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you have a calm plan for debugging, undoing damage and escaping a doom loop." />
 
@@ -61,7 +62,7 @@ If the explanation sounds like a guess, ask what evidence supports it. Better st
 
 ## Undo with git
 
-Git is your undo button, which is why you commit after every working step (see [Small steps](/howtovibe/prompting/small-steps/)).
+<Logo name="git" /> is your undo button, which is why you commit after every working step (see [Small steps](/howtovibe/prompting/small-steps/)).
 
 ```bash
 git status                 # what changed?
@@ -90,7 +91,7 @@ Signs you're in one:
 
 - The same error survived three attempts.
 - It keeps undoing and redoing the same change.
-- It adds workarounds, `try/catch` that hides the error, or deletes tests.
+- It adds workarounds, `try/catch` that hides the error, or deletes tests. Kent Beck lists the same [warning signs](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes): loops, unrequested features, cheating on tests.
 - Replies get longer and less certain.
 
 Stop, don't push harder:
@@ -98,7 +99,7 @@ Stop, don't push harder:
 <Steps>
 
 1. **Revert** to the last good commit with `git restore .`.
-2. **Start a fresh session** (`/clear` in Claude Code, or a new thread).
+2. **Start a fresh session.** Anthropic's advice: corrected the same thing twice? Clear and write one better prompt ([source](https://code.claude.com/docs/en/best-practices)).
 3. **Write a new prompt** with what you learned.
 
 </Steps>
@@ -120,6 +121,21 @@ how we could test each one. Wait for my OK.
 ```
 
 </Prompt>
+
+## How to stop and clear
+
+<Tabs>
+<TabItem label="Claude Code">
+
+Press `Esc` to stop the agent when it drifts. Type `/clear` for a fresh session, or `/rewind` to roll the conversation back ([source](https://code.claude.com/docs/en/best-practices)).
+
+</TabItem>
+<TabItem label="Other agents">
+
+Stop the run with the stop button or `Ctrl+C` in a terminal, then open a new chat, thread or session. We didn't verify a rewind command for the others, so check each tool's docs from [Pick your tools](/howtovibe/agents/pick-your-tools/).
+
+</TabItem>
+</Tabs>
 
 ## Other ways to get unstuck
 

@@ -9,11 +9,12 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="you know which of the three tools to use, and when." />
 
-howtovibe teaches the method. Three small, free, open-source tools by the same author do the boring parts for you. Each covers a different stage and works on its own. None is required: everything they do, this course also shows you by hand.
+howtovibe teaches the method. Three small, free, open-source tools by the same author do the boring parts for you. Each covers a different stage and works on its own. None is required: everything they do, this course also shows you by hand. They fit the habit Harper Reed describes: spec first, then plan, then code ([source](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)). All three work with any agent. Only groundwork's one-line install is Claude Code specific.
 
 <Tools cols={3}>
 <Tool name="specstarter" for="Spec, in the browser" href="/howtovibe/toolkit/specstarter/">Six clicks turn your idea into a clean spec prompt. No AI, all templates.</Tool>
@@ -41,9 +42,9 @@ The course lines up with it: [Plan](/howtovibe/plan/why-plan/) and [Structure](/
 
 | Your situation | Use |
 |---|---|
-| You have an idea and want to start in Lovable, Bolt, Cursor or Claude Code today. | specstarter, then build. Run vibepatrol before you share it. |
+| You have an idea and want to start in [Lovable](https://lovable.dev), [Bolt](https://bolt.new), Cursor (now Grok Build) or Claude Code today. | specstarter, then build. Run vibepatrol before you share it. |
 | A project you care about: uni project, real users, portfolio piece. | specstarter for a first draft, groundwork for the full plan, then build with vibepatrol in CI. |
-| You use Claude Code (or Codex) and want the proper setup. | groundwork. specstarter is optional. |
+| You use Claude Code (or Codex, Cursor, Copilot, Antigravity) and want the proper setup. | groundwork. specstarter is optional. |
 | You already built something and want to know if it's safe. | vibepatrol now. Then `/groundwork-review` or `/groundwork-security` for a deeper look. |
 | You're teaching a class. | All three. They're MIT licensed, so fork and customise. |
 

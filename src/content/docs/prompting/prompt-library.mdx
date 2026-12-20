@@ -9,10 +9,11 @@ import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you have a ready prompt for planning, building, fixing, reviewing, testing and shipping." />
 
-Copy a prompt, fill in the `<angle brackets>`, paste. Each follows the [prompt shape](/howtovibe/prompting/the-prompt-shape/) and works with any agent (see [Pick your tools](/howtovibe/agents/pick-your-tools/)). Keep standing rules in `AGENTS.md` ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)) so you don't repeat them.
+Copy a prompt, fill in the `<angle brackets>`, paste. Each follows the [prompt shape](/howtovibe/prompting/the-prompt-shape/) and works with any agent (see [Pick your tools](/howtovibe/agents/pick-your-tools/)). Keep standing rules in `AGENTS.md` (or `CLAUDE.md` for <Logo name="claude" label="Claude Code" />) ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)) so you don't repeat them.
 
 ## Plan and build
 
@@ -153,7 +154,7 @@ List findings with file and line, ranked by severity. Don't fix yet.
 
 </Prompt>
 
-Then run [vibepatrol](/howtovibe/security/scan-with-vibepatrol/) as a second, automatic opinion.
+Then run <Logo name="vibepatrol" /> ([how](/howtovibe/security/scan-with-vibepatrol/)) as a second, automatic opinion.
 
 <Prompt title="Fresh-session handoff">
 
@@ -166,6 +167,18 @@ next step, and which files matter. Keep it under 200 words.
 </Prompt>
 
 Paste the result as the first message of a fresh session. See [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+
+<Prompt title="Update the rules file after a repeated mistake">
+
+```md
+You made this mistake twice: <describe it>.
+Suggest one short line for AGENTS.md that would prevent it.
+Show me the line. Don't edit the file until I say yes.
+```
+
+</Prompt>
+
+Mitchell Hashimoto's habit: when the agent errs, improve its setup instead of just retrying ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
 
 <Prompt title="Commit message">
 

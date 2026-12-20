@@ -8,10 +8,11 @@ sidebar:
 import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="T3 Code is installed, shows your agent as ready, and you've run one task in a thread." time="About 20 minutes" need="at least one coding agent installed and signed in" />
 
-T3 Code ([github.com/pingdotgg/t3code](https://github.com/pingdotgg/t3code)) is a free app that sits on top of the agents you already have. One window with threads (conversations), and you can switch models and agents inside it. It doesn't replace Claude Code or Codex. It drives them.
+<Logo name="t3code" /> ([source on GitHub](https://github.com/pingdotgg/t3code)) is a free app that sits on top of the agents you already have, like <Logo name="claude" label="Claude Code" /> and <Logo name="codex" />. One window with threads (conversations), and you can switch models and agents inside it. It doesn't replace them. It drives them.
 
 ## What it gives you
 
@@ -21,7 +22,7 @@ T3 Code ([github.com/pingdotgg/t3code](https://github.com/pingdotgg/t3code)) is 
 - Review the diff, then commit, push and open a pull request with buttons.
 - It uses your existing plans and sign-ins, so T3 Code adds no model bill.
 
-At the time of writing (December 2026) the README lists Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code and fx, plus any agent that speaks ACP (a standard way for editors to talk to coding agents). The list changes, so check the [README](https://github.com/pingdotgg/t3code).
+At the time of writing (December 2026) the README lists Claude Code, Codex, OpenCode, Grok Build (the renamed Cursor), Antigravity, Kiro, Pi, Muse Code and fx, plus any agent that speaks ACP (a standard way for editors to talk to coding agents). The list changes, so check the [README](https://github.com/pingdotgg/t3code).
 
 ## Set it up
 

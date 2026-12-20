@@ -9,10 +9,11 @@ import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="you can run the plan, change, run, review, commit loop on any task." time="About 15 minutes per loop" need="a project in git" />
 
-The biggest difference between people who ship working apps with AI and people who end up with a mess is the size of each step. Professionals build in small, checked pieces. This is the loop you will repeat hundreds of times.
+The biggest difference between people who ship working apps with AI and people who end up with a mess is the size of each step. Professionals build in small, checked pieces. Addy Osmani says big requests give a jumbled mess ([source](https://addyosmani.com/blog/ai-coding-workflow/)). Karpathy's phrase is keeping the AI "on a leash" (we only found secondhand summaries, see [How engineers work](/howtovibe/agents/how-engineers-work/)). This is the loop you will repeat hundreds of times.
 
 ## The loop
 
@@ -53,14 +54,14 @@ If you made a roadmap with [groundwork](/howtovibe/plan/plan-with-groundwork/), 
 
 ## Why small wins
 
-- **You can review it.** Nobody reads a 1,500-line diff properly, and you'll miss the line that deletes your RLS policy.
+- **You can review it.** Review is the bottleneck, says Simon Willison ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Nobody reads a 1,500-line diff properly, and you'll miss the line that deletes your RLS policy.
 - **You know where it broke.** The last commit worked, this one doesn't.
 - **Undo is cheap.** A bad small change costs one `git restore`. A bad big one costs an evening.
 - **The agent does better work.** Fewer decisions means fewer wrong guesses (see [How agents read your project](/howtovibe/prompting/how-agents-read/)).
 
 ## The commands
 
-Git tracks every version of your files. New to it? See [Terminal and git basics](/howtovibe/start/terminal-and-git-basics/).
+<Logo name="git" /> tracks every version of your files. New to it? See [Terminal and git basics](/howtovibe/start/terminal-and-git-basics/).
 
 ```bash
 # 3. run it (names depend on your package.json)

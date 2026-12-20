@@ -1,0 +1,98 @@
+---
+title: "Subagents, hooks and parallel agents"
+description: Helpers with a fresh start, scripts that enforce rules, and several agents at once.
+sidebar:
+  order: 6
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="you know when to use a subagent, a hook, parallel agents or a cloud agent, and when to just use one agent." need="one agent you can already run reliably" />
+
+Do these only after a single agent works well for you. They add power, and they add cost and things to review. Chapter [Orchestration](/howtovibe/agents/orchestration/) covers the bigger picture.
+
+## Subagents
+
+A subagent is a helper agent with its own clean context. It does a job and reports back a summary, so your main chat stays tidy.
+
+- **Good for:** noisy research ("find every place we call this API") and independent review. A reviewer that hasn't seen your reasoning catches different mistakes ([Anthropic](https://code.claude.com/docs/en/best-practices)).
+- **Costs:** every subagent uses tokens. Asking twice doesn't make an answer better.
+
+<Prompt title="Ask for a fresh reviewer">
+
+```md
+Use a separate subagent to review my last change.
+It should read only the diff and the tests, not our chat.
+Report bugs and risks, ranked. Don't edit any files.
+```
+
+</Prompt>
+
+<Tabs>
+<TabItem label="Claude Code">
+
+Docs: [sub-agents](https://code.claude.com/docs/en/sub-agents.md). Check them for where custom agent files go.
+
+</TabItem>
+<TabItem label="Codex">
+
+Ask in plain words ("spawn one agent per point"). Custom agents are TOML files in `~/.codex/agents/` or `.codex/agents/` with `name`, `description` and `developer_instructions`. `/subagents` switches threads. Docs: [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+</TabItem>
+<TabItem label="Copilot">
+
+Custom agents are `.github/agents/*.agent.md` files with `name`, `description` and `tools`. Docs: [VS Code subagents](https://code.visualstudio.com/docs/copilot/agents/subagents).
+
+</TabItem>
+</Tabs>
+
+For other agents, check their docs. We haven't verified them.
+
+## Hooks
+
+A hook is a script the tool runs automatically at set moments, such as before a tool runs or when the agent stops. Unlike a rules file, which the agent can ignore, a hook always runs. Anthropic's advice: enforce must-never-break rules with hooks, permissions or a sandbox, not prose ([source](https://code.claude.com/docs/en/best-practices)).
+
+Good uses: block `rm -rf`, or require tests to pass before the agent says it is done. Docs: [Claude Code hooks](https://code.claude.com/docs/en/hooks.md), [Codex hooks](https://learn.chatgpt.com/docs/hooks) (new hooks must be trusted with `/hooks`).
+
+## Parallel and background agents
+
+<Flow
+  label="Running several agents safely"
+  items={[
+    { icon: "git-branch", label: "Own checkout", note: "A git worktree per task" },
+    { icon: "users", label: "Run in parallel", note: "Independent tasks only" },
+    { icon: "cloud", label: "Or in the cloud", note: "A remote sandbox for risky work" },
+    { icon: "list-checks", label: "You review", note: "The real limit" },
+  ]}
+/>
+
+A git worktree is a second copy of your repo on another branch, so two agents can't overwrite each other. Avoid shared state like one database. Simon Willison says review is the bottleneck, and running several is "mentally exhausting" ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Cloud agents (for example [Codex](https://chatgpt.com/codex) or `claude --cloud`) suit well-scoped tasks you review later.
+
+## Orchestration and the Ralph loop
+
+Orchestration means one coordinator splitting work across agents and merging the results. In the Ralph loop, Geoffrey Huntley runs one task per round against a fixed plan, uses tests as a gate, and keeps the main chat as a scheduler ([source](https://ghuntley.com/ralph/)). Try it only when you can run one agent reliably.
+
+## When not to use an agent
+
+- You can't check the result, or don't understand the task.
+- It touches production data or secrets, with no sandbox.
+- The edit is smaller than the prompt.
+- The agent is stuck in a loop. Stop, `/clear` and write one better prompt.
+
+<Checklist id="extend-subagents-hooks" title="Check yourself">
+
+- You used one subagent for a review and read its summary.
+- You can say why a hook is stronger than a line in a rules file.
+- You know a worktree gives each agent its own copy of the repo.
+- You know when you would not use an agent.
+
+</Checklist>
+
+## Next
+
+[Install safely](/howtovibe/extend/safety/)

@@ -1,21 +1,37 @@
 ---
 title: Orchestration
-description: How to combine several agents and models with planner-builder-reviewer, worktrees and subagents.
+description: Subagents, parallel agents, worktrees and background agents, and when not to use them.
 sidebar:
   order: 4
 ---
 
-import { Steps } from "@astrojs/starlight/components";
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
 
-<Glance outcome="you can use a planner, builder and reviewer, and run two agents side by side without collisions." time="About 30 minutes" need="a git project and one coding agent" />
+<Glance outcome="you know what subagents, parallel agents, worktrees and background agents are, and can run two agents side by side without collisions." time="About 30 minutes" need="a git project and one coding agent" />
 
-Orchestration means getting more than one agent or model to work on your project in a planned way. The rule that keeps it safe: **each agent gets its own small task and its own place to work**, and you stay the one who reviews and merges.
+**Orchestration** means getting more than one agent or model to work on your project in a planned way. The rule that keeps it safe: each agent gets its own small task and its own place to work, and you stay the one who reviews and merges.
 
-## Pattern 1: planner, builder, reviewer
+Get one agent working reliably first ([Pick your tools](/howtovibe/agents/pick-your-tools/), [Small steps](/howtovibe/prompting/small-steps/)). Most beginners never need more than the first two ideas below.
+
+## Four words, defined
+
+| Word | What it is | Use it for |
+| --- | --- | --- |
+| **Subagent** | A helper your main agent starts for one job. It has its own clean context and sends back a short summary. | Searching a big codebase, reading logs, an independent review |
+| **Parallel agents** | Several agents working at once on separate tasks. | Two or three independent tasks |
+| **Git worktree** | A second checkout of your repo in another folder, on its own branch. | Giving each parallel agent its own place to edit |
+| **Background agent** | An agent that runs without you watching, often in a cloud sandbox. | A well-scoped task you will review later |
+
+More on writing your own subagents and hooks: [Subagents and hooks](/howtovibe/extend/subagents-and-hooks/).
+
+## Planner, builder, reviewer
 
 Three jobs, ideally three fresh sessions. A reviewer who watched the code being written is biased towards it.
 
@@ -48,15 +64,45 @@ Don't edit files.
 
 </Prompt>
 
-If you made a roadmap with [groundwork](/howtovibe/plan/plan-with-groundwork/), the plan step already exists: each roadmap task is one build-and-review round.
+This is the cheapest useful pattern: when the builder says it's done, ask a different model to review the diff ([Models](/howtovibe/agents/models/)). Anthropic's best-practices page says a fresh reviewer helps because it hasn't seen your reasoning ([source](https://code.claude.com/docs/en/best-practices)).
 
-## Pattern 2: second opinion
+## Subagents
 
-The cheapest and most useful pattern. When the builder says it's done, ask a different model to review the diff. Different companies have different blind spots. See [Models](/howtovibe/agents/models/) and the [review prompt](/howtovibe/prompting/prompt-library/).
+Ask in plain words. Each tool has its own way to define custom ones.
 
-## Pattern 3: git worktrees
+<Tabs>
+<TabItem label="Claude Code">
 
-Two agents in the same folder overwrite each other. A **git worktree** is a second checkout of your repo in another folder, on its own branch, sharing the same history. Each agent gets its own.
+```text
+use a subagent to find every place we check if a user is logged in,
+and report back a list of files
+```
+
+Docs: [subagents](https://code.claude.com/docs/en/sub-agents).
+
+</TabItem>
+<TabItem label="Codex">
+
+Ask in plain language, for example "spawn one agent per point". Custom agents are TOML files in `.codex/agents/` (project) or `~/.codex/agents/`. In the CLI, `/subagents` switches between threads. Docs: [Codex subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+
+</TabItem>
+<TabItem label="Copilot">
+
+Custom agents are files like `.github/agents/review.agent.md`. Copilot hands work to them with its built-in `task` tool. Docs: [VS Code subagents](https://code.visualstudio.com/docs/copilot/agents/subagents).
+
+</TabItem>
+<TabItem label="Antigravity">
+
+The docs list custom subagents and remote agents. We didn't read those pages, so start from the [Antigravity docs](https://antigravity.google/docs).
+
+</TabItem>
+</Tabs>
+
+Anthropic warns that each subagent costs tokens, and giving the same task to more of them doesn't make the answer better ([source](https://code.claude.com/docs/en/best-practices)). Good jobs: searching, reading logs, reviewing. Bad jobs: anything you need to steer step by step.
+
+## Parallel agents and worktrees
+
+Two agents in the same folder overwrite each other. A worktree gives each its own folder and branch, sharing the same history.
 
 ```bash
 # from your project folder: a new folder + branch for task A
@@ -74,36 +120,46 @@ Open one agent in each folder. When a branch is done, review and merge it as nor
 git worktree remove ../myapp-search
 ```
 
-Claude Code can do this for you: `claude --worktree feature-name` starts a session in its own worktree. T3 Code can give each thread one too ([T3 Code](/howtovibe/agents/t3code/)).
+Claude Code can do this for you: `claude --worktree feature-name` starts a session in its own worktree. [T3 Code](/howtovibe/agents/t3code/) can give each thread one too.
 
-**Pick tasks that touch different files.** Two agents on the same lines cause merge conflicts. Two or three parallel tasks is plenty, because you have to review each one.
+Pick tasks that touch different files, and avoid shared state like one database. Simon Willison calls running several agents at once mentally exhausting, and says review is the limit ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Two or three is plenty.
 
-## Pattern 4: subagents
+## Background agents
 
-A subagent is a helper the main agent starts for one job, with its own context window. It does the reading and sends back a short summary, so your main conversation stays clean. In Claude Code, just ask:
+A background agent works while you do something else, usually in a remote sandbox. [Claude Code](https://code.claude.com/docs/en/claude-code-on-the-web.md) has cloud sessions (`claude --cloud`), and [Codex](https://chatgpt.com/codex) has Codex Cloud. Willison uses cloud agents for riskier tasks because the sandbox protects his machine. Give them a well-scoped task, then review the result like any diff.
 
-```text
-use a subagent to find every place we check if a user is logged in,
-and report back a list of files
-```
+## When not to use them
 
-You can define your own with their own instructions and tools, see the [subagents docs](https://code.claude.com/docs/en/sub-agents). Good jobs: searching a big codebase, reading logs, running a review. Bad jobs: anything you need to steer step by step.
+<Compare>
+<Bad title="Skip orchestration">
 
-## Keep it under control
+- Tiny edits that cost less to type
+- Tasks you can't verify or don't understand
+- One agent is still looping or confused
+- Two tasks touch the same files
+- You are low on usage allowance
 
-- **One owner per file.** Never two agents editing the same file.
-- **Small tasks.** Orchestration multiplies mistakes as well as speed ([small steps](/howtovibe/prompting/small-steps/)).
-- **Shared rules.** Put them in `AGENTS.md` ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)).
-- **Watch the spend.** Three agents burn three times the allowance ([Costs and limits](/howtovibe/agents/costs-and-limits/)).
-- **Tests are the referee.** When agents disagree, the suite decides ([Tests and checks](/howtovibe/structure/tests-and-checks/)).
+</Bad>
+<Good title="Reach for it">
 
-:::tip[Start with pattern 2]
-Add worktrees when you have two genuinely independent tasks. Most beginners never need more.
+- Independent tasks in different files
+- Noisy research that would flood your main session
+- A review by a fresh agent or another model
+- Long, well-specified jobs you will check later
+
+</Good>
+</Compare>
+
+"When not to use an agent" is our summary of the engineers' advice, not a quote from one source. Costs add up fast: three agents use three times the allowance ([Costs and limits](/howtovibe/agents/costs-and-limits/)). Put shared rules in `AGENTS.md` ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)), and let tests settle disagreements ([Tests and checks](/howtovibe/structure/tests-and-checks/)).
+
+:::tip[Start with the reviewer]
+Add worktrees when you have two genuinely independent tasks. Habit list: [How engineers actually work](/howtovibe/agents/how-engineers-work/).
 :::
 
 <Checklist id="agents-orchestration" title="Check yourself">
 
 - You can explain why a reviewer should be a fresh session.
+- You can tell a subagent from a background agent.
 - You made one worktree, ran an agent in it and merged the branch.
 - You never have two agents editing the same file.
 
@@ -111,4 +167,4 @@ Add worktrees when you have two genuinely independent tasks. Most beginners neve
 
 ## Next
 
-[Skills, MCP and plugins](/howtovibe/agents/skills-mcp-plugins/)
+[Costs and limits](/howtovibe/agents/costs-and-limits/)

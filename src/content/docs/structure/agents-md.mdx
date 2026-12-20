@@ -8,8 +8,7 @@ sidebar:
 import { FileTree } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
-import Tools from "../../../components/Tools.astro";
-import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="your repo has an AGENTS.md with your stack, working commands and rules, and CLAUDE.md points to it." time="About 15 minutes" />
 
@@ -17,22 +16,26 @@ An AI agent starts every session knowing nothing about your project. **`AGENTS.m
 
 Without it you repeat yourself every chat ("use TypeScript", "run the tests"), forget once, and the agent adds a library you didn't want or puts a key in the frontend. With it, the rules are written once and followed every time.
 
-## AGENTS.md or CLAUDE.md
+## Which file does each agent read?
 
-<Tools cols={2}>
-<Tool name="codex" for="Reads AGENTS.md">
+`AGENTS.md` is an open format that nearly every agent reads ([agents.md](https://agents.md)). A few agents use their own name instead.
 
-Codex, Cursor and many other agents use `AGENTS.md`, an open convention: a plain Markdown file in the repo root.
+| Agent | Reads | Notes |
+| --- | --- | --- |
+| <Logo name="codex" nolink /> | `AGENTS.md` | Also `~/.codex/AGENTS.md` for personal rules. Size is capped at 32 KiB by default. |
+| <Logo name="claude" label="Claude Code" nolink /> | `CLAUDE.md` | Reads `AGENTS.md` only if there is no `CLAUDE.md`. Otherwise import it with `@AGENTS.md`. |
+| <Logo name="cursor" label="Cursor (Grok Build)" nolink /> | `.cursor/rules/*.mdc`, and `AGENTS.md` | Root and subfolder `AGENTS.md` files work. The closer file wins. |
+| <Logo name="copilot" nolink /> | `.github/copilot-instructions.md`, `AGENTS.md` | Also reads a root `CLAUDE.md` or `GEMINI.md`. |
+| <Logo name="antigravity" nolink /> | `AGENTS.md` or `GEMINI.md` | No frontmatter needed for these two. |
+| <Logo name="gemini" label="Gemini CLI" nolink /> | `GEMINI.md` | To read `AGENTS.md`, set `context.fileName` in `settings.json`. |
+| <Logo name="opencode" nolink /> | `AGENTS.md` | Falls back to `CLAUDE.md` if there is no `AGENTS.md`. |
+| <Logo name="windsurf" label="Windsurf (Devin Desktop)" nolink /> | `AGENTS.md`, `.devin/rules/` | Docs moved to docs.devin.ai. |
 
-</Tool>
-<Tool name="claude" for="Reads CLAUDE.md">
+Sources: [Claude Code memory](https://code.claude.com/docs/en/memory), [Codex AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Grok Build rules](https://docs.grok.com/build/agents-window/rules), [Copilot instructions](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions), [Antigravity rules](https://antigravity.google/docs/rules), [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/), [OpenCode rules](https://opencode.ai/docs/rules/). Cursor's docs now redirect to Grok Build. Our sources report the rename, but we haven't confirmed it officially. Full per-agent details are on [rules files](/howtovibe/extend/rules-files/).
 
-Claude Code uses its own file name, `CLAUDE.md`.
+So the safe plan is: write the real rules in `AGENTS.md`, and add a pointer file only for agents that don't read it.
 
-</Tool>
-</Tools>
-
-Don't keep two copies in step. Put the real rules in `AGENTS.md` and make `CLAUDE.md` import it:
+Don't keep two copies in step. For Claude Code, put the real rules in `AGENTS.md` and make `CLAUDE.md` import it:
 
 ```md
 @AGENTS.md
@@ -121,7 +124,9 @@ Ask. A short question costs less than a wrong guess.
 
 - **Only list commands that work.** A wrong command is worse than none. Run each one yourself.
 - **Say what NOT to do.** Agents follow "Never edit a migration that has run" very well.
+- **Grow it from mistakes.** Add a line only when the agent repeats an error. Mitchell Hashimoto [fixes the harness each time](https://mitchellh.com/writing/my-ai-adoption-journey) instead of just retrying.
 - **Update it when things change.** A stale file misleads the agent with confidence.
+- **Prose can be ignored.** For rules that must never break (like "don't delete the database"), use [hooks or permissions](/howtovibe/extend/safety/), not only a sentence here.
 - **Never paste secrets in it.** It's committed to git. See [git workflow](/howtovibe/structure/git-workflow/).
 - **Link to docs, don't dump them in.**
 
@@ -132,7 +137,7 @@ Add short cards in each important folder: the [repo map](/howtovibe/structure/re
 <Checklist id="structure-agents-md" title="Check yourself">
 
 - `AGENTS.md` sits in your repo root.
-- `CLAUDE.md` imports it with `@AGENTS.md` (if you use Claude Code).
+- If you use Claude Code, `CLAUDE.md` imports it with `@AGENTS.md`. Other agents read `AGENTS.md` directly.
 - Every command in it runs when you try it.
 - It says what's out of scope and lists the security rules.
 - It's under about 150 lines.

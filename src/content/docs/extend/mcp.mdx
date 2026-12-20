@@ -1,0 +1,151 @@
+---
+title: "MCP servers"
+description: Connect an agent to outside tools and data, with exact setup steps for each agent.
+sidebar:
+  order: 5
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="one MCP server connected to your agent, and a safe order for adding more." time="About 15 minutes" need="Node.js and any coding agent" />
+
+<Logo name="mcp" label="MCP (Model Context Protocol)" /> is an open standard for plugging an agent into outside tools and data. An MCP server is the plug. A local one runs on your machine. A remote one runs on the service's servers and you sign in.
+
+<Flow
+  label="How it connects"
+  items={[
+    { icon: "bot", label: "Your agent", note: "Asks for a tool" },
+    { icon: "plug", label: "MCP server", note: "Local program or remote URL" },
+    { icon: "cloud", label: "The service", note: "Docs, GitHub, a browser, a design file" },
+  ]}
+/>
+
+Prefer a plain command (`gh`, `npm`, `curl`) where one works, and add MCP when there is no command or you need a login ([why](https://simonwillison.net/2025/Sep/30/designing-agentic-loops/)).
+
+## Add Context7
+
+[Context7](https://github.com/upstash/context7) (by Upstash) fetches current library docs so the agent stops guessing old APIs. It only reads docs, which makes it a good first server. The remote URL is `https://mcp.context7.com/mcp`.
+
+:::note[What is official]
+Codex, Copilot, VS Code and OpenCode show Context7 or this exact form in their docs. For Claude Code, Cursor, Gemini CLI and Antigravity, the commands below are the documented form with the Context7 URL filled in. They are adaptations, so run `list` afterwards to check.
+:::
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```bash
+claude mcp add --transport http context7 https://mcp.context7.com/mcp
+claude mcp list
+```
+
+Add `--scope project` to share it in the repo's `.mcp.json`. Inside a session, `/mcp` shows status. Docs: [Claude Code MCP](https://code.claude.com/docs/en/mcp).
+
+</TabItem>
+<TabItem label="Codex">
+
+```bash
+codex mcp add context7 -- npx -y @upstash/context7-mcp
+codex mcp list
+```
+
+Or in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+```
+
+Docs: [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+
+</TabItem>
+<TabItem label="Cursor / Grok Build">
+
+Put this in `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (all projects):
+
+```json
+{ "mcpServers": { "context7": { "url": "https://mcp.context7.com/mcp" } } }
+```
+
+Cloud agents don't read the global file. The Terminal UI also has `grok mcp add`. Docs: [Grok Build MCP](https://docs.grok.com/build/agents-window/mcp).
+
+</TabItem>
+<TabItem label="Copilot">
+
+Copilot CLI, in `~/.copilot/mcp-config.json`:
+
+```json
+{ "mcpServers": { "context7": { "type": "http", "url": "https://mcp.context7.com/mcp", "tools": ["*"] } } }
+```
+
+In VS Code, run "MCP: Add Server" from the command palette. Docs: [Copilot CLI MCP](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [VS Code MCP](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+
+</TabItem>
+<TabItem label="Antigravity">
+
+```bash
+agy mcp add --type http context7 https://mcp.context7.com/mcp
+agy mcp list
+```
+
+Config lives in `~/.gemini/config/mcp_config.json` (global) or `.agents/mcp_config.json` (project). Remote servers use `serverUrl`, and only streamable HTTP is supported. Docs: [Antigravity MCP](https://antigravity.google/docs/mcp).
+
+</TabItem>
+<TabItem label="OpenCode">
+
+```bash
+opencode mcp add context7 --url https://mcp.context7.com/mcp
+```
+
+Add `--global` for every project. Docs: [OpenCode MCP](https://opencode.ai/docs/mcp-servers/) (v2 docs, check your version).
+
+</TabItem>
+<TabItem label="Gemini CLI">
+
+```bash
+gemini mcp add --transport http ctx7 https://mcp.context7.com/mcp
+```
+
+Config is in `~/.gemini/settings.json`. Docs: [Gemini CLI MCP](https://geminicli.com/docs/tools/mcp-server/).
+
+</TabItem>
+</Tabs>
+
+## Starter servers
+
+Find more in the [official registry](https://registry.modelcontextprotocol.io/). Many old reference servers are archived, so prefer the maker's own server.
+
+| Job | Server | Maintainer | Take care |
+| --- | --- | --- | --- |
+| Current docs | [Context7](https://github.com/upstash/context7) | Upstash | Low risk. Your query goes to their service. |
+| Repos, issues | [GitHub MCP](https://github.com/github/github-mcp-server) | GitHub | Use `--read-only` while learning. Issue text from others is untrusted. |
+| Test your app | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Microsoft | Its README says it is not a security boundary. Point it at your local app only. |
+| Debug in Chrome | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Chrome DevTools team | The agent sees the whole browser, so use a clean profile. |
+| Design files | [Figma MCP](https://developers.figma.com/docs/figma-mcp-server/) | Figma | Remote URL `https://mcp.figma.com/mcp`. |
+| Tickets | [Linear MCP](https://linear.app/docs/mcp) | Linear | A read-only URL exists: `https://mcp.linear.app/mcp/readonly`. |
+| Database | [Supabase MCP](https://github.com/supabase-community/supabase-mcp) | Supabase | Add `?read_only=true&project_ref=<ref>`. Never production. |
+| Errors | [Sentry MCP](https://github.com/getsentry/sentry-mcp) | Sentry | Token with only the scopes you need. Do this later. |
+
+**Beginner order:** Context7, then GitHub read-only, then Playwright or Chrome DevTools on a local app, then Figma and Linear. Leave databases and Sentry for later. A few servers is plenty.
+
+## Before you connect
+
+<Checklist id="extend-mcp" title="Safety checklist">
+
+- You know who maintains the server, and it is the vendor or someone you trust.
+- You picked a read-only mode or endpoint if one exists.
+- Tokens are in environment variables, not in a file you commit.
+- Write access is not pointed at production.
+- You ran `list` (or `/mcp`) and saw only the servers you meant to add.
+
+</Checklist>
+
+Full rules are in [Install safely](/howtovibe/extend/safety/).
+
+## Next
+
+[Subagents, hooks and parallel agents](/howtovibe/extend/subagents-and-hooks/)

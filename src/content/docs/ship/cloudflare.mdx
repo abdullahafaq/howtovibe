@@ -15,23 +15,23 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="your app is live on a workers.dev address with its secrets set safely." time="About 15 minutes" need="a free Cloudflare account and Node.js" />
 
-<Logo name="cloudflare" /> Cloudflare runs your code on servers all over the world and also handles domains and DNS. It suits static sites and small server code. The mistake to avoid: putting a secret in your config file, where it is plain text and ends up in git.
+<Logo name="cloudflare" /> runs your code on servers all over the world and also handles domains and DNS. It suits static sites and small server code. The mistake to avoid: putting a secret in your config file, where it is plain text and ends up in git.
 
 ## Workers or Pages?
 
 Cloudflare has two products with a similar job: **Pages** (older, for sites) and **Workers** (code that runs on Cloudflare, which can also serve a static site). Cloudflare's [Pages to Workers guide](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/) shows Workers has the broader feature set and moves you from `wrangler pages deploy` to `wrangler deploy`.
 
-My advice: for a **new** app, start with Workers using static assets, unless a tutorial you follow says Pages. Check Cloudflare's current guidance first, as this moves.
+Our advice: for a **new** app, start with Workers using static assets, unless a tutorial you follow says Pages. Check Cloudflare's current guidance first, as this moves.
 
 ## Deploy with wrangler
 
-**wrangler** is Cloudflare's command-line tool.
+**wrangler** is Cloudflare's command-line tool ([Wrangler docs](https://developers.cloudflare.com/workers/wrangler/)). It needs <Logo name="node" /> installed.
 
 <Steps>
 
 1. **Make a free Cloudflare account.**
 
-2. **Set up a project.** The quickest start is Cloudflare's own scaffold:
+2. **Set up a project.** The quickest start is Cloudflare's own scaffold ([Workers get started guide](https://developers.cloudflare.com/workers/get-started/guide/)):
 
    ```bash
    npm create cloudflare@latest

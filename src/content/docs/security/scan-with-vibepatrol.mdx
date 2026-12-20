@@ -78,6 +78,16 @@ npx vibepatrol rules
 vibepatrol reads your files. It does not run your app, check dependencies for known problems, see dashboard settings, or look at old git history. If you handle payments or sensitive data, get a real review from a person.
 :::
 
+## Let your agent run it
+
+Give the agent a way to check its own work: tell it to run the scan and fix what it finds. Add this line to your rules file ([AGENTS.md, CLAUDE.md or your agent's equivalent](/howtovibe/extend/rules-files/)):
+
+```md
+Before saying a task is finished, run `npx vibepatrol` and fix any critical or high finding.
+```
+
+Any agent that can run shell commands, such as <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="copilot" label="Copilot CLI" /> or <Logo name="opencode" label="OpenCode" />, can do this. Read the diff of its fix before you commit.
+
 ## Options
 
 | Option | What it does |

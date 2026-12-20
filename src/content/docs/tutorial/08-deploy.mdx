@@ -34,7 +34,7 @@ The classic first-deploy failures are small: the sign-in link still points at `l
 
 <Steps>
 
-1. **Make the project.** In the [Supabase dashboard](https://supabase.com/dashboard) choose **New project**. Name it `studybuddy-prod`.
+1. **Make the project.** In the [Supabase dashboard](https://supabase.com/dashboard) ([docs](https://supabase.com/docs)) choose **New project**. Name it `studybuddy-prod`.
 
 2. **Pick a region** closest to your students.
 
@@ -92,7 +92,7 @@ In the dashboard, go to **Authentication**:
 | Email template, Magic Link | A link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (the same as your local template) |
 
 :::caution[Email limits are real]
-Supabase's built-in email sender is for testing and has tight limits. For real students, set up your own email service as **custom SMTP** (Resend and Postmark are common), with a domain you control. The groundwork plan flags this as a launch blocker.
+Supabase's built-in email sender is for testing and has tight limits. For real students, set up your own email service as **custom SMTP** (<Logo name="resend" /> and Postmark are common), with a domain you control. The groundwork plan flags this as a launch blocker.
 :::
 
 Then open **Project Settings**, then **API Keys** (the **Connect** dialog shows them too):
@@ -108,7 +108,7 @@ There is also a **secret** key (`sb_secret_`, formerly `service_role`). StudyBud
 
 <Steps>
 
-1. **Import the repo.** In [Vercel](https://vercel.com), choose **Add New**, then **Project**, and import `studybuddy`. Allow Vercel to see that one repo.
+1. **Import the repo.** In <Logo name="vercel" /> ([import guide](https://vercel.com/docs/getting-started-with-vercel/import)), choose **Add New**, then **Project**, and import `studybuddy`. Allow Vercel to see that one repo.
 
 2. **Leave the build settings.** Vercel detects Next.js.
 
@@ -173,7 +173,7 @@ Vercel is the shortest path for a Next.js app. Cloudflare is a solid alternative
 | Backups understood | The free plan has no daily backups. Read [Backups](/howtovibe/after-launch/backups/) and decide before you hold real data. |
 | Free projects can pause | They can pause after inactivity. Check the current rule and plan for it. |
 | Spend caps and billing alerts | See [Costs](/howtovibe/after-launch/costs/) |
-| Monitoring | A health check ping and an error tracker: [Monitoring](/howtovibe/after-launch/monitoring/) |
+| Monitoring | A health check ping and an error tracker (<Logo name="sentry" />): [Monitoring](/howtovibe/after-launch/monitoring/) |
 | Migrations in CI | The roadmap has a task for it. Today you run `db push` by hand. |
 
 The rest of StudyBuddy (onboarding, course pages, joining a session) is in `docs/roadmap/ROADMAP.md`. Each is another round of the loop: branch, plan, small change, diff review, pull request. Copy the prompts from step 6 and change the goal. When a feature needs a new table, repeat step 5 in full, with RLS and tests in the same migration.

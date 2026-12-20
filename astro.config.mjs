@@ -34,6 +34,7 @@ export default defineConfig({
         { label: "Structure", items: [{ autogenerate: { directory: "structure" } }] },
         { label: "Prompting", items: [{ autogenerate: { directory: "prompting" } }] },
         { label: "Agents and models", items: [{ autogenerate: { directory: "agents" } }] },
+        { label: "Extend your agent", items: [{ autogenerate: { directory: "extend" } }] },
         { label: "Security", items: [{ autogenerate: { directory: "security" } }] },
         { label: "Ship it", items: [{ autogenerate: { directory: "ship" } }] },
         { label: "After launch", items: [{ autogenerate: { directory: "after-launch" } }] },
