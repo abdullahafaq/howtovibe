@@ -29,10 +29,10 @@ const marquee = ["claude", "codex", "cursor", "copilot", "gemini", "antigravity"
 
 const pipeline = [
   { icon: "lightbulb", label: "Your idea", note: "One sentence is enough" },
-  { icon: "file-pen-line", label: "specstarter", note: "Six clicks to a clean spec", href: "toolkit/specstarter/", tool: true },
-  { icon: "layers", label: "groundwork", note: "PRD, design, threat model, folder map", href: "toolkit/groundwork/", tool: true },
+  { icon: "file-pen-line", label: "specstarter", note: "Six clicks to a clean spec", href: "toolkit/specstarter/", tool: "#3b82f6" },
+  { icon: "layers", label: "groundwork", note: "PRD, design, threat model, folder map", href: "toolkit/groundwork/", tool: "#10b981" },
   { icon: "hammer", label: "Build", note: "Small steps with your agent", href: "prompting/small-steps/" },
-  { icon: "shield-check", label: "vibepatrol", note: "Scan for leaks before you ship", href: "toolkit/vibepatrol/", tool: true },
+  { icon: "shield-check", label: "vibepatrol", note: "Scan for leaks before you ship", href: "toolkit/vibepatrol/", tool: "#ff6a3d" },
   { icon: "rocket", label: "Ship", note: "Live on Vercel or Cloudflare", href: "ship/where-to-host/" },
 ];
 
@@ -84,10 +84,8 @@ const routes = [
 
     <main id="main">
       <section class="hero">
-        <canvas class="hero__dots" aria-hidden="true" data-dots="field"></canvas>
-        <div class="wrap hero__grid">
+                <div class="wrap hero__grid">
           <div class="hero__copy">
-            <p class="pill"><span class="pill__dot"></span>Free course · works with any coding agent</p>
             <h1>Build real apps with AI agents. The way engineers do.</h1>
             <p class="hero__lede">
               Plan it, prompt it, lock it down and ship it. Short lessons in plain English, a full build tutorial, and three free tools that do the boring parts.
@@ -107,6 +105,8 @@ const routes = [
             </div>
           </div>
 
+          <div class="session-wrap">
+          <canvas class="session__dither" aria-hidden="true" data-dots="dither"></canvas>
           <figure class="session" aria-label="Sample agent session">
             <div class="session__bar">
               <span class="dots"><i></i><i></i><i></i></span>
@@ -130,6 +130,7 @@ const routes = [
               <li class="ln"><span class="who who--agent">agent</span><span>Done. 2 files changed. The owner sees "Transfer ownership first".</span></li>
             </ol>
           </figure>
+          </div>
         </div>
       </section>
 
@@ -328,7 +329,7 @@ tests/</pre>
               const Tag = p.href ? "a" : "div";
               return (
                 <li>
-                  <Tag class:list={["pipe__card", { "is-tool": p.tool }]} href={p.href ? to(p.href) : undefined}>
+                  <Tag class:list={["pipe__card", { "is-tool": p.tool }]} href={p.href ? to(p.href) : undefined} style={p.tool ? `--mine:${p.tool}` : undefined}>
                     <span class="pipe__icon" set:html={ui(p.icon)} />
                     <span class="pipe__label">{p.label}</span>
                     <span class="pipe__note">{p.note}</span>
@@ -411,7 +412,7 @@ tests/</pre>
         </div>
         <div class="foot__word"><canvas aria-hidden="true" data-dots="word"></canvas><span class="sr">howtovibe</span></div>
         <div class="foot__bottom">
-          <p>MIT licence · Made by Abdullah Afaq</p>
+          <p>Maintained by <a class="foot__by" href="https://byabd.com"><strong>byabd.com</strong></a></p>
           <p class="foot__keys"><kbd>←</kbd><kbd>→</kbd> jump between sections</p>
           <ThemeToggle />
         </div>
@@ -421,7 +422,7 @@ tests/</pre>
     <script>
       import { dotField } from "../scripts/dots";
       document.querySelectorAll<HTMLCanvasElement>("canvas[data-dots]").forEach((c) =>
-        dotField(c, c.dataset.dots === "word" ? { gap: 9, mode: "word", text: "howtovibe" } : { gap: 22, mode: "field" }),
+        dotField(c, c.dataset.dots === "word" ? { gap: 9, mode: "word", text: "howtovibe" } : { gap: 7, mode: "dither" }),
       );
 
       // Agent session: reveal lines one by one, then loop. Reduced motion shows everything at once.

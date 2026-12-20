@@ -1,6 +1,6 @@
 // Animated dot fields for the home page. Canvas only, pauses off-screen, still frame for reduced motion.
 
-type Opts = { gap: number; text?: string; mode: "field" | "word" };
+type Opts = { gap: number; text?: string; mode: "field" | "word" | "dither" };
 
 const PALETTE = ["#ff7a4d", "#f0568c", "#8b6cff", "#38bdf8"];
 
@@ -125,9 +125,36 @@ export function dotField(canvas: HTMLCanvasElement, opts: Opts) {
     buildMask();
   }
 
+  // 4x4 Bayer matrix for an ordered-dither glow.
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+  function dither(t: number) {
+    const g = opts.gap, cx = w / 2, cy = h / 2;
+    const rx = w * 0.5, ry = h * 0.5;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const px = x * g, py = y * g;
+        const d = Math.hypot((px - cx) / rx, (py - cy) / ry);
+        const ring = Math.max(0, 1 - d) ** 0.9;
+        const wave = 0.75 + 0.25 * Math.sin(x * 0.09 + t * 0.8) * Math.cos(y * 0.11 - t * 0.5);
+        const near = Math.max(0, 1 - Math.hypot(px - mx, py - my) / 160) * 0.5;
+        const v = Math.min(1, ring * wave * 1.7 + near);
+        if (v <= BAYER[(y & 3) * 4 + (x & 3)]) continue;
+        const c = mix(((px / w) * 0.7 + (py / h) * 0.3 + t * 0.02) % 1);
+        ctx.fillStyle = `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${0.45 + 0.5 * v})`;
+        ctx.fillRect(px, py, g * 0.62, g * 0.62);
+      }
+    }
+  }
+
   function frame(now: number) {
     const t = reduce ? 0 : (now - t0) / 1000;
     ctx.clearRect(0, 0, w, h);
+    if (opts.mode === "dither") {
+      dither(t);
+      if (!reduce && visible) raf = requestAnimationFrame(frame);
+      return;
+    }
     const isLight = light();
     const g = opts.gap;
     for (let y = 0; y < rows; y++) {

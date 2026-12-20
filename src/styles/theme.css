@@ -625,7 +625,7 @@ body:not(.home)::before {
   -webkit-mask-image: linear-gradient(180deg, black, transparent 45%);
   opacity: 0.35;
 }
-:root { --sl-color-bg-nav: color-mix(in oklab, var(--sl-color-black) 80%, transparent); --sl-color-bg-sidebar: transparent; }
+:root { --sl-color-bg-nav: color-mix(in oklab, var(--sl-color-black) 94%, transparent); --sl-color-bg-sidebar: transparent; }
 header.header { backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
 @media (max-width: 50rem) { :root { --sl-color-bg-sidebar: var(--sl-color-black); } }
 
