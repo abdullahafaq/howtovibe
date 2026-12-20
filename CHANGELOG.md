@@ -2,6 +2,13 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.4 (2026-12-21)
+
+- The tutorial's spec rename uses the lowercase file name specstarter saves (`studybuddy*.md`), so it works on Linux.
+- The spec lesson matches specstarter 0.2.1 (the T1 wording, and separate steps for Lovable and Bolt).
+- vibepatrol pins move to 0.2.2, in the lessons and in the course's own CI.
+- Clearer wording for the Cursor team's planning guide.
+
 ## 0.5.3 (2026-12-21)
 
 - The vibepatrol lessons match vibepatrol 0.2.0: rules VP001 to VP018, honest results for skipped files, JSON and SARIF fingerprints, pinned versions, use from AI agents, and where it fits next to other tools.

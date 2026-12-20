@@ -176,7 +176,7 @@ The plan is one task per step, and every task ends in a check you can run. That 
 
 Do one task at a time. I'll say which one. Stop when its Done when is true.
 
-- **T1: Project setup.** Create the repo with this spec saved as SPEC.md, a TODO.md and a short AGENTS.md that points to both and lists the commands. Get run, lint, typecheck, test and build working. Done when: all five commands run on the empty project.
+- **T1: Project setup.** Create the repo with this spec saved as SPEC.md (so every new session starts from it), plus a TODO.md and a short AGENTS.md that points to both and lists the commands. Get run, lint, typecheck, test and build working. Done when: all five commands run on the empty project.
 - **T2: Walking skeleton.** Build the thinnest version that works end to end, then deploy it. Done when: I can sign up, sign in, save one record and read it back at the live URL.
 - **T8: Booking flow.** Pick a time or quantity, review the details and confirm the booking. Done when: booking the last free slot twice shows an error the second time, and the booking appears in My bookings.
 - **T14: Security pass.** Test the access rules, then scan the project with `npx vibepatrol`. Done when: user A cannot read or change user B's data, and `npx vibepatrol` shows no high findings.
@@ -189,7 +189,7 @@ This excerpt is from a real spec for a booking site, with some tasks left out. A
 
 <Steps>
 
-1. **Start empty.** Make an empty project folder and open your coding agent in it (or start a new project in Lovable or Bolt).
+1. **Start empty.** Make an empty project folder and open your coding agent in it. In Lovable or Bolt, start a new project, paste the spec as the first message, then build and check one page at a time as the spec says. The steps below are for coding agents.
 
 2. **Paste the spec as your first message.** Don't add "and also..." on top. It saves `SPEC.md` and asks up to five questions before it starts. To change something, change the answers in specstarter and copy again.
 

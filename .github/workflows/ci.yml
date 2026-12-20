@@ -30,7 +30,7 @@ jobs:
 
       # Scan the source before building: the build cache holds the course's deliberate bad examples.
       - name: Scan with vibepatrol
-        run: npx --yes vibepatrol@0.2.0 . --fail-on high --fail-on-skipped
+        run: npx --yes vibepatrol@0.2.2 . --fail-on high --fail-on-skipped
 
       - name: Build the site
         run: npm run build
