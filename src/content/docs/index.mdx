@@ -1,0 +1,66 @@
+---
+title: howtovibe
+description: A free course that teaches beginners to vibe code the proper way. Plan, structure, prompt, secure and ship an app like a real engineer.
+template: splash
+hero:
+  tagline: Vibe coding, done the way a real engineer would do it. A free course for students, beginners and anyone new to building with AI.
+  image:
+    file: ../../assets/mark.svg
+  actions:
+    - text: Start the course
+      link: /howtovibe/start/welcome/
+      icon: right-arrow
+    - text: Build an app with me
+      link: /howtovibe/tutorial/overview/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+## Why this exists
+
+Typing "make me an app" into an AI tool gets you something that looks finished. Then it breaks when two people use it, the database is open to anyone, your API key ends up in the browser, and nobody (including the AI) can find anything in the code.
+
+Engineers avoid this without being geniuses. They follow a few boring habits: write down what you're building, pick a sensible stack, keep the folders tidy, change one small thing at a time, check for leaks, and ship somewhere that can be undone. This course teaches those habits in plain words, in the order you need them.
+
+## The path
+
+<CardGrid>
+  <Card title="1. Plan" icon="document">
+    Turn a vague idea into a spec, then into a PRD, an architecture and a threat model you understand.
+  </Card>
+  <Card title="2. Structure" icon="list-format">
+    Folders, `AGENTS.md`, a repo map and git habits, so agents and humans can find their way around.
+  </Card>
+  <Card title="3. Prompt" icon="pencil">
+    The prompt shape that works, the small-steps build loop, and how to review AI code.
+  </Card>
+  <Card title="4. Agents and models" icon="rocket">
+    Pick your tools, run several models together with T3 Code, and keep costs sane.
+  </Card>
+  <Card title="5. Secure" icon="warning">
+    The common ways AI-built apps leak, Supabase RLS, auth done right, and what to do if a key leaks.
+  </Card>
+  <Card title="6. Ship and run" icon="laptop">
+    Cloudflare, Vercel and Supabase, domains, CI, monitoring, backups and a launch checklist.
+  </Card>
+</CardGrid>
+
+## Three free tools that do the boring parts
+
+The course teaches the habits. These tools do the heavy lifting at the right moments.
+
+<CardGrid>
+  <LinkCard title="specstarter" description="Six clicks turn your idea into a clean spec prompt. No AI, no API key." href="/howtovibe/toolkit/specstarter/" />
+  <LinkCard title="groundwork" description="A Claude Code plugin that writes the PRD, architecture, threat model and folder map with you." href="/howtovibe/toolkit/groundwork/" />
+  <LinkCard title="vibepatrol" description="npx vibepatrol scans your app for leaked keys and open databases before you ship." href="/howtovibe/toolkit/vibepatrol/" />
+</CardGrid>
+
+## Not sure where to start?
+
+<CardGrid>
+  <LinkCard title="I've never coded" description="Set up your machine and learn the dozen commands you actually need." href="/howtovibe/start/setup-your-machine/" />
+  <LinkCard title="I've built something with AI already" description="Check it for the common leaks before anyone else does." href="/howtovibe/security/the-big-ten/" />
+  <LinkCard title="I learn by doing" description="Build StudyBuddy, a real app with accounts and a database, from idea to live site." href="/howtovibe/tutorial/overview/" />
+  <LinkCard title="I'm about to launch" description="Go through the launch checklist." href="/howtovibe/after-launch/launch-checklist/" />
+</CardGrid>

@@ -1,0 +1,188 @@
+---
+title: Set up your machine
+description: Install a terminal, Node.js LTS, git, a GitHub account and an editor on macOS or Windows (with WSL), step by step.
+sidebar:
+  order: 4
+---
+
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Browser tools like Lovable and Bolt need nothing installed. But to work the proper way (your code in git, on your own machine, with a coding agent like Claude Code, Codex or Cursor) you need a few basics. This page sets them up once. It takes 20 to 40 minutes, mostly waiting for downloads.
+
+## What you are installing
+
+| Thing | What it is | Why you need it |
+| --- | --- | --- |
+| Terminal | A window where you type commands instead of clicking | Most dev tools, and most coding agents, run here |
+| Node.js | Runs JavaScript outside the browser. Comes with `npm`, which installs packages (code other people wrote) | Almost every web project and many tools (including `npx vibepatrol`) need it |
+| git | Saves snapshots of your project so you can undo anything | Your safety net when the AI breaks something |
+| GitHub account | A website that stores your git projects online | Backup, sharing, and the place hosts deploy from |
+| An editor | A program for reading and editing code | You need to read what the AI writes |
+
+**Node.js LTS** means the Long Term Support version: the stable one that gets fixes for years. Always pick LTS, not the newest "Current" one. At the time of writing (December 2026) the LTS line is Node.js 26. Check [nodejs.org](https://nodejs.org/en/about/previous-releases) for the latest.
+
+## 1. Terminal, git and Node.js
+
+<Tabs syncKey="os">
+<TabItem label="macOS">
+
+<Steps>
+
+1. **Open the terminal.** Press `Cmd + Space`, type `Terminal`, press Enter. The window that opens is your terminal. It uses a shell called zsh.
+
+2. **Install Apple's command line tools.** These include git.
+
+   ```bash
+   xcode-select --install
+   ```
+
+   A pop-up asks you to install. Click Install and wait. If it says the tools are already installed, you are done with this step.
+
+3. **Install nvm, the Node Version Manager.** nvm installs Node.js without needing admin rights, and lets you switch versions later. First make sure your shell settings file exists, then run the install script:
+
+   ```bash
+   touch ~/.zshrc
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+   ```
+
+   The version in that address (v0.42.0) was current at the time of writing. The [nvm README](https://github.com/nvm-sh/nvm#install--update-script) always has the latest command.
+
+4. **Close the terminal and open a new one**, so it picks up nvm. Then install the LTS version of Node.js:
+
+   ```bash
+   nvm install --lts
+   ```
+
+</Steps>
+
+</TabItem>
+<TabItem label="Windows (WSL)">
+
+On Windows, the best option is **WSL** (Windows Subsystem for Linux). It runs a real Linux system inside Windows. Most tutorials, hosting docs and coding agents assume Linux or macOS, so WSL saves you a lot of "works on their machine, not mine" pain.
+
+<Steps>
+
+1. **Install WSL.** You need Windows 11, or Windows 10 version 2004 or later. Right-click the Start button, choose **Terminal (Admin)** or **Windows PowerShell (Admin)**, and run:
+
+   ```powershell
+   wsl --install
+   ```
+
+   This installs WSL and Ubuntu (a popular version of Linux). Restart your computer when it finishes.
+
+2. **Set up Ubuntu.** After the restart, open **Ubuntu** from the Start menu. The first launch takes a minute. It asks you to pick a Linux username and password. The password does not show as you type: that is normal. Remember it, because `sudo` (run as admin) asks for it.
+
+3. **Update Ubuntu and install git and basic build tools.**
+
+   ```bash
+   sudo apt update && sudo apt upgrade -y
+   sudo apt install -y git curl build-essential
+   ```
+
+4. **Install nvm, the Node Version Manager.**
+
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.42.0/install.sh | bash
+   ```
+
+   The version in that address (v0.42.0) was current at the time of writing. The [nvm README](https://github.com/nvm-sh/nvm#install--update-script) always has the latest command.
+
+5. **Close Ubuntu and open it again**, then install the LTS version of Node.js:
+
+   ```bash
+   nvm install --lts
+   ```
+
+</Steps>
+
+:::caution[Keep projects inside Linux]
+Make your projects in your Linux home folder (for example `~/code/my-app`), not under `/mnt/c/...`. Files on the Windows side are much slower to work with from WSL, and file watching (the thing that reloads your app when you save) can break.
+:::
+
+From now on, whenever this course says "open a terminal", Windows users open **Ubuntu** (or a WSL tab in Windows Terminal). Microsoft's [WSL install guide](https://learn.microsoft.com/en-us/windows/wsl/install) has fixes if anything gets stuck.
+
+</TabItem>
+</Tabs>
+
+**Check it worked.** In a fresh terminal, run:
+
+```bash
+node -v
+npm -v
+git --version
+```
+
+Each one should print a version number. If you see `command not found`, close the terminal, open a new one and try again. If it still fails, redo the step for that tool.
+
+## 2. Tell git who you are
+
+git stamps every snapshot with a name and email. Use the same email as your GitHub account (or GitHub's private `noreply` address, found in GitHub under Settings, then Emails).
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "you@example.com"
+git config --global init.defaultBranch main
+```
+
+The last line names your main line of work `main`, which is what GitHub and most hosts expect.
+
+## 3. Make a GitHub account and sign in from the terminal
+
+<Steps>
+
+1. Sign up at [github.com](https://github.com/signup). The free plan is all you need. Turn on two-factor authentication (Settings, then Password and authentication) straight away: your code and deploys will live here.
+
+2. Install the **GitHub CLI** (`gh`), a command that talks to GitHub for you. On macOS, install [Homebrew](https://brew.sh) first if you do not have it, then:
+
+   ```bash
+   brew install gh
+   ```
+
+   On Windows (WSL), follow the [official Linux install steps](https://github.com/cli/cli/blob/trunk/docs/install_linux.md) inside Ubuntu.
+
+3. Sign in:
+
+   ```bash
+   gh auth login
+   ```
+
+   Pick GitHub.com, then HTTPS, then "Login with a web browser". It shows a one-time code; paste it into the page that opens. When asked, let it set up git to use your GitHub login.
+
+</Steps>
+
+Check with `gh auth status`. It should say you are logged in.
+
+## 4. Pick an editor
+
+You will mostly let the AI edit code, but you still need to read it and review changes.
+
+| Editor | Good for | Note |
+| --- | --- | --- |
+| [VS Code](https://code.visualstudio.com) | A free, sensible default | On Windows, install the **WSL** extension, then type `code .` in Ubuntu to open the current folder |
+| [Cursor](https://cursor.com) | An editor with an AI agent built in | Based on VS Code, so the same extensions work |
+| Another editor you already like | Zed, JetBrains and others are fine | Whatever you will actually open |
+
+Which AI coding tool to use (Claude Code, Codex, Cursor, Copilot and others) is a bigger question, covered in [Pick your tools](/howtovibe/agents/pick-your-tools/). You do not need to decide yet.
+
+## 5. Make a home for your projects
+
+Keep all your projects in one folder so you always know where they are:
+
+```bash
+mkdir -p ~/code
+cd ~/code
+```
+
+`~` means your home folder. `mkdir -p` makes a folder (and does nothing if it already exists). `cd` moves you into it. The next page explains these and the rest of the commands you need.
+
+## Check yourself
+
+- [ ] `node -v`, `npm -v` and `git --version` all print a version.
+- [ ] `git config --global user.email` prints your email.
+- [ ] `gh auth status` says you are logged in to GitHub.
+- [ ] You have an editor installed and can open a folder in it.
+- [ ] You have a `~/code` folder for projects.
+
+## Next
+
+[Terminal and git basics](/howtovibe/start/terminal-and-git-basics/)

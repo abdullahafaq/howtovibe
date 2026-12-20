@@ -1,0 +1,115 @@
+---
+title: Folder structure
+description: How to organise a project so you and your AI agent can find things, with feature folders, a worked example and the mistakes to avoid.
+sidebar:
+  order: 1
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+Your folder layout is the first thing an AI agent sees. A tidy one tells it where to put new code. A messy one makes it guess, and it guesses differently each time, so you end up with three places that do the same job.
+
+## Why it matters
+
+Picture a repo where `utils/`, `helpers/` and `lib/` all hold bits of shared code, and one `components/` folder has 90 files. Ask the agent to "add a button to the booking page" and it has to read half the project to find the right place. It runs out of room (its [context window](/howtovibe/prompting/how-agents-read/)), loses track and starts duplicating code. A clear structure is cheaper than a bigger model.
+
+## Two ways to organise
+
+| Style | Looks like | Good for |
+| --- | --- | --- |
+| By type | `components/`, `hooks/`, `services/`, `types/` | Tiny projects with few files |
+| By feature | `features/sessions/`, `features/groups/` | Anything that will grow |
+
+By type feels natural at first. The trouble is that one change (say, "add a session time") touches a component, a hook, a type and a service, all in different folders. By feature keeps everything about one thing together, so the agent opens one folder and has the whole picture.
+
+## A worked example
+
+Here is a small Next.js and Supabase app, a bit like the [tutorial's StudyBuddy](/howtovibe/tutorial/overview/), laid out by feature:
+
+<FileTree>
+
+- AGENTS.md
+- CLAUDE.md
+- README.md
+- .env.example
+- .gitignore
+- package.json
+- docs/
+  - HANDBOOK.md
+  - product/
+    - PRD.md
+  - architecture/
+    - ARCHITECTURE.md
+    - adr/
+  - roadmap/
+    - ROADMAP.md
+- src/
+  - app/ routes and pages (thin: they call into features)
+    - sessions/
+      - page.tsx
+    - groups/
+      - page.tsx
+    - api/
+  - features/
+    - sessions/
+      - SessionCard.tsx
+      - actions.ts
+      - queries.ts
+      - sessions.test.ts
+    - groups/
+      - GroupList.tsx
+      - actions.ts
+      - queries.ts
+  - components/ small shared pieces, like Button and Modal
+  - lib/ shared helpers, like the database client and validation
+- supabase/
+  - migrations/
+- tests/ end-to-end tests
+- .github/
+  - workflows/
+    - ci.yml
+
+</FileTree>
+
+What to notice:
+
+- **`src/app/` stays thin.** It decides which page shows at which address and hands the work to a feature.
+- **Each feature owns its pieces.** Its screens, its server code, its queries and its tests sit side by side.
+- **`components/` and `lib/` are only for things two or more features really share.** If only sessions uses it, it lives in `features/sessions/`.
+- **`docs/` holds the plan.** If you ran [groundwork](/howtovibe/plan/plan-with-groundwork/), this folder already exists.
+- **`supabase/migrations/` is the history of your database.** Never edit one that has already run.
+
+Your framework may have its own rules (Next.js, Astro and SvelteKit each reserve certain folder names). Follow those first, and put your feature folders inside them.
+
+## Rules of thumb
+
+1. **One job per folder.** If you cannot say what a folder is for in one sentence, split it or delete it.
+2. **Name things for what they do.** `session-card.tsx` beats `thing2.tsx`.
+3. **Keep files small.** If a file is past a few hundred lines, an agent edits it badly. Split it.
+4. **Keep depth shallow.** Three or four levels is plenty.
+5. **Decide once, write it down.** Put the layout in [`AGENTS.md`](/howtovibe/structure/agents-md/) so the agent follows it.
+
+## What not to do
+
+- **No `misc/`, `stuff/`, `new/`, `old/` or `utils2/`.** These are signs nobody decided where things go.
+- **No source files at the root.** The root is for config and docs.
+- **Do not let the agent reorganise everything in one go.** A big move breaks imports in ways that are hard to review. Move one folder at a time, run the [checks](/howtovibe/structure/tests-and-checks/) after each, and commit.
+- **Do not keep two folders that do the same job** (`components/` and `ui/`). Pick one.
+- **Do not commit build output or `node_modules/`.** See [git workflow](/howtovibe/structure/git-workflow/).
+
+## When the project grows
+
+A single `AGENTS.md` is enough for a small repo. Once you have several folders with rules of their own, give each important one a short card and a map at the top. That is the [repo map](/howtovibe/structure/repo-map/).
+
+If you have inherited a messy repo, groundwork's `/groundwork-map` has a Tidy mode that proposes a cleaner layout as a table of moves and moves nothing until you approve it.
+
+## Check yourself
+
+- [ ] You can say what every top-level folder is for in one sentence.
+- [ ] Code that belongs to one feature lives in that feature's folder.
+- [ ] There is no `misc`, `stuff` or `utils2` folder.
+- [ ] The layout is written down in `AGENTS.md`.
+
+## Next
+
+[AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)

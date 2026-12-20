@@ -1,0 +1,129 @@
+---
+title: AGENTS.md and CLAUDE.md
+description: The one file that tells every AI coding agent how your project works, what to run and what never to do, with a short worked example.
+sidebar:
+  order: 2
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+An AI agent starts every session knowing nothing about your project. **`AGENTS.md`** is a Markdown file in the root of your repo that it reads first: the stack, the commands, the rules. Think of it as the note you would leave a new teammate on their first day.
+
+## Why it matters
+
+Without it, you repeat yourself in every chat. "Use TypeScript." "Run the tests." "Do not touch the payments folder." Then you forget once, and the agent adds a library you did not want, skips the tests, or puts a key in the frontend. With it, the rules are written once and followed every time.
+
+## AGENTS.md versus CLAUDE.md
+
+| File | Who reads it | What it is |
+| --- | --- | --- |
+| `AGENTS.md` | Codex, Cursor and many other agents | An open convention, a plain Markdown file in the repo root |
+| `CLAUDE.md` | Claude Code | Claude Code's own file name |
+
+You do not want to keep two copies in step. The simple trick is to keep the real rules in `AGENTS.md`, and make `CLAUDE.md` contain a single line that imports it:
+
+```md
+@AGENTS.md
+
+Claude Code reads this file. The line above imports AGENTS.md so every coding agent
+follows the same rules. Add Claude-only notes below.
+```
+
+That is exactly what groundwork writes for you. specstarter can also export an `AGENTS.md` (the "Download AGENTS.md" button on [write a spec](/howtovibe/plan/write-a-spec/)).
+
+<FileTree>
+
+- AGENTS.md the real rules
+- CLAUDE.md just `@AGENTS.md` plus Claude-only notes
+- src/
+
+</FileTree>
+
+## What goes in it
+
+Keep it short. Agents read it on every session, so every line should earn its place. Around 150 lines is a good ceiling. Rules written as direct instructions ("Do X", "Never Y") are followed best.
+
+| Section | What to put there | What goes wrong without it |
+| --- | --- | --- |
+| Read first | The 3 or 4 docs that matter: the spec or PRD, the architecture, the roadmap | The agent invents what you are building |
+| Stack | Language, framework, database, auth, hosting, test tool | A second framework appears |
+| Commands | The exact commands to install, run, test, lint, typecheck, build | It guesses commands that do not exist |
+| Repo map | A short tree of the main folders | New files land in random places |
+| How to work | Plan first, smallest change, one task at a time, run the checks | One huge change you cannot review |
+| Conventions | Naming, commit style, no new dependencies without asking | Style drifts every session |
+| Security rules | No hardcoded secrets, check access on the server, validate input | Keys in the browser, open data |
+| Scope | Build only what the task asks; the "not in v1" list is off limits | The app grows features you did not ask for |
+| Definition of done | A checklist: tests pass, lint passes, docs updated | "Done" means "it ran once" |
+| When unsure | Ask a short question | A confident wrong guess |
+
+## A small example
+
+This is a trimmed `AGENTS.md` for a small Next.js and Supabase app. Yours should use your real stack and only commands that work.
+
+```md
+# AGENTS.md
+
+Working rules for anyone changing code in StudyBuddy: people and AI agents alike.
+If a chat message conflicts with this file, stop and ask.
+
+## Read first
+1. docs/product/PRD.md: what we are building, and the "Not in v1" list. Do not build those.
+2. docs/architecture/ARCHITECTURE.md: the stack and why.
+3. docs/roadmap/ROADMAP.md: the current milestone and next task.
+
+## Stack
+TypeScript (strict), Next.js App Router, Supabase (Postgres + Auth), Vitest, ESLint.
+Do not add a new framework, database or big dependency without asking.
+
+## Commands
+| Task      | Command             |
+|-----------|---------------------|
+| Install   | `npm ci`            |
+| Run       | `npm run dev`       |
+| Test      | `npm test`          |
+| Lint      | `npm run lint`      |
+| Typecheck | `npm run typecheck` |
+| Safety    | `npx vibepatrol`    |
+
+Run test, lint and typecheck before saying a task is finished.
+
+## How to work
+1. Read the task's acceptance criteria.
+2. Say which files you will change and how you will test it. Wait for a yes.
+3. Make the smallest change that works. One task, one branch.
+4. Run the checks. All must pass.
+
+## Security rules
+- Never hardcode secrets. Read them from environment variables.
+- Never commit .env. Add new variables to .env.example with fake values.
+- Only variables starting NEXT_PUBLIC_ reach the browser, so never put a secret in one.
+- Check who the user is on the server for every read and write.
+- RLS (Row Level Security, database rules about who can see which rows) must be on
+  for every table, in the same migration that creates it.
+
+## When unsure
+Ask. A short question costs less than a wrong guess.
+```
+
+## Tips
+
+- **Only list commands that work.** A wrong command is worse than none. Run each one yourself.
+- **Tell it what NOT to do.** Agents follow "Never edit a migration that has run" very well.
+- **Update it when things change.** A stale `AGENTS.md` misleads the agent with confidence.
+- **Do not paste secrets in it.** It is committed to git. See [git workflow](/howtovibe/structure/git-workflow/).
+- **Do not dump your whole docs folder in it.** Link to the docs instead.
+- **Big repos need more than one file.** Add short cards in each important folder. That is the [repo map](/howtovibe/structure/repo-map/).
+
+For how an agent actually reads this file, and why short beats long, see [how agents read](/howtovibe/prompting/how-agents-read/).
+
+## Check yourself
+
+- [ ] `AGENTS.md` sits in the root of your repo.
+- [ ] `CLAUDE.md` imports it with `@AGENTS.md` (if you use Claude Code).
+- [ ] Every command in it runs when you try it.
+- [ ] It says what is out of scope and lists the security rules.
+- [ ] It is under about 150 lines.
+
+## Next
+
+[The repo map](/howtovibe/structure/repo-map/)

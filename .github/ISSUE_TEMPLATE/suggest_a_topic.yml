@@ -1,0 +1,16 @@
+name: Suggest a topic
+description: Something beginners need that the course doesn't cover yet.
+labels: [new topic]
+body:
+  - type: textarea
+    id: topic
+    attributes:
+      label: What should the course teach?
+      description: Tell me what you were trying to do and where you got stuck.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where would it fit?
+      description: A section name, or "not sure".

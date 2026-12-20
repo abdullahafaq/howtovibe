@@ -1,0 +1,31 @@
+name: Fix a page
+description: Something on a page is wrong, out of date, confusing or unsafe.
+labels: [content]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      description: Paste the address.
+      placeholder: https://abdullahafaq.github.io/howtovibe/security/secrets/
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What's wrong?
+      options:
+        - A command or step doesn't work
+        - It's out of date
+        - It's confusing
+        - It gives unsafe advice
+        - A typo or broken link
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What did you expect, and what happened? If you know the fix, say it.
+    validations:
+      required: true

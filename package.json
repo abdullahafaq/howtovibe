@@ -1,0 +1,21 @@
+{
+  "name": "howtovibe",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Learn to vibe code the proper way: plan, structure, prompt, secure and ship like an engineer.",
+  "license": "MIT",
+  "author": "Abdullah Afaq",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "node scripts/check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2",
+    "sharp": "^0.34.0"
+  }
+}

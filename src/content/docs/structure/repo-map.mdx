@@ -1,0 +1,160 @@
+---
+title: The repo map
+description: "Give a growing repo a map the agent can follow: a card in each important folder, a map in the root AGENTS.md, playbooks, and /groundwork-map to build it."
+sidebar:
+  order: 3
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+One `AGENTS.md` is fine for a small project. As the code grows, it cannot hold every folder's rules. The agent either reads everything (slow, and it loses the thread) or reads too little (and breaks a rule that only applies to your database folder). A **repo map** fixes this: a short card in each important folder, and a map at the top that points to the cards.
+
+## The idea
+
+```text
+AGENTS.md (root)            "Start here. Open the card for the folder you are in."
+   │  Map table
+   ├──► src/app/api/AGENTS.md    rules for server routes
+   ├──► src/db/AGENTS.md         rules for the database
+   └──► tests/AGENTS.md          rules for tests
+docs/playbooks/                 numbered steps for jobs that repeat
+```
+
+The agent reads the root, follows the map to the folder it is working in, and loads only that context. A new person on the team can do exactly the same. This idea comes from a research paper on organising context for agents, and groundwork's version is a small, beginner-friendly take on it.
+
+## Folder cards
+
+A **card** is a short `AGENTS.md` inside a folder. It says what lives there and the rules for working there. groundwork's template has these sections:
+
+| Section | What it holds |
+| --- | --- |
+| Title and first line | The folder name, and a link up to the parent card or root |
+| What lives here | 3 to 6 bullets naming real files |
+| Read first | The 1 to 3 files that explain the folder best |
+| Rules here | Only rules true for this folder |
+| Don't | The mistake people and agents most often make here |
+| Talks to | Which other folders it uses, with links to their cards |
+| Check your work | The command that tests this part |
+
+A good card is short (15 to 40 lines), local, specific and honest. "Every route handler calls `requireUser()` before reading the body" beats "follow auth best practices". If you do not know a rule, leave the section out rather than inventing one.
+
+A tiny example for a database folder:
+
+```md
+# src/db
+
+Part of [the root AGENTS.md](../../AGENTS.md). Schema, migrations and access rules.
+
+## Rules here
+- Every new table gets RLS turned on in the same migration.
+- Never edit a migration that has already run. Add a new one.
+
+## Don't
+- Do not use the service role key outside trusted server code.
+
+## Check your work
+npm test -- src/db
+```
+
+Claude Code users also get a one-line `CLAUDE.md` containing `@AGENTS.md` in each folder, so the card loads when it works there. Other agents need nothing extra.
+
+Not every folder needs a card. A folder gets one when it has a job of its own and rules of its own. Aim for 3 to 10 cards in total. More usually means cards in folders that do not need them.
+
+## The root map
+
+In the root `AGENTS.md`, a `## Map` section lists the folders and links to their cards:
+
+```md
+## Map
+
+Start here, then open the card for the folder you're working in. Don't read every card.
+
+| Folder | What lives here | Card |
+| --- | --- | --- |
+| `src/app/api/` | Server routes. Every one checks auth and validates input. | [AGENTS.md](src/app/api/AGENTS.md) |
+| `src/db/` | Schema, migrations and access rules. | [AGENTS.md](src/db/AGENTS.md) |
+
+Playbooks for repeatable jobs: [docs/playbooks/](docs/playbooks/).
+```
+
+Add one more rule to the root file so the map stays true:
+
+> When you add, move or rename a folder, or change the rules for working in it, update its card and this Map in the same change.
+
+## Playbooks
+
+Some jobs come up again and again: add a feature, fix a bug, change the database, release. A **playbook** is a numbered list of steps for one of them, where every step has an input, an output and a **check**. The check catches a wrong turn before the next step builds on it.
+
+<FileTree>
+
+- AGENTS.md
+- docs/
+  - playbooks/
+    - 01-add-a-feature.md
+    - 02-fix-a-bug.md
+    - 03-change-the-database.md
+    - 04-release.md
+
+</FileTree>
+
+Each step looks like this:
+
+```md
+### 2. Write a failing test
+
+- **Input:** the acceptance criteria for the task
+- **Do:** add a test that fails for the right reason
+- **Output:** one new failing test
+- **Check:** `npm test` fails, and the failure message is the one you expected
+```
+
+Write two to four playbooks for jobs your project will really repeat. Keep steps small: if one takes more than about an hour, split it.
+
+## Build it with /groundwork-map
+
+If you installed [groundwork](/howtovibe/plan/plan-with-groundwork/), one command does all of this:
+
+```text
+/groundwork-map
+```
+
+It runs after `/groundwork-scaffold`, or on any existing repo. It:
+
+1. looks at your folders and proposes which ones get a card, and which playbooks to write. It asks "Sound right?" before writing anything.
+2. writes a card in each chosen folder, a `## Map` in the root `AGENTS.md`, and 2 to 4 playbooks in `docs/playbooks/`.
+3. checks the result, with a script and a cold-start test (below).
+
+It has two modes. **Build** maps the layout you already have and moves nothing. **Tidy** is offered for a messy repo: it shows a table of proposed moves (current path, new path, why) and moves nothing until you approve it.
+
+### The map checker
+
+groundwork ships a small script, `scripts/map-check.mjs`, with no dependencies (it needs Node 20 or newer). Run it from your project root:
+
+```bash
+node scripts/map-check.mjs
+```
+
+(Inside the plugin, the skill runs it for you. To use it in your own repo, copy the file into your `scripts/` folder first.) It errors if the root `AGENTS.md` is missing or has no Map, if a mapped folder does not exist or has no card, if a link in a card is broken, if a card still has `{{placeholders}}`, or if a playbook step has no **Check:** line. It warns about cards that are too long, folders with a card that are not in the map, and big folders with no card.
+
+### The cold-start test
+
+The map only works if an agent with no memory can find its way from the files alone. So `/groundwork-map` gives a fresh agent nothing but the files and asks four questions:
+
+1. Where would you add a new API route, and which rules apply there?
+2. How do you change the database safely?
+3. How do you run the tests?
+4. What is the next task?
+
+Any question it cannot answer from the files is a gap, and the card, map or playbook that should have answered it gets fixed. You can try the same four questions on your own repo.
+
+## Check yourself
+
+- [ ] The root `AGENTS.md` has a `## Map` that links to each card.
+- [ ] Each important folder has a short card that points up to its parent.
+- [ ] The keep-the-map-true rule is in the root file.
+- [ ] You have at least two playbooks, and every step has a check.
+- [ ] A fresh agent could answer the four cold-start questions from the files.
+
+## Next
+
+[Git workflow](/howtovibe/structure/git-workflow/)

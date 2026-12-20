@@ -1,0 +1,29 @@
+/* howtovibe colours: violet path, amber flag. */
+:root {
+  --sl-color-accent-low: #221d4d;
+  --sl-color-accent: #8b7cf6;
+  --sl-color-accent-high: #d9d3ff;
+  --sl-color-white: #f4f2ff;
+  --sl-color-gray-1: #e2e0f2;
+  --sl-color-gray-2: #b9b6d3;
+  --sl-color-gray-3: #8582a8;
+  --sl-color-gray-4: #555275;
+  --sl-color-gray-5: #36345a;
+  --sl-color-gray-6: #1d1c3a;
+  --sl-color-black: #12112a;
+}
+:root[data-theme="light"] {
+  --sl-color-accent-low: #e5e0ff;
+  --sl-color-accent: #5b4bd6;
+  --sl-color-accent-high: #2a2075;
+  --sl-color-white: #12112a;
+  --sl-color-gray-1: #1d1c3a;
+  --sl-color-gray-2: #36345a;
+  --sl-color-gray-3: #555275;
+  --sl-color-gray-4: #8582a8;
+  --sl-color-gray-5: #c9c6e0;
+  --sl-color-gray-6: #eeecf8;
+  --sl-color-gray-7: #f7f6fc;
+  --sl-color-black: #ffffff;
+}
+.path-steps { counter-reset: step; }
