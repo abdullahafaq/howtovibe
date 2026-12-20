@@ -2,6 +2,10 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.1 (2026-12-21)
+
+- Tool cards with links inside them (groundwork, setup, Dependabot, Sentry) no longer break apart. The card is now a box whose name link covers it, so links in the text work too.
+
 ## 0.6.0 (2026-12-21)
 
 - The course moves to its own domain, https://howtovibe.iabd.dev. Old github.io links redirect there.

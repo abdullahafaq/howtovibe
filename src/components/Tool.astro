@@ -1,5 +1,7 @@
 ---
 // One tool: logo, what it's for, and an optional link and badge-free note.
+// The card is a div, not a link, so the text inside can hold its own links. The name link
+// stretches over the whole card (see .hv-tool__name::before), so the card stays clickable.
 import { brand, ui } from "../lib/icons";
 interface Props { name: string; label?: string; href?: string; for?: string; cost?: string }
 const { name, label, for: purpose, cost } = Astro.props;
@@ -9,14 +11,13 @@ const mine = { specstarter: "#3b82f6", groundwork: "#10b981", vibepatrol: "#ff6a
 // Course page if given, otherwise the product's official site.
 const href = Astro.props.href ?? b.url;
 const external = href.startsWith("http");
-const Tag = "a";
 ---
-<Tag class:list={["hv-tool", { "hv-tool--mine": mine }]} data-mine={mine ? "" : undefined} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined} style={[b.hex ? `--brand:#${b.hex}` : "", mine ? `--mine:${mine}` : ""].join(";") || undefined}>
+<div class:list={["hv-tool", { "hv-tool--mine": mine }]} data-mine={mine ? "" : undefined} style={[b.hex ? `--brand:#${b.hex}` : "", mine ? `--mine:${mine}` : ""].join(";") || undefined}>
   <span class="hv-tool__mark" set:html={b.svg} />
   <span class="hv-tool__body">
-    <span class="hv-tool__name">{label ?? b.name}{external && <span class="hv-tool__ext" set:html={ui("arrow-up-right")} />}</span>
+    <a class="hv-tool__name" href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined}>{label ?? b.name}{external && <span class="hv-tool__ext" set:html={ui("arrow-up-right")} />}</a>
     {purpose && <span class="hv-tool__for">{purpose}</span>}
     <span class="hv-tool__text"><slot /></span>
     {cost && <span class="hv-tool__cost">{cost}</span>}
   </span>
-</Tag>
+</div>

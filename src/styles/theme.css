@@ -95,7 +95,7 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
   border: 1px solid var(--sl-color-hairline);
   overflow-wrap: anywhere;
 }
-.sl-markdown-content a:not(.hv-tool, .hv-flow__card, .hv-logo) {
+.sl-markdown-content a:not(.hv-tool, .hv-tool__name, .hv-flow__card, .hv-logo) {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
   text-decoration-color: color-mix(in oklab, var(--sl-color-accent) 45%, transparent);
@@ -464,7 +464,7 @@ starlight-toc a[aria-current="true"] { color: var(--sl-color-accent) !important;
   text-decoration: none;
   transition: border-color 160ms ease, transform 160ms ease;
 }
-a.hv-tool:hover { border-color: var(--sl-color-gray-4); transform: translateY(-1px); }
+.hv-tool:hover { border-color: var(--sl-color-gray-4); transform: translateY(-1px); }
 .hv-tool__mark {
   display: grid;
   place-items: center;
@@ -478,7 +478,12 @@ a.hv-tool:hover { border-color: var(--sl-color-gray-4); transform: translateY(-1
   border: 1px solid var(--sl-color-hairline);
 }
 .hv-tool__body { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.hv-tool__name { font-weight: 700; color: var(--sl-color-white); font-size: 1rem; }
+.hv-tool__name { font-weight: 700; color: var(--sl-color-white); font-size: 1rem; text-decoration: none; }
+.hv-tool__name::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; }
+.hv-tool__name:focus-visible { outline: none; }
+.hv-tool:has(.hv-tool__name:focus-visible) { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+.hv-tool__text :is(a, code) { position: relative; z-index: 3; }
+.hv-tool__text a:not(.hv-logo) { color: var(--sl-color-text-accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .hv-tool__for { font-size: 0.85rem; color: var(--sl-color-gray-3); font-weight: 500; }
 .hv-tool__text { font-size: 0.93rem; color: var(--sl-color-gray-2); line-height: 1.5; margin-top: 0.3rem; }
 .hv-tool__text p { margin: 0; }
@@ -605,8 +610,8 @@ a.hv-logo:hover { border-bottom-color: currentColor; }
   opacity: 0.55;
   transition: opacity 220ms ease;
 }
-:is(a.hv-tool, a.hv-flow__card, .pagination-links a, .tile, .steplist a, .routelist a, a.pipe__card):hover::after { opacity: 1; }
-:is(a.hv-tool, a.hv-flow__card, .pagination-links a, .tile, .steplist a, .routelist a, a.pipe__card):hover {
+:is(.hv-tool, a.hv-flow__card, .pagination-links a, .tile, .steplist a, .routelist a, a.pipe__card):hover::after { opacity: 1; }
+:is(.hv-tool, a.hv-flow__card, .pagination-links a, .tile, .steplist a, .routelist a, a.pipe__card):hover {
   box-shadow: 0 10px 40px -18px color-mix(in oklab, var(--glow-c) 45%, transparent),
               0 6px 24px -16px color-mix(in oklab, var(--glow-a) 50%, transparent);
 }
