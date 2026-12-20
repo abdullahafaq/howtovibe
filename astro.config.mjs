@@ -42,6 +42,7 @@ export default defineConfig({
       lastUpdated: false,
       // Point agents at the plain-text version of the course.
       head: [
+        { tag: "link", attrs: { rel: "preload", href: "/fonts/figtree.woff2", as: "font", type: "font/woff2", crossorigin: "" } },
         { tag: "link", attrs: { rel: "alternate", type: "text/plain", title: "llms.txt", href: "/llms.txt" } },
         { tag: "link", attrs: { rel: "icon", href: "/favicon.ico", sizes: "48x48" } },
         { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },

@@ -146,7 +146,7 @@ Context: read AGENTS.md first, then docs/architecture/ARCHITECTURE.md. The Next.
 subfolder; the repo root should hold package.json, src/, docs/ and AGENTS.md.
 
 Constraints: do not add packages. Do not change anything in docs/. Do not
-delete files without telling me which ones. Keep exactly one AGENTS.md.
+delete files without telling me which ones. Keep exactly one root AGENTS.md, and leave any short folder AGENTS.md cards.
 
 Done when: npm run lint, npm run typecheck, npm test and npm run build all pass,
 and you have listed every file you moved or deleted.
@@ -158,7 +158,7 @@ and you have listed every file you moved or deleted.
 
 - `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` all pass.
 - `npm run dev` shows a page at `localhost:3000`.
-- There is exactly one `AGENTS.md`, with the security and scope rules.
+- There is exactly one root `AGENTS.md`, with the security and scope rules, plus the short folder cards the map step added.
 - `.env` and `.env.local` are in `.gitignore` and not in `git status`.
 - The repo is on GitHub and the CI run is green.
 - You can name what each top-level folder is for.

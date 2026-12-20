@@ -8,6 +8,14 @@ import { UPDATED } from "../lib/markdown";
 <script>
   const typing = (el: Element | null) =>
     !!el && (el.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']") || !!el.closest("dialog[open]"));
+  // Arrow keys belong to code blocks and anything that scrolls sideways, so leave those alone.
+  const owns = (el: Element | null) => {
+    if (el?.closest("pre, [role='tablist'], [role='slider']")) return true;
+    for (let n = el as HTMLElement | null; n && n !== document.body; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth && /auto|scroll/.test(getComputedStyle(n).overflowX)) return true;
+    }
+    return false;
+  };
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(document.activeElement)) return;
     if (e.key === "/") {
@@ -16,6 +24,7 @@ import { UPDATED } from "../lib/markdown";
       return;
     }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (e.shiftKey || owns(e.target as Element | null) || owns(document.activeElement) || owns(getSelection()?.anchorNode?.parentElement ?? null)) return;
     const link = document.querySelector<HTMLAnchorElement>(`.pagination-links a[rel="${e.key === "ArrowLeft" ? "prev" : "next"}"]`);
     if (link) { e.preventDefault(); link.click(); }
   });

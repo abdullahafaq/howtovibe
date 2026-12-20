@@ -33,7 +33,7 @@ So I wrote them down. howtovibe is the course I wish they'd had: how to plan, st
 
 ## Why
 
-Typing "make me an app" into Claude Code, Cursor or Lovable works for a demo. For anything real, the same things go wrong every time:
+Typing "make me an app" into Claude Code, Grok Build (formerly Cursor) or Lovable works for a demo. For anything real, the same things go wrong every time:
 
 | What happens | What an engineer does instead | Where the course covers it |
 |---|---|---|
@@ -52,7 +52,7 @@ Typing "make me an app" into Claude Code, Cursor or Lovable works for a demo. Fo
 | **1. Plan** | Writing a spec, what a PRD, design doc, architecture doc and threat model are, picking a boring stack. |
 | **2. Structure** | Folder structure, `AGENTS.md` and `CLAUDE.md`, a repo map for agents, git branches and commits, tests as guard rails. |
 | **3. Prompting** | How agents read your project, the prompt shape that works, the small-steps loop, reviewing AI code, getting unstuck, a prompt library. |
-| **4. Agents and models** | Claude Code, Codex, Cursor and the rest, which model for which job, running several agents from one app with T3 Code, orchestration patterns, skills, MCP and costs. |
+| **4. Agents and models** | Claude Code, Codex, Grok Build (formerly Cursor) and the rest, which model for which job, running several agents from one app with T3 Code, orchestration patterns, skills, MCP and costs. |
 | **5. Security** | The common leaks in AI-built apps, secrets and env vars, Supabase RLS, auth, AI features, scanning, and what to do if a key leaks. |
 | **6. Ship it** | Choosing a host, Cloudflare, Vercel, Supabase, domains and DNS, secrets in production, CI with GitHub Actions. |
 | **7. After launch** | Monitoring, backups, avoiding surprise bills, keeping dependencies updated, and the launch checklist. |
@@ -74,7 +74,7 @@ The course teaches the habits. Three small, free tools of mine do the boring par
 | Tool | What it does | Get it |
 |---|---|---|
 | [specstarter](https://github.com/abdullahafaq/specstarter) | A web app that turns your idea into a clear spec with a build plan. No AI, no API key. | [Open it](https://abdullahafaq.github.io/specstarter/) |
-| [groundwork](https://github.com/abdullahafaq/groundwork) | A Claude Code plugin that interviews you and writes the professional kickoff docs, `AGENTS.md` and a repo map. | [Install guide](https://github.com/abdullahafaq/groundwork#install) |
+| [groundwork](https://github.com/abdullahafaq/groundwork) | A bundle of Agent Skills, for Claude Code, Codex, Grok Build and other coding agents, that interviews you and writes the professional kickoff docs, `AGENTS.md` and a repo map. | [Install guide](https://github.com/abdullahafaq/groundwork#install) |
 | [vibepatrol](https://github.com/abdullahafaq/vibepatrol) | A CLI and GitHub Action that scans an AI-built app for leaked keys, open Supabase or Firebase, and AI keys in the browser. | `npx vibepatrol` |
 
 They overlap a little on purpose: specstarter's spec is a good first answer for groundwork's interview, and groundwork plans your security while vibepatrol checks the code actually matches. The [toolkit overview](https://howtovibe.iabd.dev/toolkit/overview/) explains when to use which.

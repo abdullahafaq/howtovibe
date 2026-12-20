@@ -82,6 +82,7 @@ const routes = [
     <title>howtovibe | Build real apps with AI coding agents, properly</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={`${SITE_URL}/`} />
+    <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -123,13 +124,24 @@ const routes = [
           <span>howtovibe</span>
         </a>
         <nav class="top__nav" aria-label="Main">
-          <a href={to("start/welcome/")}>Course</a>
-          <a href={to("tutorial/overview/")}>Tutorial</a>
-          <a href={to("extend/overview/")}>Skills and MCP</a>
-          <a href={to("toolkit/overview/")}>Toolkit</a>
+          <a class="top__link" href={to("start/welcome/")}>Course</a>
+          <a class="top__link" href={to("tutorial/overview/")}>Tutorial</a>
+          <a class="top__link" href={to("extend/overview/")}>Skills and MCP</a>
+          <a class="top__link" href={to("toolkit/overview/")}>Toolkit</a>
           <a class="top__gh" href="https://github.com/abdullahafaq/howtovibe" aria-label="howtovibe on GitHub"><Fragment set:html={brand("github").svg} /></a>
           <ThemeToggle />
-          <a class="btn btn--primary btn--sm" href={to("start/welcome/")}>Start free</a>
+          <a class="btn btn--primary btn--sm top__cta" href={to("start/welcome/")}>Start free</a>
+          <details class="top__menu" data-menu>
+            <summary><span class="sr">Menu</span><span class="top__open" set:html={ui("menu")} /><span class="top__close" set:html={ui("x")} /></summary>
+            <div class="top__panel">
+              <a href={to("start/welcome/")}>Course</a>
+              <a href={to("tutorial/overview/")}>Tutorial</a>
+              <a href={to("extend/overview/")}>Skills and MCP</a>
+              <a href={to("toolkit/overview/")}>Toolkit</a>
+              <a class="top__panel-xs" href="https://github.com/abdullahafaq/howtovibe">GitHub</a>
+              <a class="top__panel-xs top__panel-cta" href={to("start/welcome/")}>Start free</a>
+            </div>
+          </details>
         </nav>
       </div>
     </header>
@@ -201,7 +213,7 @@ const routes = [
         <div class="wrap">
           <div class="head">
             <h2 id="bento-title">Everything between "I have an idea" and "it's live".</h2>
-            <p>Seven short stages, then one real build. Do them in order, or jump to what you need today.</p>
+            <p>Eight short stages, then one real build. Do them in order, or jump to what you need today.</p>
           </div>
 
           <div class="bento">
@@ -252,6 +264,17 @@ tests/</pre>
               </div>
             </a>
 
+            <a class="tile t-wide" href={to("extend/overview/")} data-hue="extend">
+              <div class="tile__text">
+                <span class="tile__k"><Fragment set:html={ui("puzzle")} /> Extend your agent · {count("extend")} lessons</span>
+                <h3>Teach your agent new tricks.</h3>
+                <p>Rules files, skills, MCP servers, hooks and subagents: six ways to give it new abilities, and when each is worth it.</p>
+              </div>
+              <div class="viz viz--chips" aria-hidden="true">
+                <span>Rules file</span><span>Skill</span><span>MCP server</span><span>Hook</span><span>Subagent</span>
+              </div>
+            </a>
+
             <a class="tile" href={to("security/the-big-ten/")} data-hue="security">
               <span class="tile__k"><Fragment set:html={ui("shield-check")} /> Security · {count("security")} lessons</span>
               <h3>Catch the leaks beginners ship.</h3>
@@ -271,9 +294,12 @@ tests/</pre>
               </div>
             </a>
 
-            <a class="tile" href={to("after-launch/monitoring/")} data-hue="after">
-              <span class="tile__k"><Fragment set:html={ui("activity")} /> After launch · {count("after-launch")} lessons</span>
-              <h3>Know it broke before your users do.</h3>
+            <a class="tile t-wide" href={to("after-launch/monitoring/")} data-hue="after">
+              <div class="tile__text">
+                <span class="tile__k"><Fragment set:html={ui("activity")} /> After launch · {count("after-launch")} lessons</span>
+                <h3>Know it broke before your users do.</h3>
+                <p>Monitoring, backups, a spending cap and updates, so the app keeps working once real people use it.</p>
+              </div>
               <svg class="viz viz--spark" viewBox="0 0 200 48" aria-hidden="true"><polyline points="0,34 20,30 40,32 60,22 80,26 100,18 120,20 140,12 160,16 180,8 200,10" /></svg>
             </a>
           </div>
@@ -493,8 +519,12 @@ tests/</pre>
       // Left and right arrows jump between sections of the home page.
       const sections = [...document.querySelectorAll<HTMLElement>("main > section, footer.foot")];
       document.addEventListener("keydown", (e) => {
-        if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
-        if ((document.activeElement as HTMLElement | null)?.closest('[role="tablist"], input, textarea')) return;
+        if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+        const target0 = e.target as HTMLElement | null;
+        if (target0?.closest?.('[role="tablist"], input, textarea, select, pre, [contenteditable=""], [contenteditable="true"]')) return;
+        for (let el: HTMLElement | null = target0; el && el !== document.body; el = el.parentElement) {
+          if (el.scrollWidth > el.clientWidth && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+        }
         const y = window.scrollY + 90;
         const idx = sections.findIndex((s) => s.offsetTop > y - 2);
         const current = idx === -1 ? sections.length - 1 : Math.max(0, idx - 1);
@@ -502,6 +532,16 @@ tests/</pre>
         if (!target) return;
         e.preventDefault();
         target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
+
+      // Small-screen menu: close with Escape or a click elsewhere.
+      document.querySelectorAll<HTMLDetailsElement>("[data-menu]").forEach((menu) => {
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && menu.open) { menu.open = false; menu.querySelector("summary")?.focus(); }
+        });
+        document.addEventListener("click", (e) => {
+          if (menu.open && !menu.contains(e.target as Node)) menu.open = false;
+        });
       });
 
       // Agent switcher tabs, with arrow keys.

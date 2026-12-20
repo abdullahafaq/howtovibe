@@ -10,6 +10,12 @@ const SKIP = new Set(["a", "code", "pre", "kbd", "h1", "h2", "h3", "h4", "h5", "
 // Terms too often used as ordinary words to link automatically.
 const NO_AUTO = new Set(["Build"]);
 
+// Phrases where a term is part of a bigger idea, so it must not link to the glossary entry.
+// The text before the match is tested, keyed by term id.
+const NOT_AFTER = {
+  model: /\b(?:threat|data|domain|business|mental|database|design|state|permission|pricing)\s+$/i,
+};
+
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const plain = (md) =>
   md.replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/`/g, "").replace(/\s*See .*$/, "").trim();
@@ -26,7 +32,8 @@ function loadTerms() {
       .filter((n) => n.length > 1);
     const sources = names.map((n) => {
       const exact = /^[A-Z0-9.]+$/.test(n) || /[a-z][A-Z]|\./.test(n); // acronyms and names keep their case
-      return { re: new RegExp(`(?<![\\w./-])${escape(n)}(?:s|es)?(?![\\w-])`, exact ? "" : "i") };
+      // Not inside a file name such as AGENTS.md (a dot then a letter or digit follows).
+      return { re: new RegExp(`(?<![\\w./-])${escape(n)}(?:s|es)?(?![\\w-]|\\.\\w)`, exact ? "g" : "gi") };
     });
     return { term, id: slug(term.replace(/\s*\(.*\)$/, "")), tip: plain(meaning), sources: auto ? sources : [] };
   });
@@ -70,8 +77,12 @@ export const glossaryPlugin = {
     for (const t of terms()) {
       if (seen.has(t.id)) continue;
       for (const { re } of t.sources) {
-        const m = re.exec(node.value);
-        if (m && (!best || m.index < best.m.index)) best = { t, m };
+        re.lastIndex = 0;
+        for (let m; (m = re.exec(node.value)); ) {
+          if (NOT_AFTER[t.id]?.test(node.value.slice(0, m.index))) continue;
+          if (!best || m.index < best.m.index) best = { t, m };
+          break;
+        }
       }
     }
     if (!best || isSkipped(node, ctx)) return;

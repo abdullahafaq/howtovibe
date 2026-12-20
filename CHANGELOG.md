@@ -2,6 +2,20 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.2 (2026-12-21)
+
+- The home page header no longer overflows on phones. A small menu holds the links that were hidden on narrow screens, and nothing scrolls sideways from 320 pixels up.
+- The Figtree font is a file (`/fonts/figtree.woff2`, preloaded) instead of being copied into every page.
+- Glossary links no longer fire on "threat model" or "data model", or inside file names such as `AGENTS.md`.
+- Checklists keep working where browser storage is blocked or holds bad data.
+- Arrow-key lesson navigation leaves code blocks, form fields and scrollable areas alone.
+- The home page and Welcome now count eight stages, including Extend your agent. The path table lists Build before Check, and the FAQ has one answer for which agent to start with.
+- The tutorial and setup pages cover Docker Desktop for local Supabase (with a hosted alternative) and the Homebrew step on Apple Silicon Macs. The scaffold step no longer says there is only one `AGENTS.md`.
+- The spec lessons use the file name specstarter now saves, `SPEC.md`.
+- vibepatrol pins move to 0.2.3. The course's workflows use `actions/checkout` and `actions/setup-node` v7.
+- The README describes groundwork as Agent Skills and names Grok Build.
+- Supabase commands for the live database use `--remote` (`db push --remote`, `db dump --remote`, `test db --remote`). Supabase CLI 3 targets the local database by default.
+
 ## 0.6.1 (2026-12-21)
 
 - Tool cards with links inside them (groundwork, setup, Dependabot, Sentry) no longer break apart. The card is now a box whose name link covers it, so links in the text work too.

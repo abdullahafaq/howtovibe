@@ -59,7 +59,7 @@ The free plan allows two projects. A `studybuddy-staging` project, used for Verc
    ```bash
    npx supabase login
    npx supabase link --project-ref YOUR_PROJECT_REF
-   npx supabase db push
+   npx supabase db push --remote
    ```
 
    `YOUR_PROJECT_REF` is the short id in your project's dashboard URL (also under **Project Settings**). `db push` applies every migration the project has not seen, in order. See options such as a dry run with `npx supabase db push --help`.

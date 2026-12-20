@@ -11,7 +11,12 @@ const { title = "Done when", id } = Astro.props;
 <script>
   function setup(root: HTMLElement) {
     const key = `hv-check:${root.dataset.checkId}`;
-    const saved: number[] = JSON.parse(localStorage.getItem(key) ?? "[]");
+    // Storage can be blocked, or hold something unexpected. Then the list simply starts unticked.
+    let saved: number[] = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) ?? "[]");
+      if (Array.isArray(raw)) saved = raw.filter((n) => Number.isInteger(n));
+    } catch {}
     const items = [...root.querySelectorAll<HTMLLIElement>(":scope > ul > li, :scope > ol > li")];
     const count = root.querySelector<HTMLElement>(".hv-check__count")!;
     const update = () => {
@@ -31,7 +36,9 @@ const { title = "Done when", id } = Astro.props;
       box.addEventListener("change", () => {
         li.dataset.done = String(box.checked);
         const now = items.flatMap((x, j) => (x.dataset.done === "true" ? [j] : []));
-        localStorage.setItem(key, JSON.stringify(now));
+        try {
+          localStorage.setItem(key, JSON.stringify(now));
+        } catch {}
         update();
       });
     });

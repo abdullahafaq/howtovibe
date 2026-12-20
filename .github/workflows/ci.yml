@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -30,7 +30,7 @@ jobs:
 
       # Scan the source before building: the build cache holds the course's deliberate bad examples.
       - name: Scan with vibepatrol
-        run: npx --yes vibepatrol@0.2.2 . --fail-on high --fail-on-skipped
+        run: npx --yes vibepatrol@0.2.3 . --fail-on high --fail-on-skipped
 
       - name: Build the site
         run: npm run build

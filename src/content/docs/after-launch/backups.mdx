@@ -54,9 +54,9 @@ This works on every plan. You need the [Supabase CLI](https://supabase.com/docs/
 
    ```bash
    mkdir -p backups
-   npx supabase db dump --linked -f backups/roles.sql --role-only
-   npx supabase db dump --linked -f backups/schema.sql
-   npx supabase db dump --linked -f backups/data.sql --use-copy --data-only
+   npx supabase db dump --remote -f backups/roles.sql --role-only
+   npx supabase db dump --remote -f backups/schema.sql
+   npx supabase db dump --remote -f backups/data.sql --use-copy --data-only
    ```
 4. **Store the files privately**, on an encrypted drive or a private cloud folder only you can open.
 

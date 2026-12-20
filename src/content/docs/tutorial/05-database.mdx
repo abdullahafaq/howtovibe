@@ -33,7 +33,9 @@ More in the [glossary](/reference/glossary/).
 
 <Steps>
 
-1. **Start Docker Desktop.** The [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) runs a small copy of Supabase on your machine. Get <Logo name="docker" label="Docker Desktop" /> if you do not have it.
+1. **Start Docker Desktop.** The [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) runs a small copy of Supabase on your machine. Get <Logo name="docker" label="Docker Desktop" /> if you do not have it, and see Supabase's [local development guide](https://supabase.com/docs/guides/local-development) for what it needs.
+
+   If your laptop cannot run Docker, use a free hosted Supabase project instead. Create a throwaway project in the dashboard (never one with real data), skip `supabase start`, and run `npx supabase link --project-ref YOUR_PROJECT_REF` once `init` is done. Then use `npx supabase db push --remote` where this step says `db reset`, and `npx supabase test db --remote` for the tests. `db push` sends the schema but not `seed.sql`, so add the seed rows as [step 8](/tutorial/08-deploy/) shows. The local mail viewer in step 6 does not exist there: sign-in emails really arrive.
 
 2. **Create the stack** on a new branch:
 

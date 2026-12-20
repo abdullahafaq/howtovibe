@@ -31,14 +31,14 @@ To scan a different folder:
 npx vibepatrol ./path/to/app
 ```
 
-Plain `npx vibepatrol` is fine on your own machine. In CI and in scripts, pin the version (`npx --yes vibepatrol@0.2.2`), because a pinned version can't change under you.
+Plain `npx vibepatrol` is fine on your own machine. In CI and in scripts, pin the version (`npx --yes vibepatrol@0.2.3`), because a pinned version can't change under you.
 
 ## Read the report
 
 Each finding has a rule ID, a severity, the file and line, and a plain-English **Why** and **Fix**. Secrets are always masked, like `sk-ant-••••••••EFGH`. This is what a real finding looks like:
 
 ```text
-  vibepatrol 0.2.2  scanning ./my-app
+  vibepatrol 0.2.3  scanning ./my-app
 
   ▲ HIGH      VP016  Hardcoded password or secret in a variable
     src/config.ts:7   Hardcoded value for "password" in this file
@@ -178,13 +178,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: abdullahafaq/vibepatrol@v0.2.2
+      - uses: abdullahafaq/vibepatrol@v0.2.3
         with:
           fail-on: high
           fail-on-skipped: true
 ```
 
-The version is pinned (`@v0.2.2`) because a pinned version can't change under you.
+The version is pinned (`@v0.2.3`) because a pinned version can't change under you.
 
 | Input | Default | What it does |
 |---|---|---|

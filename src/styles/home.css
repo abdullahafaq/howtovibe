@@ -50,8 +50,30 @@
 .top__nav > a:not(.btn) { text-decoration: none; color: var(--sl-color-gray-2); }
 .top__nav > a:not(.btn):hover { color: var(--sl-color-white); }
 .top__gh { display: inline-flex; font-size: 1.2rem; }
-@media (max-width: 52rem) { .top__nav > a:nth-child(3), .top__nav > a:nth-child(4) { display: none; } }
-@media (max-width: 30rem) { .top__nav > a:nth-child(2) { display: none; } }
+/* Small-screen menu: a details disclosure. Hidden on wide screens, where the links sit inline. */
+.top__menu { display: none; }
+.top__menu summary { list-style: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--sl-color-white); font-size: 1.2rem; cursor: pointer; }
+.top__menu summary::-webkit-details-marker { display: none; }
+.top__menu summary:hover { border-color: var(--sl-color-gray-4); }
+.top__open, .top__close { display: inline-flex; }
+.top__close, .top__menu[open] .top__open { display: none; }
+.top__menu[open] .top__close { display: inline-flex; }
+.top__panel { position: absolute; top: calc(100% + 0.4rem); right: var(--pad); width: min(18rem, 100% - 2 * var(--pad)); display: grid; padding: 0.4rem; border-radius: 14px; border: 1px solid var(--line); background: var(--card); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.5); }
+.top__panel a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 0.85rem; border-radius: 10px; text-decoration: none; color: var(--sl-color-gray-2); font-weight: 550; }
+.top__panel a:hover { background: var(--card-2); color: var(--sl-color-white); }
+.top__panel-cta { margin-top: 0.3rem; justify-content: center; background: var(--sl-color-accent); color: #fff !important; font-weight: 650 !important; }
+:root:not([data-theme="light"]) .top__panel-cta { color: #1a0d07 !important; }
+.top__panel-cta:hover { background: color-mix(in oklab, var(--sl-color-accent) 88%, var(--hv-mix)) !important; }
+@media (min-width: 30.01rem) { .top__panel-xs { display: none; } }
+@media (max-width: 52rem) {
+  .top__nav > .top__link { display: none; }
+  .top__menu { display: block; }
+}
+/* On phones the header keeps the logo, theme switch and menu; GitHub and Start free move into the menu. */
+@media (max-width: 30rem) {
+  .top__nav > .top__gh, .top__nav > .top__cta { display: none; }
+  .top__nav { gap: 0.6rem; }
+}
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -171,7 +193,7 @@
 .split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
 .split--top { align-items: start; }
 .sticky { position: sticky; top: 5.5rem; }
-@media (max-width: 58rem) { .split { grid-template-columns: 1fr; } .sticky { position: static; } }
+@media (max-width: 58rem) { .split { grid-template-columns: minmax(0, 1fr); } .sticky { position: static; } }
 
 /* ---------- Bento ---------- */
 .bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
@@ -261,7 +283,7 @@
 @media (max-width: 48rem) { .versus { grid-template-columns: 1fr; } }
 
 /* ---------- StudyBuddy mock ---------- */
-.mock { margin-top: 1.75rem !important; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; background: var(--card); }
+.mock { width: 100%; margin-top: 1.75rem !important; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; background: var(--card); }
 .mock__url { flex: 1; padding: 0.25rem 0.65rem; border-radius: 7px; background: var(--card); font-family: var(--sl-font-system-mono); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mock__app { display: grid; gap: 0.8rem; padding: 1.1rem; }
 .mock__title { font-weight: 700; color: var(--sl-color-white); display: flex; justify-content: space-between; align-items: baseline; }
