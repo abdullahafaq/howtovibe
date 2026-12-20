@@ -14,7 +14,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="StudyBuddy live on the internet with a production database, working sign-in and RLS on every table." time="1 to 2 hours" need="the merged repo from step 7, plus Supabase and Vercel accounts" />
 
-You will make a real Supabase project, send your migrations to it, import the repo into Vercel, set two environment variables and test the live site like a stranger. Go slowly: a rushed click here leaks data or breaks sign-in.
+You will make a real Supabase project, send your migrations to it, import the repo into Vercel, set three environment variables and test the live site like a stranger. Go slowly: a rushed click here leaks data or breaks sign-in.
 
 The classic first-deploy failures are small: the sign-in link still points at `localhost`, a variable is missing so every page errors, or the production database has no access rules because the migrations never ran. The steps below close each one.
 
@@ -101,6 +101,7 @@ Then open **Project Settings**, then **API Keys** (the **Connect** dialog shows 
 |---|---|---|
 | Project URL | `https://abcdefgh.supabase.co` | `NEXT_PUBLIC_SUPABASE_URL` |
 | Publishable key | `sb_publishable_••••` | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| The university email domain | `your-university.ac.uk` | `ALLOWED_EMAIL_DOMAIN` |
 
 There is also a **secret** key (`sb_secret_`, formerly `service_role`). StudyBuddy does not use it. **Do not copy it anywhere.** It skips every access rule.
 
@@ -112,7 +113,7 @@ There is also a **secret** key (`sb_secret_`, formerly `service_role`). StudyBud
 
 2. **Leave the build settings.** Vercel detects Next.js.
 
-3. **Add the two variables** under **Environment Variables**, *before* you click Deploy. Tick **Production**, and **Preview** if you made a staging project (use the staging values there).
+3. **Add the three variables** under **Environment Variables**, *before* you click Deploy. Tick **Production**, and **Preview** if you made a staging project (use the staging values there).
 
 4. **Click Deploy.**
 
@@ -136,7 +137,7 @@ Open the production URL in a private window and work through it like a user. The
 
 - `/api/health` returns `{"status":"ok"}`.
 - `/pods` while signed out redirects to `/login`.
-- Sign in with a real email you control. The email arrives and the link goes to the **live** site, not `localhost`.
+- Sign in with a real email you control. The email arrives and the link goes to the **live** site, not `localhost`. If your own address is not on the university domain, set `ALLOWED_EMAIL_DOMAIN` to your address's domain for this test and redeploy. Set it back and redeploy before any real student signs in.
 - You land on `/pods` and see six pods.
 - Book a pod. It appears at `/bookings`.
 - Book the same pod and time again. You get the friendly message.
@@ -158,7 +159,7 @@ A `.vercel.app` address is fine for a pilot. If you buy a domain, add it under t
 </TabItem>
 <TabItem label="Cloudflare">
 
-Vercel is the shortest path for a Next.js app. Cloudflare is a solid alternative, especially for hosting, domain and DNS in one place. The shape is the same (connect the repo, set the same two variables, update Supabase's Site URL), but Next.js on Cloudflare uses an adapter. Read [Cloudflare](/ship/cloudflare/) and [Where to host](/ship/where-to-host/) first.
+Vercel is the shortest path for a Next.js app. Cloudflare is a solid alternative, especially for hosting, domain and DNS in one place. The shape is the same (connect the repo, set the same three variables, update Supabase's Site URL), but Next.js on Cloudflare uses an adapter. Read [Cloudflare](/ship/cloudflare/) and [Where to host](/ship/where-to-host/) first.
 
 </TabItem>
 </Tabs>
@@ -183,7 +184,7 @@ The rest of StudyBuddy (onboarding, course pages, joining a session) is in `docs
 - The live site works end to end with a real email address.
 - Production tables show RLS enabled, and the signed-out curl test returns no pods.
 - No `sb_secret_` or `service_role` value appears in Vercel, your repo or your code.
-- Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, with the right values for each environment.
+- Only `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `ALLOWED_EMAIL_DOMAIN` are set, with the right values for each environment. `ALLOWED_EMAIL_DOMAIN` is the university domain again.
 - Supabase's Site URL and redirect list match the live address.
 - You know your plan for email, backups and costs before real students use it.
 - You read the launch checklist.

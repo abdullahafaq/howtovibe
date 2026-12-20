@@ -99,6 +99,7 @@ An **uptime monitor** visits your site every few minutes from outside and emails
 
    ```text
    Add a /api/health route that runs one cheap database query and returns 200 if it works, 500 if not. No auth needed, return no data.
+   If the app uses Supabase with Row Level Security, do not use the secret key and do not loosen any table's rules for this. Instead add a migration with a tiny function that reads no table, such as `create function public.health() returns boolean language sql stable as $$ select true $$;`, grant execute on it to anon, and call it with rpc("health").
    ```
 
    </Prompt>

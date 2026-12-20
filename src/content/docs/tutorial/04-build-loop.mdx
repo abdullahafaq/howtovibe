@@ -58,17 +58,17 @@ Asking an agent for "the whole booking feature" gets you 40 files you cannot rev
 
    You should see `HTTP/1.1 200 OK` and a body of `{"status":"ok"}`. The style of the code does not matter. The behaviour does.
 
-6. **Read the diff**, using the table below.
+6. **Read the diff**, using the table below. Stage first: plain `git diff` skips new files, and the agent just made some.
 
    ```bash
    git status
-   git diff
+   git add .
+   git diff --staged
    ```
 
 7. **Commit.**
 
    ```bash
-   git add .
    git commit -m "feat: add health check endpoint"
    ```
 
@@ -78,6 +78,8 @@ Asking an agent for "the whole booking feature" gets you 40 files you cannot rev
    git push -u origin m0-1-health-check
    gh pr create --fill
    ```
+
+   No `gh`? Open the link `git push` prints, or the **Compare & pull request** button on the repo's GitHub page.
 
 9. **Merge it once CI is green**, with a normal merge commit, then update local main. See [Git workflow](/structure/git-workflow/).
 
@@ -150,14 +152,14 @@ What to look for in the diff:
 4. **Review the diff.** This change is a few files, so read carefully.
 
    ```bash
-   git diff --stat
-   git diff
+   git add .
+   git diff --staged --stat
+   git diff --staged
    ```
 
 5. **Commit and push.**
 
    ```bash
-   git add .
    git commit -m "feat: add pods page with sample data"
    git push -u origin m1-pods-page
    ```

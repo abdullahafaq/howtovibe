@@ -10,7 +10,7 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="a database backup you have actually restored once." time="About 45 minutes" need="a Supabase project with real data in it" />
+<Glance outcome="a database backup you have actually restored once." time="About 45 minutes" need="a Supabase project with real data in it" install="psql, the PostgreSQL client (step 2 shows how)" />
 
 Your code is backed up already: it lives in git and on GitHub. Your **database** is not. If a user's study groups vanish, git can't bring them back.
 
@@ -75,7 +75,9 @@ Do this once now, then every few months.
 <Steps>
 
 1. **Make a new, empty project.** Either a new Supabase project, or a local one with `npx supabase start` (needs Docker).
-2. **Restore into it.** Use the connection string from the new project's **Connect** button:
+2. **Restore into it.** This needs `psql`, the PostgreSQL command line client. On macOS run `brew install libpq` and follow the note it prints to add it to your PATH. On Ubuntu or WSL run `sudo apt install postgresql-client`. Check with `psql --version`.
+
+   Use the connection string from the new project's **Connect** button. Pick the **Session pooler** string: the direct `db.<project>.supabase.co` address only works over IPv6, which many home and campus networks don't have. The commands below follow Supabase's [backup and restore guide](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore):
 
    ```bash
    psql --single-transaction --variable ON_ERROR_STOP=1 \
@@ -83,7 +85,7 @@ Do this once now, then every few months.
      --file backups/schema.sql \
      --command 'SET session_replication_role = replica' \
      --file backups/data.sql \
-     --dbname "postgresql://postgres:YOUR-PASSWORD@db.your-new-project.supabase.co:5432/postgres"
+     --dbname "YOUR-SESSION-POOLER-CONNECTION-STRING"
    ```
 
    Type the password in your terminal only. Don't save this command in a file or a chat.

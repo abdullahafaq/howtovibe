@@ -43,21 +43,22 @@ Students type their university email, get a link, click it and are signed in. No
    git switch main
    git pull
    git switch -c m0-5-sign-in
-   npm install @supabase/supabase-js @supabase/ssr zod
+   npm install @supabase/supabase-js @supabase/ssr zod server-only
    ```
 
-   `@supabase/ssr` keeps the session in cookies. `zod` ([docs](https://zod.dev)) checks input on the server. If `AGENTS.md` says to ask before adding packages, you just did: these three are expected.
+   `@supabase/ssr` keeps the session in cookies. `zod` ([docs](https://zod.dev)) checks input on the server. `server-only` makes the build fail if server code is ever imported into the browser ([Next.js docs](https://nextjs.org/docs/app/getting-started/server-and-client-components#preventing-environment-poisoning)). If `AGENTS.md` says to ask before adding packages, you just did: these four are expected.
 
 2. **Create `.env.local`** in the project root (git ignores it). Take the values from `npx supabase status`:
 
    ```bash
    NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_••••••••
+   ALLOWED_EMAIL_DOMAIN=your-university.ac.uk
    ```
 
-   Replace the masked value with the key your local copy printed. Keys live in `.env.local`, never in code.
+   Replace the masked value with the key your local copy printed, and the domain with the university domain from `docs/design/DESIGN.md`. Keys live in `.env.local`, never in code. `ALLOWED_EMAIL_DOMAIN` has no `NEXT_PUBLIC_` prefix because only the server reads it.
 
-3. **Update `.env.example`** to list the same two names **without values**. See [Secrets](/security/secrets/).
+3. **Update `.env.example`** to list the same three names **without values**. See [Secrets](/security/secrets/).
 
 </Steps>
 
@@ -81,7 +82,7 @@ By default a magic link only works in the browser that asked for it. Students of
    <p>If you did not ask for this, ignore this email.</p>
    ```
 
-2. **Point `supabase/config.toml` at it:**
+2. **Point `supabase/config.toml` at it.** `supabase init` already wrote an `[auth]` section: edit that one rather than pasting a second, because a duplicate section stops `supabase start`. It should end up with these lines:
 
    ```toml
    [auth]
@@ -133,11 +134,11 @@ Constraints:
 - Only the publishable key is used. Do not use a secret or service role key.
 - Never use getSession() to decide who someone is on the server. Use
   getClaims() (or getUser()).
-- The login form accepts only addresses ending in the university domain from
-  docs/design/DESIGN.md; show a friendly message otherwise, without contacting
-  Supabase.
+- The sign-in server action accepts only addresses ending in "@" plus the
+  ALLOWED_EMAIL_DOMAIN environment variable (server only, no NEXT_PUBLIC_
+  prefix); show a friendly message otherwise, without contacting Supabase.
 - Do not log email addresses. Never show raw error text from Supabase.
-- No new packages beyond @supabase/ssr and zod.
+- No new packages beyond @supabase/ssr, zod and server-only.
 
 Done when:
 - A Vitest test covers the email schema: valid, wrong domain, upper case, too long.

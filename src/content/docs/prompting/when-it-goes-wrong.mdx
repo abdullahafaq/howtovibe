@@ -76,7 +76,7 @@ Already committed something bad?
 
 ```bash
 git log --oneline          # find the last good commit
-git revert <bad-commit>    # add a new commit that undoes it (safe, keeps history)
+git revert --no-edit <bad-commit>    # add a new commit that undoes it (safe, keeps history)
 ```
 
 :::caution[Restore and clean can't be undone]
@@ -98,7 +98,7 @@ Stop, don't push harder:
 
 <Steps>
 
-1. **Revert.** Throw away the uncommitted changes with `git restore .`. If a bad commit already landed, undo it with `git revert HEAD`, which adds a new commit that undoes the last one.
+1. **Revert.** Throw away the uncommitted changes with `git restore .`. If a bad commit already landed, undo it with `git revert --no-edit HEAD`, which adds a new commit that undoes the last one.
 2. **Start a fresh session.** Anthropic's advice: corrected the same thing twice? Clear and write one better prompt ([source](https://code.claude.com/docs/en/best-practices)).
 3. **Write a new prompt** with what you learned.
 

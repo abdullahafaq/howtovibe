@@ -56,6 +56,8 @@ Gemini CLI still exists, but free and Google One users were moved to Antigravity
 
 Commands are copied from each tool's official docs. Check the version afterwards.
 
+On Windows, [Set up your machine](/start/setup-your-machine/) put you in Ubuntu (WSL), so run the macOS and Linux line inside Ubuntu. The PowerShell lines are only for Windows without WSL. Desktop apps (like T3 Code) install on Windows itself.
+
 <Tabs>
 <TabItem label="Claude Code">
 
@@ -63,7 +65,7 @@ Commands are copied from each tool's official docs. Check the version afterwards
 # macOS, Linux, WSL
 curl -fsSL https://claude.ai/install.sh | bash
 
-# Windows PowerShell
+# Windows PowerShell (no WSL)
 irm https://claude.ai/install.ps1 | iex
 
 # or with Homebrew
@@ -98,10 +100,10 @@ codex --version
 <TabItem label="Grok Build (formerly Cursor)">
 
 ```bash
-# macOS, Linux
+# macOS, Linux, WSL
 curl -fsSL https://x.ai/cli/unified/install.sh | bash
 
-# Windows PowerShell
+# Windows PowerShell (no WSL)
 irm https://x.ai/cli/unified/install.ps1 | iex
 ```
 
@@ -114,7 +116,7 @@ Then run `grok` to start. Prefer a desktop app? Download it from [grok.com/produ
 npm install -g @github/copilot   # needs Node 22+
 # or
 brew install --cask copilot-cli
-winget install GitHub.Copilot
+winget install GitHub.Copilot   # Windows without WSL
 # or
 curl -fsSL https://gh.io/copilot-install | bash
 ```
@@ -127,10 +129,10 @@ Type `/login` inside it to sign in. Source: [Install Copilot CLI](https://docs.g
 Download the desktop app from [antigravity.google/download](https://antigravity.google/download), or install the `agy` command line tool:
 
 ```bash
-# macOS, Linux
+# macOS, Linux, WSL
 curl -fsSL https://antigravity.google/cli/install.sh | bash
 
-# Windows PowerShell
+# Windows PowerShell (no WSL)
 irm https://antigravity.google/cli/install.ps1 | iex
 ```
 

@@ -36,6 +36,8 @@ diff --git a/src/features/groups/actions.ts b/src/features/groups/actions.ts
 +}
 ```
 
+Even this short diff has a bug worth catching. Supabase's client returns errors instead of throwing them, and nothing reads the result, so a leave that fails (blocked by a database rule, say) looks like it worked. Ask for `const { error } = await supabase...` followed by `if (error) throw new Error("Could not leave the group")`.
+
 It's easier in an editor. <Logo name="vscode" label="VS Code" /> and <Logo name="cursor" /> have a Source Control panel with side-by-side changes, and most agent apps like [T3 Code](/agents/t3code/) show each turn's diff.
 
 ## The five-minute routine

@@ -2,6 +2,18 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.4 (2026-12-21)
+
+- Tutorial step 6 installs `server-only`, which its prompt imports, so the build no longer fails.
+- The allowed sign-in domain is the `ALLOWED_EMAIL_DOMAIN` environment variable, so you can test the live site in step 8 with your own email and switch back before real students arrive.
+- The monitoring health check prompt no longer pushes a locked-down Supabase app towards a secret key or looser table rules.
+- The backup restore step explains installing `psql` and uses the Session pooler string, since the direct address needs IPv6.
+- Diffs are reviewed after staging (`git diff --staged`), so new files the agent made are not missed, and `git revert` uses `--no-edit`.
+- The review lesson's `leaveGroup` example now points out its unchecked Supabase error.
+- Windows readers are told to run the Linux install line inside Ubuntu (WSL).
+- The RLS lesson describes what VP017 actually flags.
+- Smaller fixes: edit the existing `[auth]` section in `config.toml`, a link-based fallback when `gh` is missing, a link from setup to the agent install commands, and the AI route example rejects a missing prompt.
+
 ## 0.6.3 (2026-12-21)
 
 - Breadcrumb structured data points the chapter at its first lesson instead of repeating the lesson URL.

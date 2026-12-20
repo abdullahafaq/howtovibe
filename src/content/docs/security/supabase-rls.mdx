@@ -174,7 +174,7 @@ Also: an `update` policy needs a matching `select` policy, or updates quietly ch
 
 4. **Check the Security Advisor** in the Supabase dashboard. It lists tables with RLS off and other common problems.
 
-5. **Run `npx vibepatrol`.** Rule VP005 flags any table in your `.sql` migrations created without RLS enabled, or with RLS turned off again in a later migration. VP017 flags a policy with `USING (true)`, which lets everyone in, and VP018 flags Drizzle or Prisma tables that never get RLS.
+5. **Run `npx vibepatrol`.** Rule VP005 flags any table in your `.sql` migrations created without RLS enabled, or with RLS turned off again in a later migration. VP017 flags a `USING (true)` or `WITH CHECK (true)` policy that lets every user change rows, or read a table that looks private (a read-only policy on public data, like Pattern B above, passes), and VP018 flags Drizzle or Prisma tables that never get RLS.
 
 </Steps>
 

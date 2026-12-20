@@ -40,12 +40,12 @@ Without small commits, you ask for a feature, the agent changes 40 files in ten 
    git switch -c feat/session-card
    ```
 
-2. **Commit small.** A commit is a saved snapshot with a message. Commit after every small step that works, not at the end of the day, and read `git diff` before you commit. Reviewing is your main job. See [reviewing AI code](/prompting/reviewing-ai-code/).
+2. **Commit small.** A commit is a saved snapshot with a message. Commit after every small step that works, not at the end of the day, and read the staged diff before you commit. `git diff` alone skips new files, and agents create new files all the time, so stage first and then read `git diff --staged`. Reviewing is your main job. See [reviewing AI code](/prompting/reviewing-ai-code/).
 
    ```bash
    git status
-   git diff
    git add -A
+   git diff --staged
    git commit -m "feat: show session time on the card"
    ```
 
@@ -78,7 +78,7 @@ Running more than one agent on the same folder makes edits collide. Give each it
 | --- | --- |
 | Throw away uncommitted changes to one file | `git restore path/to/file` |
 | Undo your last commit but keep the changes | `git reset --soft HEAD~1` |
-| Undo a commit that's already pushed, safely | `git revert <commit>` |
+| Undo a commit that's already pushed, safely | `git revert --no-edit <commit>` |
 | Go back to a clean state, losing uncommitted work | `git restore .` |
 
 `git restore .` and anything with `--hard` delete work you haven't committed. Read the command twice. More in [when it goes wrong](/prompting/when-it-goes-wrong/).

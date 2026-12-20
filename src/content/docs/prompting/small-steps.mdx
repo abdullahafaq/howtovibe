@@ -71,11 +71,11 @@ npm run typecheck
 npm test
 
 # 4. review the diff
-git status          # which files changed
-git diff            # the exact lines that changed
+git status          # which files changed, including new ones
+git add -A          # stage everything
+git diff --staged   # the exact lines, new files included
 
 # 5. commit
-git add -A
 git commit -m "Let members leave a study group"
 ```
 

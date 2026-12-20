@@ -57,11 +57,14 @@ export async function POST(req: Request) {
   // This only shows where the key goes. A real app also needs a sign-in
   // check (see Auth) and a rate limit (see section 3) before this line.
   const { prompt } = await req.json();
+  if (typeof prompt !== "string" || prompt.trim() === "") {
+    return Response.json({ error: "Write a question first." }, { status: 400 });
+  }
   // the model name is a placeholder: use a current one from the provider's docs
   const reply = await client.messages.create({
     model: process.env.AI_MODEL ?? "your-model-name",
     max_tokens: 500,
-    messages: [{ role: "user", content: String(prompt).slice(0, 2000) }],
+    messages: [{ role: "user", content: prompt.slice(0, 2000) }],
   });
   return Response.json(reply);
 }
