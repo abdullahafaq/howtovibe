@@ -2,6 +2,13 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.3 (2026-12-21)
+
+- Breadcrumb structured data points the chapter at its first lesson instead of repeating the lesson URL.
+- The theme switch keeps working where browser storage is blocked.
+- The README lists all eight stages, including Extend your agent, and CONTRIBUTING matches the root-domain setup.
+- vibepatrol pins move to 0.2.4.
+
 ## 0.6.2 (2026-12-21)
 
 - The home page header no longer overflows on phones. A small menu holds the links that were hidden on narrow screens, and nothing scrolls sideways from 320 pixels up.

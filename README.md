@@ -52,10 +52,11 @@ Typing "make me an app" into Claude Code, Grok Build (formerly Cursor) or Lovabl
 | **1. Plan** | Writing a spec, what a PRD, design doc, architecture doc and threat model are, picking a boring stack. |
 | **2. Structure** | Folder structure, `AGENTS.md` and `CLAUDE.md`, a repo map for agents, git branches and commits, tests as guard rails. |
 | **3. Prompting** | How agents read your project, the prompt shape that works, the small-steps loop, reviewing AI code, getting unstuck, a prompt library. |
-| **4. Agents and models** | Claude Code, Codex, Grok Build (formerly Cursor) and the rest, which model for which job, running several agents from one app with T3 Code, orchestration patterns, skills, MCP and costs. |
-| **5. Security** | The common leaks in AI-built apps, secrets and env vars, Supabase RLS, auth, AI features, scanning, and what to do if a key leaks. |
-| **6. Ship it** | Choosing a host, Cloudflare, Vercel, Supabase, domains and DNS, secrets in production, CI with GitHub Actions. |
-| **7. After launch** | Monitoring, backups, avoiding surprise bills, keeping dependencies updated, and the launch checklist. |
+| **4. Agents and models** | Claude Code, Codex, Grok Build (formerly Cursor) and the rest, which model for which job, running several agents from one app with T3 Code, orchestration patterns and costs. |
+| **5. Extend your agent** | Rules files, skills, plugins, MCP servers, subagents and hooks, and how to add them safely. |
+| **6. Security** | The common leaks in AI-built apps, secrets and env vars, Supabase RLS, auth, AI features, scanning, and what to do if a key leaks. |
+| **7. Ship it** | Choosing a host, Cloudflare, Vercel, Supabase, domains and DNS, secrets in production, CI with GitHub Actions. |
+| **8. After launch** | Monitoring, backups, avoiding surprise bills, keeping dependencies updated, and the launch checklist. |
 | **Tutorial** | Build StudyBuddy (Next.js, Supabase, Vercel) from idea to live site, using everything above. |
 | **Reference** | Glossary, cheatsheet, FAQ and further reading. |
 

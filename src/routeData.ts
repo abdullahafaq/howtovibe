@@ -1,11 +1,28 @@
 // Adds a social card, structured data and breadcrumbs to every lesson page.
 import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
+import { getCollection } from "astro:content";
 import { sections } from "./lib/sections";
 import { AUTHOR, OG_ALT, SITE_NAME, SITE_URL, ogImage } from "./lib/seo";
 
 const chapters = Object.fromEntries(sections);
 
-export const onRequest = defineRouteMiddleware((context) => {
+// The first lesson of each chapter, which stands in for the chapter in breadcrumbs.
+let firstLessons: Promise<Map<string, string>> | undefined;
+function chapterStart(key: string): Promise<string | undefined> {
+  firstLessons ??= getCollection("docs").then((docs) => {
+    const first = new Map<string, { id: string; order: number }>();
+    for (const doc of docs) {
+      const chapter = doc.id.split("/")[0] ?? "";
+      const order = doc.data.sidebar?.order ?? Number.MAX_SAFE_INTEGER;
+      const best = first.get(chapter);
+      if (!best || order < best.order) first.set(chapter, { id: doc.id, order });
+    }
+    return new Map([...first].map(([chapter, { id }]) => [chapter, id]));
+  });
+  return firstLessons.then((map) => map.get(key));
+}
+
+export const onRequest = defineRouteMiddleware(async (context) => {
   const route = context.locals.starlightRoute;
   const { entry, head } = route;
   const id = entry.id;
@@ -42,8 +59,8 @@ export const onRequest = defineRouteMiddleware((context) => {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
-        { "@type": "ListItem", position: 2, name: chapters[key] ?? key, item: url },
-        { "@type": "ListItem", position: 3, name: entry.data.title, item: url },
+        { "@type": "ListItem", position: 2, name: chapters[key] ?? key, item: `${SITE_URL}/${(await chapterStart(key)) ?? id}/` },
+        { "@type": "ListItem", position: 3, name: entry.data.title },
       ],
     },
   ];

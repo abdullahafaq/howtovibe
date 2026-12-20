@@ -22,18 +22,18 @@ npm install
 npm run dev
 ```
 
-Open the address it prints (usually `http://localhost:4321/howtovibe/`). Pages reload as you save.
+Open the address it prints (usually `http://localhost:4321/`). Pages reload as you save.
 
 ## Where things live
 
 | Path | What it is |
 |---|---|
 | `src/content/docs/<section>/*.md(x)` | The pages. The folder is the sidebar section. |
-| `src/content/docs/index.mdx` | The home page. |
+| `src/pages/index.astro` | The home page. |
 | `astro.config.mjs` | Site settings and the sidebar order of sections. |
 | `scripts/check.mjs` | The content checker. |
 
-Each page needs `title`, `description` and `sidebar.order` in its frontmatter. Internal links are absolute and include the base: `/security/secrets/`.
+Each page needs `title`, `description` and `sidebar.order` in its frontmatter. Internal links start at the site root, like `/security/secrets/`.
 
 ## Before you open a pull request
 

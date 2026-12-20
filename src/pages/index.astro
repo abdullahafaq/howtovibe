@@ -108,7 +108,8 @@ const routes = [
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       (() => {
-        const saved = localStorage.getItem("starlight-theme");
+        let saved = null;
+        try { saved = localStorage.getItem("starlight-theme"); } catch {}
         const light = saved === "light" || (saved !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
         document.documentElement.dataset.theme = light ? "light" : "dark";
       })();

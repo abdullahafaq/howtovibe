@@ -17,7 +17,7 @@ import Logo from "../../../components/Logo.astro";
 vibepatrol reads your project, finds the mistakes that leak keys, data and money, and tells you what's wrong, why it matters and how to fix it. Anthropic and Simon Willison both say the same thing: give the agent a way to check its own work ([source](https://simonwillison.net/2025/Oct/7/vibe-engineering/)). vibepatrol is one of those checks. Is your OpenAI key sitting in browser code? Can anyone read your <Logo name="supabase" /> table? Did `.env` just go to GitHub? It checks a short list of these in one command.
 
 <Tools>
-<Tool name="vibepatrol" for="Package" href="https://github.com/abdullahafaq/vibepatrol">npm package `vibepatrol` (this lesson covers version 0.2.3), GitHub Action `abdullahafaq/vibepatrol@v0.2.3`. MIT licence. No install, no config, no account.</Tool>
+<Tool name="vibepatrol" for="Package" href="https://github.com/abdullahafaq/vibepatrol">npm package `vibepatrol` (this lesson covers version 0.2.4), GitHub Action `abdullahafaq/vibepatrol@v0.2.4`. MIT licence. No install, no config, no account.</Tool>
 <Tool name="node" for="Needs" href="https://nodejs.org">Node.js 20 or newer.</Tool>
 </Tools>
 
@@ -41,7 +41,7 @@ Read the full story on one finding:
 npx vibepatrol explain VP005
 ```
 
-For quick local use, plain `npx vibepatrol` is fine. In CI, pin the version, like `npx --yes vibepatrol@0.2.3`, so a pinned version can't change under you.
+For quick local use, plain `npx vibepatrol` is fine. In CI, pin the version, like `npx --yes vibepatrol@0.2.4`, so a pinned version can't change under you.
 
 It runs fully offline: no network requests, no telemetry, zero runtime dependencies. It never prints a whole secret, only the known prefix and last four characters, like `sk-ant-••••••••3f2a`.
 
@@ -50,7 +50,7 @@ It runs fully offline: no network requests, no telemetry, zero runtime dependenc
 Each finding shows a severity, a rule ID, the file and line, the masked line of code, and plain **Why** and **Fix** lines.
 
 ```text
-  vibepatrol 0.2.3  scanning ./my-app
+  vibepatrol 0.2.4  scanning ./my-app
 
   ✖ CRITICAL  VP001  Secret key hardcoded in code
     src/ai.ts:1   Anthropic API key hardcoded in this file
@@ -179,7 +179,7 @@ Silencing a real secret doesn't make it safe. If a key was ever committed, rotat
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v7
-         - uses: abdullahafaq/vibepatrol@v0.2.3
+         - uses: abdullahafaq/vibepatrol@v0.2.4
            with:
              fail-on: high
              fail-on-skipped: true
@@ -187,11 +187,11 @@ Silencing a real secret doesn't make it safe. If a key was ever committed, rotat
 
 </Steps>
 
-The version is pinned (`@v0.2.3`) because a pinned version can't change under you. The action fails the job on anything high or worse, fails if a file was skipped, and uploads a SARIF report, so findings show in your repo's **Security** tab and inline on pull requests. That upload works on public repos, and on private repos with GitHub Code Security on. Elsewhere it's skipped with a warning and the check still runs. Set `sarif: false` to turn it off, or `fail-on-skipped: false` to only warn about skipped files. `npx vibepatrol init` also prints how to add a local pre-commit hook. See vibepatrol's [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md) and the course's [CI chapter](/ship/ci/).
+The version is pinned (`@v0.2.4`) because a pinned version can't change under you. The action fails the job on anything high or worse, fails if a file was skipped, and uploads a SARIF report, so findings show in your repo's **Security** tab and inline on pull requests. That upload works on public repos, and on private repos with GitHub Code Security on. Elsewhere it's skipped with a warning and the check still runs. Set `sarif: false` to turn it off, or `fail-on-skipped: false` to only warn about skipped files. `npx vibepatrol init` also prints how to add a local pre-commit hook. See vibepatrol's [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md) and the course's [CI chapter](/ship/ci/).
 
 ## Use it from an AI agent
 
-vibepatrol ships an [Agent Skill](https://agentskills.io) that tells your coding agent when to run it and how to act on the result: scan before you ship, fix critical then high findings one at a time with the smallest change, never print or commit a secret, send you to rotate a leaked key first, and report any skipped files. It runs `npx --yes vibepatrol@0.2.3`, so it needs Node 20 or newer.
+vibepatrol ships an [Agent Skill](https://agentskills.io) that tells your coding agent when to run it and how to act on the result: scan before you ship, fix critical then high findings one at a time with the smallest change, never print or commit a secret, send you to rotate a leaked key first, and report any skipped files. It runs `npx --yes vibepatrol@0.2.4`, so it needs Node 20 or newer.
 
 <Tabs>
 <TabItem label="Claude Code">
@@ -269,7 +269,7 @@ In the course:
 
 - **Check:** run it before every deploy. See [scan with vibepatrol](/security/scan-with-vibepatrol/).
 - **Structure:** put `npx vibepatrol` in your [`AGENTS.md`](/structure/agents-md/) commands and your [checks](/structure/tests-and-checks/).
-- **Plan:** [groundwork](/toolkit/groundwork/) adds it to its CI file. Pin the version there too: `npx --yes vibepatrol@0.2.3 --fail-on high`.
+- **Plan:** [groundwork](/toolkit/groundwork/) adds it to its CI file. Pin the version there too: `npx --yes vibepatrol@0.2.4 --fail-on high`.
 
 ## Check yourself
 
