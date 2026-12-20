@@ -1,0 +1,120 @@
+---
+title: Why plan before you build
+description: Why ten minutes of planning saves days of fixing, and how much planning your project needs.
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="you know why a plan is cheaper than a fix, and how much planning your own project needs." />
+
+When one sentence can give you a working app, planning feels like a waste. It isn't. Planning is the cheapest place to fix a mistake.
+
+## The cost of a mistake
+
+A wrong decision costs almost nothing while it's a sentence in a document. It costs a lot once code is built on top of it.
+
+| When you catch it | What fixing it looks like |
+| --- | --- |
+| In the plan | Change one sentence |
+| During the first feature | Rewrite a few files |
+| Halfway through | Rewrite the database and every page that uses it |
+| After launch | All of the above, plus moving real users' data without losing any |
+
+AI makes building faster but doesn't flatten this curve. It can make it steeper, because the AI builds a lot of code quickly on top of whatever it assumed.
+
+## What goes wrong without one
+
+Give an AI "make me a study group app" and it guesses dozens of things: who signs in, who sees what, whether there's chat, payments, an admin panel. It usually guesses **big**.
+
+- **Scope creep.** Features you never asked for, each with bugs.
+- **Drift.** Next session it guesses differently, and you get two styles of everything.
+- **The wrong data model.** The database fits the guessed app, not yours.
+- **Missing safety basics.** Nobody said "users only see their own data".
+- **No finish line.** Without a written "v1 is done when...", it never ships.
+
+## What a plan answers
+
+<Compare>
+<Bad title="Without a plan">
+
+```text
+Make me a study group app.
+```
+
+The AI guesses who signs in, what's stored, and what to build.
+
+</Bad>
+<Good title="With a plan">
+
+```text
+Students on one module. Email sign-in.
+Pages: groups, group page, post a session.
+Not in v1: chat, payments, admin.
+Done when: 20 students use it.
+```
+
+The AI has a brief and a finish line.
+
+</Good>
+</Compare>
+
+A plan answers these, in writing, before any code:
+
+1. **What** is it, in one or two sentences?
+2. **Who** is it for, and do they sign in?
+3. **Which pages** does it have?
+4. **What data** is stored, and who can see each bit?
+5. **What stack** (set of tools), and why?
+6. **What's out of scope** for version 1?
+7. **How should the AI work?** Small steps, ask before guessing.
+8. **What could go wrong** (security, cost), and what stops it?
+9. **What is task 1?**
+
+Questions 1 to 7 are a **spec**: one page, a few minutes. The rest are the **planning docs** professionals write. [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/) explains each.
+
+:::tip[The most useful question]
+"What are we NOT building?" is the one beginners skip and the one that saves the most time. AI tools overbuild by default, and a written "not in v1" list stops them.
+:::
+
+## How much do you need?
+
+<Tools cols={3}>
+<Tool name="specstarter" for="Quick experiment" href="/howtovibe/plan/write-a-spec/">
+
+A spec in five minutes. Add [a stack choice](/howtovibe/plan/pick-a-stack/) and a short roadmap for a uni or portfolio project.
+
+</Tool>
+<Tool name="groundwork" for="Real users, real data" href="/howtovibe/plan/plan-with-groundwork/">
+
+The full set: PRD, design, architecture, threat model, infra plan and roadmap.
+
+</Tool>
+</Tools>
+
+You can start small and add more later. groundwork can even run a single phase, like just a threat model, on a project you've already started.
+
+## A plan is for the AI too
+
+Coding agents read files in your repo. If the plan lives there (in `docs/` and an `AGENTS.md` file), every new session starts from the same decisions instead of guessing again. That's how you stop drift. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+
+Planning is not a 40-page document, it isn't set in stone, and it isn't only for big companies. Change your mind on purpose, in writing, so the AI changes with you.
+
+<Checklist id="plan-why-plan" title="Check yourself">
+
+- You can explain why a mistake in the plan is cheaper than one in the code.
+- You know the difference between a spec and the fuller planning docs.
+- You've decided how much planning your project needs.
+
+</Checklist>
+
+## Next
+
+[Write a spec with specstarter](/howtovibe/plan/write-a-spec/)

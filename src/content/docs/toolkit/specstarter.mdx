@@ -1,0 +1,102 @@
+---
+title: specstarter
+description: A no-AI web app that turns your idea into a build spec in six clicks.
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="a structured spec prompt for your idea, ready to paste into any AI tool." time="About 2 minutes" need="a browser" />
+
+You answer six short questions, mostly by clicking, and specstarter writes a spec prompt: what the app does, who it's for, its pages, data and stack, what not to build yet, how the AI should work, and the safety basics it must never skip.
+
+<Tools>
+<Tool name="specstarter" for="Use it" href="https://abdullahafaq.github.io/specstarter/">Nothing to install, nothing to sign up for.</Tool>
+<Tool name="github" for="Source" href="https://github.com/abdullahafaq/specstarter">MIT licence.</Tool>
+</Tools>
+
+## Why it exists
+
+Type "make me an app for booking tutors" and the AI guesses everything: who uses it, which pages, what's stored, which stack, how big v1 is. It guesses big. You get payments nobody asked for, an admin panel, three frameworks and an API key in the frontend. That's a vague brief, not bad AI. [Why plan](/howtovibe/plan/why-plan/) goes deeper.
+
+## The six steps
+
+Picking an app type on step 1 pre-fills the rest. Untick anything, or add your own.
+
+| # | Step | You answer |
+|---|---|---|
+| 1 | **What** | One of 12 app types (web app, marketplace or booking, AI app, browser extension, student project and more), plus an optional sentence. |
+| 2 | **Who** | Who it's for, and whether people need accounts (none, one kind of user, or several roles). |
+| 3 | **Pages** | Which pages it needs. Suggestions come pre-ticked. |
+| 4 | **Data** | What it remembers, with fields. Suggestions come pre-ticked. |
+| 5 | **Stack** | What to build it with, or "Pick for me". |
+| 6 | **Not building** | What you're skipping for now (payments, admin dashboard, real-time chat), plus an optional project name. |
+
+The spec updates on the right as you go, and your answers are saved in your browser.
+
+## Pick your tool
+
+Choose where you'll paste it. The content stays the same, only the framing changes.
+
+| Target | What changes |
+|---|---|
+| **Any AI** | Neutral wording for any chat or coding tool. |
+| **Claude Code** | Asks it to save the spec as `SPEC.md`, add a short `CLAUDE.md` pointing to it, and write a plan to `PLAN.md` (or show it in plan mode) before any code. |
+| **Cursor** | Asks it to save the spec as a project rule (`.cursor/rules/spec.mdc` with `alwaysApply: true`). |
+| **Lovable** / **Bolt** | Shorter and UI-first: screens with placeholder data, then real data page by page. |
+
+## What you get
+
+| Button | What it does |
+|---|---|
+| **Copy spec** | Copies it, ready to paste as your first message. |
+| **Download .md** | Saves a Markdown file named after your project. |
+| **Download AGENTS.md** | Same content shaped as an `AGENTS.md` for your repo root. See [AGENTS.md](/howtovibe/structure/agents-md/). |
+| **Share link** | Copies a link with your answers in it. |
+| **Start over** | Clears everything, with an undo. |
+
+The spec includes "Out of scope for v1", "How to work" (ask up to 5 clarifying questions, propose a plan, build a walking skeleton, then one page at a time) and "Non-negotiables" (such as doing prices and permissions on the server). Each section stops a specific way AI tools go wrong. The [prompt design doc](https://github.com/abdullahafaq/specstarter/blob/main/docs/PROMPT-DESIGN.md) explains them.
+
+## Privacy
+
+No AI inside, no API key, no account, no server. Nothing you type leaves your browser: no analytics, no tracking, no requests to other sites. Answers live in local storage and in the part of the address after the `#`, which browsers never send to a server.
+
+Anyone you send a share link to can read your answers, so keep private details out of your description.
+
+## With groundwork
+
+specstarter gives a good first brief in two minutes. [groundwork](/howtovibe/toolkit/groundwork/) does the full professional kickoff by interviewing you. Make the spec first, start `/groundwork`, and paste it when it asks what you're building. See [The toolkit](/howtovibe/toolkit/overview/) for the comparison.
+
+## Run it locally (optional)
+
+You need [Node.js](https://nodejs.org) 20.19 or newer:
+
+```bash
+git clone https://github.com/abdullahafaq/specstarter.git
+cd specstarter
+npm install
+npm run dev
+```
+
+Every wizard option is plain data in `src/data/`, so adding an app type is one object in an array. See the [customising guide](https://github.com/abdullahafaq/specstarter/blob/main/docs/CUSTOMISING.md). Teachers can fork it for a course.
+
+For a step-by-step walkthrough see [Write a spec](/howtovibe/plan/write-a-spec/), or see it on a real app in [Tutorial: spec](/howtovibe/tutorial/01-spec/).
+
+## Check yourself
+
+<Checklist id="toolkit-specstarter" title="Before you move on">
+
+- You've clicked through all six steps for your idea.
+- You picked the right target for your tool.
+- You've read the "not building" section and agree with it.
+- The spec is saved somewhere (copied into your tool, downloaded, or as `AGENTS.md` in your repo).
+
+</Checklist>
+
+## Next
+
+[groundwork](/howtovibe/toolkit/groundwork/)

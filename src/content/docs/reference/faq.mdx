@@ -1,0 +1,69 @@
+---
+title: FAQ
+description: Short answers to the questions beginners ask most.
+sidebar:
+  order: 3
+---
+
+
+Each answer is short and links to the page with the detail.
+
+## Getting started
+
+### Do I need to learn to code?
+
+Not to start, but you'll learn some. You can build a small app by describing it to an AI agent, but you need to read what it made, run it, and know when it's wrong. See [what is vibe coding](/howtovibe/start/what-is-vibe-coding/).
+
+### Which tool should I start with?
+
+Pick one agent and stick with it for your first project. Claude Code, Codex and Cursor are all good. [Pick your tools](/howtovibe/agents/pick-your-tools/) compares them. Look at [T3 Code](/howtovibe/agents/t3code/) later, once you're comfortable.
+
+### Do I need to plan before I build?
+
+A little. A vague idea gets you a vague app. Write a short spec first: [why plan](/howtovibe/plan/why-plan/), then [write a spec](/howtovibe/plan/write-a-spec/).
+
+### Do I need Git and GitHub?
+
+Yes, for anything you care about. Git undoes mistakes and shows what the agent changed. GitHub keeps a copy online and is where most hosts connect. See [terminal and git basics](/howtovibe/start/terminal-and-git-basics/).
+
+## Working with agents
+
+### Which model should I use?
+
+A stronger model for planning and review, a cheaper one for simple edits. Names change often, so check the [models](/howtovibe/agents/models/) page for current advice.
+
+### Why does the agent keep making things worse?
+
+Long chats fill up. When the context window is full of old attempts, the agent drifts and guesses. Make small changes, review each diff, commit often, and start a fresh session when you're going in circles. See [when it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+
+### Can I use a skill or plugin I found online?
+
+Only from sources you trust. A skill or MCP server can run commands and read files on your machine, so a malicious one can do real harm. Read the source first and prefer people or companies you know. See [skills, MCP and plugins](/howtovibe/agents/skills-mcp-plugins/).
+
+## Safety and money
+
+### Is my app safe?
+
+Not by default. AI writes code that works, not code that's safe. The usual problems are keys in browser code, databases with no Row Level Security, and features with no server checks. Start with [the big ten](/howtovibe/security/the-big-ten/), then run [vibepatrol](/howtovibe/security/scan-with-vibepatrol/) before every deploy. A clean scan is a first check, not a guarantee.
+
+### I think I pushed a secret to GitHub. What do I do?
+
+Rotate it first: create a new key and turn the old one off, because someone may already have copied it. Deleting the file isn't enough. Then follow [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+
+### How much will this cost?
+
+It depends on your host, database and AI use. Many have free tiers, but limits and prices change, so check the current pricing pages and set spending limits on anything billed by usage. See [costs](/howtovibe/after-launch/costs/) and [costs and limits](/howtovibe/agents/costs-and-limits/).
+
+### API key or subscription for my AI tool?
+
+A subscription is usually simpler for personal use. An API key is billed by usage: cheaper for small jobs, but it can grow fast if a loop runs for hours. Either way, keep keys on a server, never in browser code. See [costs and limits](/howtovibe/agents/costs-and-limits/) and [secrets](/howtovibe/security/secrets/).
+
+## Hosting
+
+### Can I host on Vercel, Cloudflare or Supabase?
+
+Yes. Many people mix them, such as Vercel for the site and Supabase for the database. [Where to host](/howtovibe/ship/where-to-host/) compares them. The [StudyBuddy tutorial](/howtovibe/tutorial/overview/) deploys to Vercel and notes Cloudflare as the alternative.
+
+## Still stuck?
+
+Look up a term in the [glossary](/howtovibe/reference/glossary/), find a command in the [cheatsheet](/howtovibe/reference/cheatsheet/), or browse [further reading](/howtovibe/reference/further-reading/).

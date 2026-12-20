@@ -19,10 +19,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/abdullahafaq/howtovibe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/abdullahafaq/howtovibe/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=12112A&logo=githubactions&logoColor=white"></a>
-  <a href="https://github.com/abdullahafaq/howtovibe/actions/workflows/deploy.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/abdullahafaq/howtovibe/deploy.yml?branch=main&style=for-the-badge&label=deploy&labelColor=12112A&logo=github&logoColor=white"></a>
-  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-A495FF?style=for-the-badge&labelColor=12112A"></a>
-  <a href="https://abdullahafaq.github.io/howtovibe/"><img alt="Free, no sign-up" src="https://img.shields.io/badge/free%20%C2%B7%20no%20sign--up-FFB86B?style=for-the-badge&labelColor=12112A"></a>
+  <a href="https://github.com/abdullahafaq/howtovibe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/abdullahafaq/howtovibe/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=161514&logo=githubactions&logoColor=white"></a>
+  <a href="https://github.com/abdullahafaq/howtovibe/actions/workflows/deploy.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/abdullahafaq/howtovibe/deploy.yml?branch=main&style=for-the-badge&label=deploy&labelColor=161514&logo=github&logoColor=white"></a>
+  <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-FF7A4D?style=for-the-badge&labelColor=161514"></a>
+  <a href="https://abdullahafaq.github.io/howtovibe/"><img alt="Free, no sign-up" src="https://img.shields.io/badge/free%20%C2%B7%20no%20sign--up-F6F5F2?style=for-the-badge&labelColor=161514"></a>
 </p>
 
 ---

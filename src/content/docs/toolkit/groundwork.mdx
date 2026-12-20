@@ -1,0 +1,144 @@
+---
+title: groundwork
+description: A Claude Code plugin that interviews you and writes the docs and repo setup a real project starts with.
+sidebar:
+  order: 3
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo for your idea." time="Varies: Express is quick, Guided takes longer" need="Claude Code and a new folder" />
+
+groundwork starts your project the way a senior engineer would. It asks plain-English questions one at a time, writes the documents a professional team writes before building, sets up the repo, and leaves rules behind so every future AI session sticks to the plan.
+
+<Tools>
+<Tool name="groundwork" for="Source" href="https://github.com/abdullahafaq/groundwork">MIT licence, free. It runs inside your agent, so it uses your normal Claude Code usage.</Tool>
+<Tool name="claude" for="Works with" href="https://code.claude.com/docs">Claude Code as a plugin. The skills are plain Markdown in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use them too.</Tool>
+</Tools>
+
+Most beginner projects die because nobody decided what the thing was, which stack it used or what done looked like, so the AI kept guessing. groundwork runs that "day zero" with you. In Beginner mode it explains every term (PRD, ADR, RLS, CI) the first time it appears. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) for the full walkthrough.
+
+## Install
+
+<Steps>
+
+1. **Install the plugin** in Claude Code:
+
+   ```text
+   /plugin install groundwork --marketplace abdullahafaq/groundwork
+   ```
+
+   Or add the marketplace first, then install from it:
+
+   ```text
+   /plugin marketplace add abdullahafaq/groundwork
+   /plugin install groundwork@groundwork
+   ```
+2. **Start it** in a new folder for your idea:
+
+   ```text
+   /groundwork
+   ```
+
+</Steps>
+
+## The seven phases
+
+`/groundwork` runs these in order, with an approval gate after each.
+
+<Flow
+  label="groundwork phases"
+  items={[
+    { icon: "file-text", label: "Brief", note: "PRD" },
+    { icon: "layout-dashboard", label: "Design", note: "Flows, screens, data" },
+    { icon: "layers", label: "Stack", note: "Architecture, ADRs" },
+    { icon: "shield-check", label: "Security", note: "Threat model" },
+    { icon: "server", label: "Infra", note: "Hosting, CI, backups, costs" },
+    { icon: "folder-cog", label: "Scaffold", note: "Repo, CI, AGENTS.md" },
+  ]}
+/>
+
+Phase 7, `/groundwork-plan`, then writes the roadmap.
+
+## The ten skills
+
+Every phase is also its own skill, so you can run one alone.
+
+| Skill | What it does | Writes |
+| --- | --- | --- |
+| `/groundwork` | Asks the opening questions, runs each phase, resumes where you left off. | `docs/HANDBOOK.md` |
+| `/groundwork-brief` | Problem, users, user stories, MVP scope, what is not in v1. | `docs/product/PRD.md` |
+| `/groundwork-design` | User flows, screens and their states, data model, API. | `docs/design/DESIGN.md` |
+| `/groundwork-stack` | Picks a boring, proven stack on purpose, with reasons. | `docs/architecture/ARCHITECTURE.md`, ADRs |
+| `/groundwork-security` | A beginner-friendly threat model and baseline checklist. | `docs/security/THREAT-MODEL.md` |
+| `/groundwork-infra` | Environments, hosting, CI/CD, backups, monitoring, costs at 0, 100 and 10,000 users. | `docs/infra/INFRA.md` |
+| `/groundwork-scaffold` | Sets up the repo: README, CI, lint, tests, templates, `AGENTS.md`. | repo files, `AGENTS.md`, `CLAUDE.md` |
+| `/groundwork-plan` | Milestones and the first 10 to 20 small tasks with acceptance criteria. | `docs/roadmap/ROADMAP.md` |
+| `/groundwork-map` | Folder cards, a Map in the root `AGENTS.md`, playbooks, then checks a fresh agent can find its way. | `<folder>/AGENTS.md`, `docs/playbooks/` |
+| `/groundwork-review` | Reviews your docs and repo like a sceptical staff engineer and ranks gaps. | a review in the chat |
+
+If another plugin uses a name, use the full form, like `/groundwork:groundwork-brief`. You can also ask in plain words ("do a threat model for this repo").
+
+## How a run goes
+
+| Choice | Options |
+| --- | --- |
+| Explain level | **Beginner** explains every term. **Experienced** skips that. |
+| Mode | **Guided** (default) stops after each phase to approve, change or skip. **Express** makes assumptions, asks only what it must, and lists them under "Assumptions to check". |
+
+Each phase reads the ones before it, so the stack matches the design, every threat has a fix and every roadmap task points back to a PRD feature. Progress lives in `docs/HANDBOOK.md`, so you can close the chat and resume later.
+
+It stops at a healthy, empty-but-runnable project and a plan. It does not write your features. Before it installs packages, runs `git init` or creates GitHub issues, it asks. It never pushes.
+
+## What you get
+
+```text
+AGENTS.md, CLAUDE.md, README.md, LICENSE, CONTRIBUTING.md, SECURITY.md
+.env.example, .gitignore, .editorconfig, lint, format and test config
+.github/workflows/ci.yml        install, lint, typecheck, test, build, vibepatrol
+.github/dependabot.yml          weekly dependency updates
+docs/HANDBOOK.md                status of every phase
+docs/product/PRD.md
+docs/design/DESIGN.md
+docs/architecture/ARCHITECTURE.md and adr/
+docs/security/THREAT-MODEL.md
+docs/infra/INFRA.md
+docs/roadmap/ROADMAP.md
+```
+
+There's a worked example, [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), the same app the [tutorial](/howtovibe/tutorial/overview/) builds.
+
+- **Plan:** phases 1 to 5 and 7 write the planning docs. See [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
+- **Structure:** the scaffold writes your `AGENTS.md`, and `/groundwork-map` builds the [repo map](/howtovibe/structure/repo-map/).
+- **Check:** the CI file it writes runs [vibepatrol](/howtovibe/toolkit/vibepatrol/) on every push.
+
+## Honest limits
+
+:::caution[Documents are a starting point]
+Read them, especially the "not in v1" list and the threat model, and fix what's wrong. This isn't a substitute for a real security review if you handle payments or sensitive data.
+:::
+
+- It only works well if you answer honestly. Vague answers give vague documents.
+- It's a Claude Code plugin first. Other agents need a few manual steps (see `docs/OTHER-AGENTS.md` in the repo).
+
+**specstarter or groundwork?** Use [specstarter](/howtovibe/toolkit/specstarter/) for a small project or quick experiment. Use groundwork when the project matters, lasts more than a few weeks, or has other people on it. The [toolkit overview](/howtovibe/toolkit/overview/) compares all three.
+
+## Check yourself
+
+<Checklist id="toolkit-groundwork" title="Before you move on">
+
+- The plugin is installed and `/groundwork` runs in a fresh folder.
+- You've picked an explain level and a mode.
+- You've read the PRD's "not in v1" list and the threat model.
+- `docs/HANDBOOK.md` shows where you are.
+
+</Checklist>
+
+## Next
+
+[vibepatrol](/howtovibe/toolkit/vibepatrol/)

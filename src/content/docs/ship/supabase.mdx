@@ -1,0 +1,118 @@
+---
+title: Supabase
+description: Set up a Supabase project, pick the right keys, use migrations, turn RLS on, and know about pausing.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a Supabase project with the right keys in the right places, schema in migrations, and RLS on." time="About 30 minutes" need="a Supabase account" />
+
+<Logo name="supabase" /> Supabase gives you a Postgres database, user logins and file storage without running servers. It is the backend half of the default stack on [Where to host](/howtovibe/ship/where-to-host/).
+
+Your browser talks to the database directly, so the keys and security rules matter more here than anywhere. Get them wrong and anyone can read your users' data.
+
+## 1. Create the project
+
+<Steps>
+
+1. **Make a Supabase account** and choose **New project**.
+
+2. **Pick the basics:** a name, a region close to your users and a strong database password. Save the password in a password manager, not in your code.
+
+3. **Wait a minute** while it sets up.
+
+</Steps>
+
+## 2. Know your keys
+
+| Key | Where it can live | Notes |
+|---|---|---|
+| Project URL | Browser and server | Public |
+| **Publishable key** (`sb_publishable_...`) | Browser and server | Safe in the browser **only if RLS is on** |
+| **Secret key** (`sb_secret_...`) | **Server only** | Skips RLS. Never in browser code |
+| Legacy `anon` key | Same as publishable | Older projects |
+| Legacy `service_role` key | Same as secret | Older projects. Flagged in browser code as VP006 |
+
+Find yours under **Project Settings, API Keys**. Examples only ever look like `sb_publishable_••••••••7e21`. See the [API keys docs](https://supabase.com/docs/guides/api/api-keys).
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+SUPABASE_SECRET_KEY=your-secret-key
+```
+
+Only the first two have the public prefix. The secret key does not. See [Secrets](/howtovibe/security/secrets/).
+
+## 3. Use migrations
+
+A **migration** is a small SQL file that changes your database. Kept in git, they let you rebuild the database anywhere and review each change.
+
+<Steps>
+
+1. **Set up the Supabase CLI** and link your project:
+
+   ```bash
+   npx supabase init
+   npx supabase login
+   npx supabase link --project-ref your-project-ref
+   ```
+
+   Your project ref is in the dashboard URL and project settings.
+
+2. **Make a migration:**
+
+   ```bash
+   npx supabase migration new create_notes
+   ```
+
+   This creates an empty file in `supabase/migrations/`. Put your SQL in it (examples in [Supabase RLS](/howtovibe/security/supabase-rls/)).
+
+3. **Push it to the live project:**
+
+   ```bash
+   npx supabase db push
+   ```
+
+</Steps>
+
+For local development with `supabase start`, see the [CLI docs](https://supabase.com/docs/guides/local-development/cli/getting-started).
+
+## 4. RLS on, every table
+
+Every table in `public` needs Row Level Security enabled, plus policies. Without it the publishable key reads everything. Follow [Supabase RLS](/howtovibe/security/supabase-rls/), then scan:
+
+```bash
+npx vibepatrol
+```
+
+Rule VP005 flags any table in your migrations created without RLS. Also check the **Security Advisor** in the dashboard.
+
+## 5. Pausing and backups
+
+At the time of writing (December 2026), Supabase's docs say Free plan projects are paused after a period of low activity (about a week), while paid plans are not. A paused project can be restored from the dashboard for a limited time. Don't run something real on a free project you rarely open. See [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
+
+Backups depend on your plan: check the [pricing page](https://supabase.com/pricing). Either way, keep your schema in migrations, and see [Backups](/howtovibe/after-launch/backups/).
+
+:::tip[Use two projects]
+One for development and one for production, so tests never touch real users. See [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+:::
+
+<Checklist id="ship-supabase" title="Done when">
+
+- The project exists and the secret key is only in server env vars.
+- Your schema is in `supabase/migrations/` and pushed with `db push`.
+- RLS is on for every table and the Security Advisor is clean.
+- You know your plan's pausing and backup rules.
+
+</Checklist>
+
+New words are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Domains](/howtovibe/ship/domains/)

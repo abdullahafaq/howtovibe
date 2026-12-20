@@ -1,0 +1,15 @@
+---
+// The top-of-page summary: what you'll have at the end, how long, what you need.
+import Icon from "./Icon.astro";
+interface Props { outcome: string; time?: string; need?: string }
+const { outcome, time, need } = Astro.props;
+---
+<div class="hv-glance not-content">
+  <p class="hv-glance__outcome"><Icon name="flag" /><span><strong>By the end:</strong> {outcome}</span></p>
+  {(time || need) && (
+    <p class="hv-glance__meta">
+      {time && <span><Icon name="clock" />{time}</span>}
+      {need && <span><Icon name="package" />You need: {need}</span>}
+    </p>
+  )}
+</div>

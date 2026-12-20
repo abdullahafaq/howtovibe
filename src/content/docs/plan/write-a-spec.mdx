@@ -1,109 +1,134 @@
 ---
 title: Write a spec with specstarter
-description: Turn a vague idea into a clean build spec in six clicks with specstarter, then paste it into Claude Code, Cursor, Lovable, Bolt or any AI tool.
+description: Turn a vague idea into a clean build spec in six clicks, then paste it into any AI tool.
 sidebar:
   order: 2
 ---
 
-import { Steps } from '@astrojs/starlight/components';
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Logo from "../../../components/Logo.astro";
 
-A **spec** (short for specification) is a short written description of what you are building: what it does, who it is for, its pages, its data, its stack, and what you are not building yet. It is the first message you send your AI tool instead of a one-line wish.
+<Glance outcome="you have a spec for your idea, with an out-of-scope list, ready to paste into your AI tool." time="About 5 minutes" />
 
-You can write one by hand, and this page shows what goes in it. The fastest way is [specstarter](https://abdullahafaq.github.io/specstarter/), a free web page I built that asks six questions, mostly by clicking, and writes the spec for you.
+A **spec** is a short written description of what you're building: what it does, who it's for, its pages, data, stack, and what you're not building yet. It's the first message you send your AI tool instead of a one-line wish.
 
-## Why a spec beats "make me an app"
+You can write one by hand. The fastest way is <Logo name="specstarter" href="https://abdullahafaq.github.io/specstarter/" />, a free web page that asks six questions, mostly by clicking, and writes it for you.
 
-Compare these two first messages:
+## Why a spec wins
+
+<Compare>
+<Bad title="One-line wish">
 
 ```text
 Make me a tutor booking app for my campus.
 ```
 
-```text
+The AI guesses everything, and guesses big.
+
+</Bad>
+<Good title="Build spec">
+
+```md
 # TutorSlot: build spec
 ...
 ## Out of scope for v1
-- Payments: No checkout, subscriptions, invoices or Stripe.
+- Payments: No checkout or Stripe.
 - Admin dashboard: No admin screens.
-- Real-time chat: No direct messages or websockets.
+- Real-time chat: No messages or websockets.
 
 ## How to work
-1. Ask me up to 5 clarifying questions before you start.
-2. Propose a file and folder structure and a short build plan, then wait for my OK.
+1. Ask me up to 5 clarifying questions first.
+2. Propose a file structure and plan, then wait for my OK.
 3. Build a walking skeleton first ...
 ```
 
-The first one makes the AI guess everything, and it guesses big. The second one tells it what to build, what to leave out, and how to work with you. Same AI, very different result.
+It says what to build, what to skip, and how to work with you.
 
-## What specstarter is (and is not)
+</Good>
+</Compare>
 
-- It is **templates, not AI**. There is no model inside, no API key, no account and no server.
-- **Nothing you type leaves your browser.** Answers are saved in your browser so a refresh does not lose them.
-- It writes **one spec prompt**, plus an optional `AGENTS.md` file for your repo.
-- It does **not** write code, and it does not write the fuller planning docs. For those, see [groundwork](/howtovibe/plan/plan-with-groundwork/).
+## What specstarter is
 
-## Step by step
+- **Templates, not AI.** No model, no API key, no account, no server.
+- **Nothing you type leaves your browser.** Answers are saved in the browser so a refresh doesn't lose them.
+- It writes **one spec prompt**, plus an optional `AGENTS.md` for your repo.
+- It doesn't write code or the fuller planning docs. For those, see [groundwork](/howtovibe/plan/plan-with-groundwork/).
 
-Open [abdullahafaq.github.io/specstarter](https://abdullahafaq.github.io/specstarter/). The spec preview on the right updates as you answer.
+## The six steps
+
+Open [abdullahafaq.github.io/specstarter](https://abdullahafaq.github.io/specstarter/). The preview on the right updates as you answer.
 
 <Steps>
 
-1. **What.** Pick the kind of app from 12 types: web app, marketplace or booking, social or community, portfolio or landing page, internal tool or dashboard, AI app, browser extension, mobile app, API or backend only, simple web game, student project, or personal tool. Add a one-sentence description if you like. Your choice here pre-fills sensible defaults for every later step.
+1. **What.** Pick the kind of app from 12 types (web app, marketplace or booking, AI app, browser extension, mobile app, simple web game and more). Your choice pre-fills defaults for every later step.
 
-2. **Who.** Who is it for (students, a club, customers and so on), and do people need accounts: no accounts, one kind of user, or several roles? Saying who it is for stops the AI building for everyone.
+2. **Who.** Who is it for, and do people need accounts: none, one kind of user, or several roles? This stops the AI building for everyone.
 
-3. **Pages.** Suggested pages come ticked. Untick what you do not need and add your own. A page list is the quickest way to stop the AI inventing screens.
+3. **Pages.** Suggested pages come ticked. Untick what you don't need and add your own.
 
-4. **Data.** What does the app need to remember? Suggested data comes with fields. Naming your data up front means the AI designs the database once, not five times.
+4. **Data.** What does the app need to remember? Naming it up front means the database is designed once, not five times.
 
-5. **Stack.** Pick a stack (Next.js + Supabase, Astro static site, Expo + Supabase and others) or choose "Pick for me" to let the AI choose something boring. Not sure? Read [pick a stack](/howtovibe/plan/pick-a-stack/), or just take the default.
+5. **Stack.** Pick one (Next.js + Supabase, Astro static site, Expo + Supabase and others) or "Pick for me". Not sure? Read [pick a stack](/howtovibe/plan/pick-a-stack/), or take the default.
 
-6. **Not building.** Tick what you are not building yet (payments, admin dashboard, real-time chat, social login and so on) and give the project a name. This list saves you more time than any other step.
+6. **Not building.** Tick what you're skipping (payments, admin dashboard, real-time chat, social login) and name the project. This list saves more time than any other step.
 
 </Steps>
 
 ## Pick your tool
 
-Above the preview, choose where you will paste the spec. The content stays the same. Only the framing changes.
+Above the preview, choose where you'll paste the spec. The content stays the same, only the framing changes.
 
-| Target | What changes |
-| --- | --- |
-| Any AI | Neutral wording for any chat or coding tool |
-| Claude Code | Asks it to save the spec as `SPEC.md`, add a short `CLAUDE.md` pointing to it, and write a plan to `PLAN.md` (or show it in plan mode) before any code |
-| Cursor | Asks Cursor to save the spec as a project rule (`.cursor/rules/spec.mdc`) so every chat can see it |
-| Lovable or Bolt | Shorter and UI-first: screens with placeholder data first, then real data page by page |
+<Tabs>
+<TabItem label="Any AI">
+
+Neutral wording for any chat or coding tool.
+
+</TabItem>
+<TabItem label="Claude Code">
+
+Asks it to save the spec as `SPEC.md`, add a short `CLAUDE.md` pointing to it, and write a plan to `PLAN.md` (or show it in plan mode) before any code.
+
+</TabItem>
+<TabItem label="Cursor">
+
+Asks Cursor to save the spec as a project rule (`.cursor/rules/spec.mdc`) so every chat can see it.
+
+</TabItem>
+<TabItem label="Lovable or Bolt">
+
+Shorter and UI-first: screens with placeholder data first, then real data page by page.
+
+</TabItem>
+</Tabs>
 
 ## Use the spec
 
-| Button | What it does |
-| --- | --- |
-| Copy spec | Copies it, ready to paste as your first message |
-| Download .md | Saves the spec as a Markdown file |
-| Download AGENTS.md | Saves the same content shaped as an `AGENTS.md` for the root of your repo |
-| Share link | Copies a link with your answers in it |
-| Start over | Clears everything, with an undo |
+Buttons: **Copy spec** (paste as your first message), **Download .md**, **Download AGENTS.md** (the same content shaped for your repo root), **Share link** and **Start over**.
 
 <Steps>
 
-1. Make a folder for the project and open it in your coding tool (or start a new project in Lovable or Bolt).
+1. **Open your tool.** Make a project folder and open it in your coding tool (or start a new project in Lovable or Bolt).
 
-2. Paste the spec as your **first** message. Do not add "and also..." on top. If you want changes, change the answers in specstarter and copy again.
+2. **Paste the spec as your first message.** Don't add "and also..." on top. To change something, change the answers in specstarter and copy again.
 
-3. Answer the clarifying questions the AI asks. The spec tells it to ask up to five before starting.
+3. **Answer its questions.** The spec tells it to ask up to five before starting.
 
-4. Read the plan it proposes. Push back if it adds anything from your "out of scope" list.
+4. **Read the plan it proposes.** Push back if it adds anything from your out-of-scope list.
 
-5. For coding agents, download the `AGENTS.md` too and put it in the root of your repo, so every future session reads the same rules. More on that in [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+5. **Keep the AGENTS.md.** For coding agents, put the downloaded file in your repo root so every session reads the same rules. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
 
 </Steps>
 
 :::caution[Share links show your answers]
-Your answers live in your browser and in the part of the share link after the `#`. Anyone you send a share link to can read them, so leave anything private out of the description.
+Your answers live in your browser and in the part of the share link after the `#`. Anyone with the link can read them, so keep anything private out of the description.
 :::
 
-## What is in the spec
-
-Each section of the generated spec stops a specific way AI tools go wrong:
+## What's in the spec
 
 | Section | What it stops |
 | --- | --- |
@@ -112,18 +137,20 @@ Each section of the generated spec stops a specific way AI tools go wrong:
 | Data model | Redesigning the database every few days |
 | Stack | Three frameworks in one app |
 | Out of scope for v1 | Overbuilding |
-| How to work | One giant change you cannot review |
+| How to work | One giant change you can't review |
 | Non-negotiables | Skipped safety basics, like keys in the browser |
 | Definition of done (v1) | No finish line |
 
-If you want to write a spec by hand, use these headings. The reasoning behind each one is in specstarter's [prompt design notes](https://github.com/abdullahafaq/specstarter/blob/main/docs/PROMPT-DESIGN.md).
+To write one by hand, use these headings. The reasoning is in specstarter's [prompt design notes](https://github.com/abdullahafaq/specstarter/blob/main/docs/PROMPT-DESIGN.md).
 
-## Check yourself
+<Checklist id="plan-write-a-spec" title="Check yourself">
 
-- [ ] You have a spec for your idea, with a filled-in "out of scope" list.
-- [ ] You picked the target that matches your AI tool.
-- [ ] You know where you will paste it, and you saved a copy (or the `AGENTS.md`).
-- [ ] You know specstarter is the quick version, and groundwork is the full one.
+- You have a spec with a filled-in "out of scope" list.
+- You picked the target that matches your AI tool.
+- You saved a copy (or the `AGENTS.md`).
+- You know specstarter is the quick version and groundwork is the full one.
+
+</Checklist>
 
 ## Next
 

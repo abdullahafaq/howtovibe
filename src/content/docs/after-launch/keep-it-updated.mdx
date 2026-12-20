@@ -1,0 +1,161 @@
+---
+title: Keep it updated
+description: Turn on Dependabot, update in small steps and keep a changelog.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="automatic weekly update PRs, a safe way to merge them and a changelog." time="About 20 minutes" need="your repo on GitHub, with CI" />
+
+Your app sits on hundreds of **dependencies**: other people's code listed in `package.json`. They get security patches all the time. Ship in March, ignore it, and by August there's a public advisory for a library you use, and bots are scanning for it.
+
+The opposite failure is just as common: wait a year, run one big "update everything", and forty things break at once. The fix for both is **small, regular, automatic updates**, each checked by CI before you merge.
+
+## Turn on Dependabot
+
+<Tools>
+<Tool name="dependabot" for="Update PRs" href="https://docs.github.com/en/code-security/dependabot">Free GitHub feature. Alerts and security updates warn you about known holes and open a fix PR. Version updates bump outdated packages on a schedule.</Tool>
+</Tools>
+
+<Steps>
+
+1. **Open repo Settings** on GitHub, then **Code security** (on some accounts, **Advanced Security**).
+2. **Enable Dependabot alerts and Dependabot security updates.**
+3. **Add version updates.** Create `.github/dependabot.yml`:
+
+   ```yaml
+   version: 2
+   updates:
+     - package-ecosystem: "npm"
+       directory: "/"
+       schedule:
+         interval: "weekly"
+       open-pull-requests-limit: 5
+       groups:
+         minor-and-patch:
+           update-types:
+             - "minor"
+             - "patch"
+     - package-ecosystem: "github-actions"
+       directory: "/"
+       schedule:
+         interval: "weekly"
+   ```
+
+</Steps>
+
+Once a week, Dependabot checks your npm packages and GitHub Actions. Minor and patch updates arrive in one grouped PR. Major versions, which may break things, come as separate PRs.
+
+If you ran groundwork's [scaffold phase](/howtovibe/toolkit/groundwork/), you already have this file. Full options are in the [Dependabot reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference).
+
+## Handle an update PR
+
+Versions look like `MAJOR.MINOR.PATCH`, for example `15.2.4`.
+
+| Update | Example | Risk | What to do |
+|---|---|---|---|
+| Patch | 15.2.3 to 15.2.4 | Low: bug fixes | CI green? Merge. |
+| Minor | 15.2.4 to 15.3.0 | Low to medium: new features | CI green? Click through the preview deploy, then merge. |
+| Major | 15.3.0 to 16.0.0 | High: things may break | Read the migration guide. Own branch, one at a time. |
+
+<Steps>
+
+1. **Wait for CI** (lint, typecheck, tests, build, vibepatrol). See [CI](/howtovibe/ship/ci/). This is what lets you merge without fear.
+2. **Click through the preview deploy** if there is one.
+3. **Merge**, then check your [error tracking](/howtovibe/after-launch/monitoring/) the next day.
+4. **Revert the PR on GitHub if it breaks.** One PR, one revert.
+
+</Steps>
+
+:::tip[Let your agent do major updates]
+See [the prompt shape](/howtovibe/prompting/the-prompt-shape/) for why this works.
+:::
+
+<Prompt title="Major upgrade">
+
+```text
+Upgrade `next` from 15 to 16 on a new branch. Read the official upgrade guide first, list the breaking changes that affect this repo, then make the changes in small commits. Run lint, typecheck, tests and build after each step.
+```
+
+</Prompt>
+
+## Check it yourself
+
+From your project folder:
+
+```bash
+npm audit
+```
+
+Lists known vulnerabilities. Many are in dev-only tools that never reach users, so read the severity and path before panicking.
+
+```bash
+npm audit fix
+```
+
+Applies safe, non-breaking fixes. Avoid `npm audit fix --force`: it can install major versions and break your app.
+
+```bash
+npm outdated
+```
+
+Shows what's out of date without changing anything.
+
+:::note
+vibepatrol doesn't check dependencies for known vulnerabilities. It looks for mistakes in your own code. Use Dependabot and `npm audit` alongside it. See [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
+:::
+
+## Lockfile and changelog
+
+**Commit your lockfile** (`package-lock.json`, `pnpm-lock.yaml` or `bun.lock`). It pins the exact version of every package. Without it, your laptop, CI and production can each install different code.
+
+**Keep a changelog**: a `CHANGELOG.md` listing what changed in each release, in plain words. It helps you trace bugs ("it broke after 0.4.0") and shows users what's new. Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/):
+
+```md
+# Changelog
+
+## [0.4.0] - 2026-12-20
+### Added
+- Students can leave a study group.
+### Fixed
+- Session times now show in the user's time zone.
+### Security
+- Updated next to 15.3.2 (security fix).
+```
+
+Ask your agent to draft each entry from the merged PRs, then edit it so it's true and readable.
+
+## Monthly ten-minute routine
+
+<Steps>
+
+1. **Merge or close** open Dependabot PRs.
+2. **Run `npm audit`** and read the result.
+3. **Check** your [costs](/howtovibe/after-launch/costs/) and [monitoring](/howtovibe/after-launch/monitoring/) dashboards.
+4. **Run `npx vibepatrol`** once more.
+5. **Add a changelog line** if anything shipped.
+
+</Steps>
+
+## Check yourself
+
+<Checklist id="after-launch-keep-it-updated" title="Updates are on autopilot">
+
+- Dependabot alerts and security updates are on.
+- `.github/dependabot.yml` exists and Dependabot has opened at least one PR.
+- You know the difference between patch, minor and major updates.
+- Your lockfile is committed.
+- You have a `CHANGELOG.md` and a monthly reminder.
+
+</Checklist>
+
+## Next
+
+[Launch checklist](/howtovibe/after-launch/launch-checklist/)

@@ -1,0 +1,41 @@
+---
+// A list the reader ticks off. Ticks are saved in this browser only.
+import Icon from "./Icon.astro";
+interface Props { title?: string; id: string }
+const { title = "Done when", id } = Astro.props;
+---
+<section class="hv-check" data-check-id={id}>
+  <p class="hv-check__head"><Icon name="list-checks" /><span>{title}</span><span class="hv-check__count" aria-live="polite"></span></p>
+  <slot />
+</section>
+<script>
+  function setup(root: HTMLElement) {
+    const key = `hv-check:${root.dataset.checkId}`;
+    const saved: number[] = JSON.parse(localStorage.getItem(key) ?? "[]");
+    const items = [...root.querySelectorAll<HTMLLIElement>(":scope > ul > li, :scope > ol > li")];
+    const count = root.querySelector<HTMLElement>(".hv-check__count")!;
+    const update = () => {
+      const done = items.filter((li) => li.dataset.done === "true").length;
+      count.textContent = `${done} of ${items.length}`;
+      root.toggleAttribute("data-complete", done === items.length);
+    };
+    items.forEach((li, i) => {
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.className = "hv-check__box";
+      box.checked = saved.includes(i);
+      li.dataset.done = String(box.checked);
+      const label = document.createElement("label");
+      label.append(box, ...li.childNodes);
+      li.append(label);
+      box.addEventListener("change", () => {
+        li.dataset.done = String(box.checked);
+        const now = items.flatMap((x, j) => (x.dataset.done === "true" ? [j] : []));
+        localStorage.setItem(key, JSON.stringify(now));
+        update();
+      });
+    });
+    update();
+  }
+  document.querySelectorAll<HTMLElement>(".hv-check").forEach(setup);
+</script>

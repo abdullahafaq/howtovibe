@@ -1,0 +1,122 @@
+---
+title: T3 Code
+description: Run Claude Code, Codex, OpenCode and other agents from one app, step by step.
+sidebar:
+  order: 3
+---
+
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+
+<Glance outcome="T3 Code is installed, shows your agent as ready, and you've run one task in a thread." time="About 20 minutes" need="at least one coding agent installed and signed in" />
+
+T3 Code ([github.com/pingdotgg/t3code](https://github.com/pingdotgg/t3code)) is a free app that sits on top of the agents you already have. One window with threads (conversations), and you can switch models and agents inside it. It doesn't replace Claude Code or Codex. It drives them.
+
+## What it gives you
+
+- One place for all your agents, on desktop, in a browser and on your phone.
+- Switch model mid-thread, or hand a task to another agent.
+- Optional git worktree per thread (a separate copy of your project on its own branch, see [Orchestration](/howtovibe/agents/orchestration/)).
+- Review the diff, then commit, push and open a pull request with buttons.
+- It uses your existing plans and sign-ins, so T3 Code adds no model bill.
+
+At the time of writing (December 2026) the README lists Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code and fx, plus any agent that speaks ACP (a standard way for editors to talk to coding agents). The list changes, so check the [README](https://github.com/pingdotgg/t3code).
+
+## Set it up
+
+<Steps>
+
+1. **Sign in to one agent first.** T3 Code needs at least one installed and signed in. Pick from [Pick your tools](/howtovibe/agents/pick-your-tools/), then run one of these:
+
+   ```bash
+   claude auth login     # Claude Code
+   codex login           # Codex CLI
+   opencode auth login   # OpenCode
+   ```
+
+   The welcome page can also offer a "Set up" button for Claude and Codex.
+
+2. **Install T3 Code.** Pick a method in the tabs below.
+
+3. **Turn on providers.** Open T3 Code (or run `t3`), go to Settings, then Providers, and enable the agents you signed in to. If one shows as not ready, it's usually not on your PATH (the list of places your computer looks for commands). Set its **Binary path**, or check `claude --version` or `codex --version` works in a fresh terminal.
+
+4. **Add a project.** Choose your project folder, ideally a git repo with a clean `git status`.
+
+5. **Start a thread.** Pick an agent and model, then write your prompt with the [prompt shape](/howtovibe/prompting/the-prompt-shape/). Start in a plan or approval mode so it asks before editing (see the [permission modes doc](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md)).
+
+6. **Review and commit.** Read the diff, run your checks, then commit.
+
+</Steps>
+
+## Install methods
+
+<Tabs>
+<TabItem label="macOS">
+
+```bash
+brew install --cask t3-code
+```
+
+</TabItem>
+<TabItem label="Windows">
+
+```bash
+winget install T3Tools.T3Code
+```
+
+Or with Scoop: `scoop bucket add extras`, then `scoop install extras/t3code`.
+
+On WSL, install your agents inside the WSL distro and pick that distro in T3 Code's settings (Sharing & access). Details are in the [install doc](https://github.com/pingdotgg/t3code/blob/main/docs/user/install.md).
+
+</TabItem>
+<TabItem label="Linux">
+
+Arch Linux:
+
+```bash
+yay -S t3code-bin
+```
+
+Debian and Ubuntu: download the `.deb` from the [GitHub releases](https://github.com/pingdotgg/t3code/releases).
+
+</TabItem>
+<TabItem label="Command line">
+
+This starts a local server and opens the web app. After installing the command, run `t3`.
+
+```bash
+# try it once, nothing installed (needs Node.js)
+npx t3@latest
+
+# install the t3 command: macOS and Linux
+curl -fsSL https://t3.codes/install.sh | sh
+
+# install the t3 command: Windows PowerShell
+irm https://t3.codes/install.ps1 | iex
+```
+
+</TabItem>
+</Tabs>
+
+You can also download the desktop app from [t3.codes/download](https://t3.codes/download).
+
+## Accounts and remote access
+
+The README says T3 Code supports more than one account for Codex and Claude, so you can keep a personal and a work plan. See the [docs](https://github.com/pingdotgg/t3code/blob/main/docs/README.md) for adding a second one. Only sign in with accounts you own, and respect each plan's terms.
+
+:::caution[Remote access opens a server]
+You can reach T3 Code from your phone over your local network, Tailscale or T3 Connect. That means a server is listening on your machine. Follow the [remote access guide](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md) and don't expose it to the open internet without protection.
+:::
+
+<Checklist id="agents-t3code" title="Check yourself">
+
+- At least one agent runs from the terminal and is signed in.
+- T3 Code shows that agent as ready.
+- You ran one small task in its own thread and reviewed the diff.
+
+</Checklist>
+
+## Next
+
+[Orchestration](/howtovibe/agents/orchestration/)

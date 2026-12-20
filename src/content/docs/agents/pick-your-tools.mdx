@@ -1,0 +1,138 @@
+---
+title: Pick your tools
+description: The main AI coding tools in plain words, how to install them, and which to start with.
+sidebar:
+  order: 1
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="you have one terminal agent installed, signed in and printing a version number." time="About 15 minutes" need="Node, git and a terminal" />
+
+There are lots of AI coding tools and they change every few months. You need one you understand well, plus a rough idea of what the others are for. Everything here is as of December 2026, so check each official page before you install.
+
+## Two kinds of tool
+
+**App builders** (Lovable, Bolt, v0): describe an app in a chat box and get a hosted first version in the browser. Great for a prototype.
+
+**Coding agents**: work on a real project folder on your computer, reading files, editing them and running commands. This is what you want for a real app, because the code lives in your own git repo ([Git workflow](/howtovibe/structure/git-workflow/)) and you can use every habit in this course.
+
+## The coding agents
+
+<Tools cols={3}>
+<Tool name="claude" for="Terminal agent by Anthropic" href="https://claude.com/product/claude-code">Also in VS Code, JetBrains, a desktop app and the web.</Tool>
+<Tool name="codex" for="Terminal agent by OpenAI">Sign in with ChatGPT when you run it.</Tool>
+<Tool name="cursor" for="Editor with an agent" href="https://cursor.com">A fork of VS Code with an agent built in.</Tool>
+<Tool name="github" label="GitHub Copilot" for="CLI and editor extension" href="https://docs.github.com/en/copilot">Also an extension in VS Code. Many students get it free.</Tool>
+<Tool name="v0" for="App builder" href="https://v0.app">Runs in the browser. Nothing to install.</Tool>
+<Tool name="t3code" for="One app for several agents" href="/howtovibe/agents/t3code/">Drives the agents you already have. See the T3 Code page.</Tool>
+</Tools>
+
+Lovable ([lovable.dev](https://lovable.dev)) and Bolt ([bolt.new](https://bolt.new)) are the other big app builders, and OpenCode is an open-source terminal agent that can use many model providers.
+
+## Install one
+
+Install commands are copied from each tool's official docs. Check the version after installing.
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```bash
+# macOS, Linux, WSL
+curl -fsSL https://claude.ai/install.sh | bash
+
+# Windows PowerShell
+irm https://claude.ai/install.ps1 | iex
+
+# or with Homebrew
+brew install --cask claude-code
+```
+
+Sign in with a Claude subscription or an Anthropic Console account by running `claude`.
+
+```bash
+claude --version
+```
+
+</TabItem>
+<TabItem label="Codex CLI">
+
+```bash
+npm install -g @openai/codex
+# or
+brew install --cask codex
+```
+
+Choose "Sign in with ChatGPT" when you run `codex`.
+
+```bash
+codex --version
+```
+
+</TabItem>
+<TabItem label="Copilot CLI">
+
+```bash
+npm install -g @github/copilot   # needs Node 22+
+# or
+brew install --cask copilot-cli
+# or on Windows
+winget install GitHub.Copilot
+```
+
+Type `/login` inside it to sign in.
+
+</TabItem>
+<TabItem label="OpenCode">
+
+```bash
+curl -fsSL https://opencode.ai/v2/install | bash
+```
+
+Sign in with `opencode auth login`.
+
+</TabItem>
+<TabItem label="Cursor">
+
+Download it from [cursor.com](https://cursor.com) and sign in with a Cursor account.
+
+</TabItem>
+</Tabs>
+
+:::note[Installers change]
+If a command fails, open the tool's official page (linked in [Further reading](/howtovibe/reference/further-reading/)) and copy the current one. Never run an install command from a random blog or a stranger's message.
+:::
+
+## About app builders
+
+- They can connect to GitHub, so you can pull the code into a coding agent later. Do this early, before the code gets large.
+- They're quick but easy to outgrow: you hit a wall when you need exact control, tests, or a fix for a bug the builder keeps looping on.
+
+## Which should I start with?
+
+| You are... | Start with |
+| --- | --- |
+| Brand new, want something on screen today | An app builder, then export to GitHub |
+| Ready to build a real app and learn properly | Claude Code or Codex, or Cursor if you prefer an editor |
+| Already paying for Copilot | Copilot, then add a terminal agent |
+| Want to try many models | OpenCode, or [T3 Code](/howtovibe/agents/t3code/) |
+
+A sensible default: **one terminal agent and one editor.** What you learn transfers, because they all read `AGENTS.md` or something like it ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)).
+
+Every agent runs the same loop: read the prompt, look at files, change things, run commands, report back. Your [prompt](/howtovibe/prompting/the-prompt-shape/), [small steps](/howtovibe/prompting/small-steps/) and tests matter far more than the logo. See [Models](/howtovibe/agents/models/) and [Costs and limits](/howtovibe/agents/costs-and-limits/) before you pay for anything.
+
+<Checklist id="agents-pick-your-tools" title="Check yourself">
+
+- One terminal agent is installed and prints a version number.
+- You signed in and ran it inside a project folder.
+- You know why an app builder's code should move to git early.
+
+</Checklist>
+
+## Next
+
+[Models](/howtovibe/agents/models/)

@@ -1,0 +1,90 @@
+---
+title: Costs and limits
+description: Subscriptions versus API keys, rate limits, and habits that stop you burning money.
+sidebar:
+  order: 6
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+
+<Glance outcome="you know how each tool bills you, why limits hit, and eight habits that spend less." />
+
+AI coding isn't free to run, and the bill depends on how you connect to the model. Prices and allowances change often, so this page has no numbers. Check the official pricing pages (as of December 2026).
+
+## Two ways to pay
+
+| | Subscription (plan) | API key (pay as you go) |
+| --- | --- | --- |
+| How it works | Monthly fee for a usage allowance | You pay per token used |
+| Sign in with | Your account (a Claude or ChatGPT plan) | A secret key from the provider's console |
+| Cost shape | Predictable. You hit a limit, not a bigger bill | Unpredictable. A busy session or loop can cost a lot |
+| Good for | Daily building as a learner | Apps that call AI for users, automation, CI |
+
+A token is a small chunk of text, roughly a few characters. You pay for tokens in (your prompt, files read, the conversation so far) and tokens out. Long sessions cost more because the whole conversation is re-sent every turn.
+
+For learning, a subscription is usually safer: the worst case is "wait for the reset". Tools like [T3 Code](/howtovibe/agents/t3code/) use the plans you already have.
+
+:::danger[API keys can run up real bills]
+An API key is a password that spends money. Set a spending limit in the provider's console, never commit the key to git, and never put it in frontend code. See [Secrets](/howtovibe/security/secrets/) and [AI features](/howtovibe/security/ai-features/).
+:::
+
+## Rate limits and usage limits
+
+- **Rate limit:** too many requests too fast. Wait a bit and carry on.
+- **Usage limit:** your plan's allowance for a time window is used up. Wait for the reset, switch to a cheaper model, or upgrade.
+
+Big models, many parallel agents and huge contexts use the allowance fastest. Exact numbers differ per plan, so check the pricing pages: [Anthropic](https://claude.com/pricing), [OpenAI](https://openai.com/api/pricing/) and [Google](https://ai.google.dev/pricing).
+
+## How to spend less
+
+<Compare>
+<Bad title="Burns allowance">
+
+- One giant session for everything
+- Biggest model on every message
+- Letting it read the whole repo
+- Pushing on through a doom loop
+- Five agents and ten add-ons at once
+
+</Bad>
+<Good title="Saves it">
+
+- Small tasks, clear the session between them
+- Big model to plan and review, smaller to build
+- Name the files, keep `AGENTS.md` short
+- Revert and restart after three failures
+- Two agents at most, few add-ons
+
+</Good>
+</Compare>
+
+1. **Small tasks, fresh sessions.** A huge old conversation is the number one waste ([Small steps](/howtovibe/prompting/small-steps/)).
+2. **Right-size the model** ([Models](/howtovibe/agents/models/)).
+3. **Point, don't dump.** Name the files.
+4. **Plan before building.** A wrong build is paid for twice. A wrong plan is cheap to fix.
+5. **Stop doom loops** ([When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/)).
+6. **Fewer add-ons.** Each adds context to every turn ([Skills, MCP and plugins](/howtovibe/agents/skills-mcp-plugins/)).
+7. **Limit parallel agents** ([Orchestration](/howtovibe/agents/orchestration/)).
+8. **Check your usage.** Claude Code has `/usage` and `/cost` style commands, see its [costs docs](https://code.claude.com/docs/en/costs). Other tools have a usage page in account settings.
+
+## Free and cheap options
+
+Many tools have free tiers, student offers or trials, and open-source agents like OpenCode can run against many providers. These come and go, so search the official page for "students" or "free tier" and read the limits. Don't enter a card for a "free trial" without checking how to cancel.
+
+Your launched app has its own bills: hosting, database and any AI calls your users trigger. That's covered in [After launch: costs](/howtovibe/after-launch/costs/).
+
+<Checklist id="agents-costs-and-limits" title="Check yourself">
+
+- You know whether each tool you use bills by subscription or API key.
+- You set a spending cap on any API key you created.
+- You clear sessions between tasks and match the model to the job.
+
+</Checklist>
+
+## Next
+
+[Security: the big ten](/howtovibe/security/the-big-ten/)

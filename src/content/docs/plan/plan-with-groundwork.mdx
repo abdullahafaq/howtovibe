@@ -1,28 +1,28 @@
 ---
 title: Plan with groundwork
-description: Install groundwork in Claude Code, run /groundwork, and get a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo.
+description: Install groundwork in Claude Code and get a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo.
 sidebar:
   order: 5
 ---
 
-import { Steps } from '@astrojs/starlight/components';
+import { Steps, FileTree } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Logo from "../../../components/Logo.astro";
 
-[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. **groundwork** is the full version: a Claude Code plugin that interviews you, one question at a time, and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
+<Glance outcome="your project has a docs folder with a full plan, a set-up repo and a first task to hand your agent." time="30 to 60 minutes of answering questions" need="Claude Code installed and signed in, and an empty project folder" />
 
-It stops at a healthy, empty-but-runnable project and a plan. It never writes your app's features. That part comes next, with a plan to follow.
+[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a Claude Code plugin that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
+
+It stops at a healthy, empty-but-runnable project and a plan. It never writes your app's features.
 
 ## Why bother
 
-Without a plan, the first message is "build me a study app with login". What comes back often runs. Then a week later the AI has forgotten what you agreed and rewrote half the app in a different style, an API key sits in the frontend code, nobody wrote down what the MVP (minimum viable product, the smallest version worth shipping) was, and there are no tests or backups.
+Without a plan, the AI forgets what you agreed, a key ends up in the frontend, nobody wrote down what the MVP (the smallest version worth shipping) was, and there are no tests or backups. That's a day-zero problem, and groundwork runs day zero with you. See [why plan](/howtovibe/plan/why-plan/).
 
-None of that is a coding problem. It is a day-zero problem, and groundwork runs day zero with you. See [why plan](/howtovibe/plan/why-plan/) for the longer argument.
-
-## What you need
-
-- [Claude Code](https://code.claude.com/docs) installed and signed in. If you have not set up your machine yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
-- An empty folder for the project (or a repo with no docs yet).
-
-groundwork is plain Markdown skills in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use it too. This page covers Claude Code, the smoothest route.
+groundwork is plain Markdown skills in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use it too. This page covers Claude Code. If you haven't set up yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
 
 ## Install
 
@@ -43,21 +43,21 @@ Or add the marketplace first, then install from it:
 
 <Steps>
 
-1. Make a new folder for your idea, open a terminal in it, and start Claude Code with `claude`.
+1. **Start in a new folder.** Open a terminal in an empty project folder and run `claude`.
 
-2. Run:
+2. **Run the command.**
 
    ```text
    /groundwork
    ```
 
-3. Answer the first question, which is always the same: what are you building and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course to study with."
+3. **Say what you're building.** The first question is always the same: what is it and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course."
 
-4. Pick your **explain level**: **Beginner** explains every term (PRD, ADR, RLS, CI) the first time it appears. **Experienced** skips that.
+4. **Pick an explain level.** **Beginner** explains every term (PRD, ADR, RLS, CI) the first time. **Experienced** skips that.
 
-5. Pick your **mode**. **Guided** (the default) stops after every phase, shows a short summary and asks: approve, change something, or skip? **Express** makes reasonable assumptions, asks only what it cannot work out, and lists every assumption in an "Assumptions to check" section of each document.
+5. **Pick a mode.** **Guided** (the default) stops after every phase and asks: approve, change or skip? **Express** makes reasonable assumptions, asks only what it can't work out, and lists them under "Assumptions to check" in each document.
 
-6. Answer the questions that follow. If you do not know an answer, say so: it suggests a default and explains why.
+6. **Answer the questions.** If you don't know, say so. It suggests a default and explains why.
 
 </Steps>
 
@@ -65,76 +65,99 @@ Progress is saved in `docs/HANDBOOK.md`. If you close the chat halfway, run `/gr
 
 ## The seven phases
 
-Each phase reads the documents before it, so the stack matches the design, every threat has a fix, and every roadmap task points back to a feature in the PRD.
+Each phase reads the ones before it, so the stack matches the design, every threat has a fix, and every roadmap task points back to a feature in the PRD.
 
-| Phase | Skill | What it does | Writes |
-| --- | --- | --- | --- |
-| 1. Brief | `/groundwork-brief` | Pins down the problem, users, user stories, MVP scope and what is not in v1 | `docs/product/PRD.md` |
-| 2. Design | `/groundwork-design` | User flows, every screen with its empty, loading and error states, the data model, the API | `docs/design/DESIGN.md` |
-| 3. Stack | `/groundwork-stack` | Picks a boring, proven stack on purpose and records the reasons | `docs/architecture/ARCHITECTURE.md` and ADRs |
-| 4. Security | `/groundwork-security` | A threat model a beginner can do: what could go wrong and the fix for each | `docs/security/THREAT-MODEL.md` |
-| 5. Infra | `/groundwork-infra` | Environments, hosting, CI/CD, backups, monitoring, spend caps, costs at 0, 100 and 10,000 users | `docs/infra/INFRA.md` |
-| 6. Scaffold | `/groundwork-scaffold` | Sets up the repo: README, CI, lint, tests, templates, `AGENTS.md` | repo files |
-| 7. Plan | `/groundwork-plan` | Milestones and the first 10 to 20 small tasks with acceptance criteria | `docs/roadmap/ROADMAP.md` |
+<Flow
+  label="groundwork phases"
+  items={[
+    { icon: "target", label: "Brief", note: "PRD.md" },
+    { icon: "layout-dashboard", label: "Design", note: "DESIGN.md" },
+    { icon: "layers", label: "Stack", note: "ARCHITECTURE.md and ADRs" },
+    { icon: "shield-check", label: "Security", note: "THREAT-MODEL.md" },
+    { icon: "server", label: "Infra", note: "INFRA.md" },
+    { icon: "folder-tree", label: "Scaffold", note: "Repo files" },
+    { icon: "map", label: "Plan", note: "ROADMAP.md" },
+  ]}
+/>
 
-The terms, in one sentence each (more in the [PRD, design and architecture page](/howtovibe/plan/prd-design-architecture/)):
+| Phase | Skill | What it does |
+| --- | --- | --- |
+| 1. Brief | `/groundwork-brief` | Problem, users, user stories, MVP scope, what's not in v1 |
+| 2. Design | `/groundwork-design` | Flows, every screen with empty, loading and error states, data model, API |
+| 3. Stack | `/groundwork-stack` | A boring, proven stack, with reasons recorded |
+| 4. Security | `/groundwork-security` | A beginner-friendly threat model with a fix for each risk |
+| 5. Infra | `/groundwork-infra` | Environments, hosting, CI/CD, backups, monitoring, spend caps, costs at 0, 100 and 10,000 users |
+| 6. Scaffold | `/groundwork-scaffold` | README, CI, lint, tests, templates, `AGENTS.md` |
+| 7. Plan | `/groundwork-plan` | Milestones and the first 10 to 20 small tasks with acceptance criteria |
 
-- A **PRD** (product requirements document) says what you are building and for whom.
-- An **ADR** (architecture decision record) is a short note on one decision and why you made it.
-- A **threat model** is a list of what could go wrong and what you will do about each.
+A **PRD** says what you're building and for whom. An **ADR** is a short note on one decision. A **threat model** lists what could go wrong and the fix for each. More in [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
 
 ## What lands in your project
 
-Everything is plain Markdown you can read, edit and commit:
+Everything is plain Markdown you can read, edit and commit.
 
-```text
-your-project/
-├── AGENTS.md                     rules any AI agent follows in this repo
-├── CLAUDE.md                     points Claude Code at AGENTS.md
-├── README.md, LICENSE, CONTRIBUTING.md, SECURITY.md
-├── .env.example, .gitignore, .editorconfig
-├── .github/
-│   ├── workflows/ci.yml          install, lint, typecheck, test, build, vibepatrol
-│   ├── dependabot.yml            weekly dependency updates
-│   └── PULL_REQUEST_TEMPLATE.md, ISSUE_TEMPLATE/
-└── docs/
-    ├── HANDBOOK.md               start here: status of every phase, decisions
-    ├── product/PRD.md
-    ├── design/DESIGN.md
-    ├── architecture/ARCHITECTURE.md and adr/
-    ├── security/THREAT-MODEL.md
-    ├── infra/INFRA.md
-    └── roadmap/ROADMAP.md
-```
+<FileTree>
+
+- AGENTS.md rules any AI agent follows in this repo
+- CLAUDE.md points Claude Code at AGENTS.md
+- README.md
+- LICENSE
+- CONTRIBUTING.md
+- SECURITY.md
+- .env.example
+- .gitignore
+- .editorconfig
+- .github/
+  - workflows/
+    - ci.yml install, lint, typecheck, test, build, vibepatrol
+  - dependabot.yml weekly dependency updates
+  - PULL_REQUEST_TEMPLATE.md
+  - ISSUE_TEMPLATE/
+- docs/
+  - HANDBOOK.md start here: status of every phase
+  - product/PRD.md
+  - design/DESIGN.md
+  - architecture/
+    - ARCHITECTURE.md
+    - adr/
+  - security/THREAT-MODEL.md
+  - infra/INFRA.md
+  - roadmap/ROADMAP.md
+
+</FileTree>
 
 groundwork asks before it installs packages, runs `git init` or creates GitHub issues, and it never pushes.
 
-## Run one skill on its own
+## Run one skill alone
 
-Each phase is also its own skill. If you already have a project, you can run just one: `/groundwork-security` for a threat model, or `/groundwork-review` for a sceptical staff-engineer review of any repo's docs and setup, with gaps ranked by severity. You can also ask in plain words ("write a threat model for this app") and Claude Code picks the skill. If another plugin already uses a name, use the long form, like `/groundwork:groundwork-brief`.
+Each phase is its own skill. On an existing project, run just one: `/groundwork-security` for a threat model, or `/groundwork-review` for a sceptical staff-engineer review of any repo's docs and setup, with gaps ranked by severity. You can also ask in plain words ("write a threat model for this app"). If another plugin uses the same name, use the long form, like `/groundwork:groundwork-brief`.
 
 ## What happens next
 
-When it finishes you get a summary of every file it made, the first task from the roadmap, and a prompt to start building. It looks like this:
+When it finishes you get a summary of every file it made, the first roadmap task, and a prompt like this:
+
+<Prompt title="Start the build loop">
 
 ```text
 Read AGENTS.md and docs/HANDBOOK.md, then do task M0.1 from docs/roadmap/ROADMAP.md.
 ```
 
-Paste that into your agent and you are in the build loop, with a plan.
+</Prompt>
 
-Want to see the output first? The groundwork repo has a complete run for StudyBuddy in [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy). The [tutorial](/howtovibe/tutorial/overview/) builds the same app step by step.
+Paste it into your agent and you're in the build loop, with a plan. Want to see output first? The groundwork repo has a complete StudyBuddy run in [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), and the [tutorial](/howtovibe/tutorial/overview/) builds the same app step by step.
 
 :::note[specstarter or groundwork?]
 Use specstarter for small projects and quick experiments. Use groundwork when the project matters, will last more than a few weeks, or other people will work on it. The [toolkit overview](/howtovibe/toolkit/overview/) compares them.
 :::
 
-## Check yourself
+<Checklist id="plan-plan-with-groundwork" title="Check yourself">
 
-- [ ] groundwork is installed and `/groundwork` runs in Claude Code.
-- [ ] You have a `docs/` folder with a PRD, design, architecture, threat model, infra plan and roadmap.
-- [ ] You read the PRD's "not in v1" list and agree with it.
-- [ ] The repo has an `AGENTS.md` with real commands, not placeholders.
+- `/groundwork` runs in Claude Code.
+- You have a `docs/` folder with a PRD, design, architecture, threat model, infra plan and roadmap.
+- You read the PRD's "not in v1" list and agree with it.
+- The repo has an `AGENTS.md` with real commands, not placeholders.
+
+</Checklist>
 
 ## Next
 

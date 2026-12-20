@@ -1,0 +1,136 @@
+---
+title: Tests and checks
+description: Lint, typecheck and tests are the guard rails that tell you and your AI agent when something is broken.
+sidebar:
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="one command runs lint, typecheck, tests and build, and your agent is told to use it." time="About 20 minutes" need="a project with a package.json" />
+
+AI agents write code that looks right. Looking right and being right are different. **Checks** are small programs that tell you in seconds whether the code is broken, so you can move fast without driving off the road.
+
+Say you ask the agent to change how sessions are sorted, and it quietly breaks the join button. You only looked at the sorting. A test for the join button would have failed straight away, and the agent could have fixed it in the same step.
+
+## The checks
+
+<Flow
+  label="Checks to run, in order"
+  items={[
+    { icon: "search", label: "Lint", note: "Style problems and likely mistakes", },
+    { icon: "file-text", label: "Typecheck", note: "Wrong types, like text where a number goes" },
+    { icon: "flask-conical", label: "Tests", note: "Behaviour that stopped working" },
+    { icon: "hammer", label: "Build", note: "Problems the others miss" },
+    { icon: "shield-check", label: "Safety scan", note: "Leaked keys, open data" },
+  ]}
+/>
+
+| Check | What it is | Command |
+| --- | --- | --- |
+| **Lint** | A linter (ESLint is the common one) flags suspicious bits like unused variables | `npm run lint` |
+| **Typecheck** | Checks values are used as declared (`tsc --noEmit` for TypeScript) | `npm run typecheck` |
+| **Tests** | A small program that runs part of your app and checks the result (Vitest is popular) | `npm test` |
+
+Some projects add a **formatter** such as Prettier, which fixes layout automatically so nobody argues about style.
+
+## What a test looks like
+
+```ts
+import { describe, it, expect } from 'vitest';
+import { canJoin } from './sessions';
+
+describe('canJoin', () => {
+  it('lets a student join a session with free places', () => {
+    expect(canJoin({ places: 5, joined: 2 })).toBe(true);
+  });
+
+  it('stops a student joining a full session', () => {
+    expect(canJoin({ places: 5, joined: 5 })).toBe(false);
+  });
+});
+```
+
+You don't need to write these by hand. Ask the agent, then read them: a test that checks the wrong thing passes happily.
+
+## Make the agent use them
+
+<Steps>
+
+1. **Write the commands into [`AGENTS.md`](/howtovibe/structure/agents-md/).** Only list commands that work.
+
+2. **Add a finishing rule.** Paste this into `AGENTS.md`:
+
+   <Prompt title="Rules for AGENTS.md">
+
+   ```md
+   Run test, lint and typecheck before saying a task is finished.
+   If any fail, fix them or say clearly that they fail.
+   Do not weaken or skip a check or test to make something pass. Stop and explain instead.
+   ```
+
+   </Prompt>
+
+   Agents sometimes delete a failing test or switch off a lint rule. The last line stops that.
+
+3. **Ask for tests with each change.** "Add or update tests for the behaviour you changed" belongs in your task prompts. See [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+
+4. **Test first for bugs.** "Write a failing test that shows the bug, then fix it" proves the fix worked and stops the bug coming back.
+
+</Steps>
+
+## Run everything in one go
+
+Put one command in `package.json` so the whole check is a single line. Your exact commands depend on your stack, and groundwork's scaffold sets this up for you.
+
+```json
+{
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+  }
+}
+```
+
+`npm run check` now answers "is it all still working?". Run it before every commit.
+
+## Add the safety scan
+
+Lint, types and tests find bugs. They don't find a leaked key or an open database. [vibepatrol](/howtovibe/toolkit/vibepatrol/) does:
+
+```bash
+npx vibepatrol
+```
+
+It runs on your machine with no account, and scans for secret keys in code, keys exposed to the browser, `.env` files that could reach GitHub, and Supabase tables without Row Level Security. A clean result isn't a full security review, but it catches the costly basics. Add it to your check script or CI.
+
+## Run them automatically
+
+You'll forget to run checks, and so will the agent. Make the machine remember:
+
+- **A pre-commit hook** runs a check before every commit and stops the commit if it fails.
+- **CI** (continuous integration) runs the checks on GitHub on every push and pull request. A red cross means don't merge. See [CI](/howtovibe/ship/ci/). groundwork's scaffold writes a `ci.yml` that runs install, lint, typecheck, test, build and vibepatrol.
+
+:::tip[How much testing is enough]
+Don't chase 100 percent. Test what would hurt most if it broke: money, sign-in, who can see what, and the one flow your app exists for. Start with one passing example test to prove the setup, then add one with each feature.
+:::
+
+<Checklist id="structure-tests-and-checks" title="Check yourself">
+
+- You have lint, typecheck and test commands, and they pass right now.
+- One command (`npm run check` or similar) runs them all.
+- `AGENTS.md` says to run them before finishing and never to skip a failing one.
+- You've run `npx vibepatrol` at least once.
+- CI runs the same checks on every push (or you have a plan to add it).
+
+</Checklist>
+
+## Next
+
+[How agents read](/howtovibe/prompting/how-agents-read/)

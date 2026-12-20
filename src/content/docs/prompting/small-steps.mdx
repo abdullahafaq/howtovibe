@@ -1,0 +1,131 @@
+---
+title: "Small steps: the build loop"
+description: The five-step loop to repeat for every task, and why small changes beat big ones.
+sidebar:
+  order: 3
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you can run the plan, change, run, review, commit loop on any task." time="About 15 minutes per loop" need="a project in git" />
+
+The biggest difference between people who ship working apps with AI and people who end up with a mess is the size of each step. Professionals build in small, checked pieces. This is the loop you will repeat hundreds of times.
+
+## The loop
+
+<Flow
+  label="One task, five steps"
+  items={[
+    { icon: "clipboard-list", label: "Plan", note: "One task, written with the prompt shape" },
+    { icon: "hammer", label: "Small change", note: "One feature, one bug, one tidy-up" },
+    { icon: "play", label: "Run it", note: "Try it, then lint, typecheck, tests" },
+    { icon: "eye", label: "Review the diff", note: "Read what changed" },
+    { icon: "git-commit-horizontal", label: "Commit", note: "A safe point to return to" },
+  ]}
+/>
+
+Broken at step 3 or 4? Fix it, or revert and retry. Then clear the session and start the next task.
+
+<Steps>
+
+1. **Plan.** Pick one task and write it with the [prompt shape](/howtovibe/prompting/the-prompt-shape/). For anything non-trivial, ask for a plan first and read it.
+2. **Small change.** Let the agent do one thing. Not three.
+3. **Run it.** Start the app and try it. Run the checks. Trust what you see, not "Done!".
+4. **Review the diff.** The list of changed lines, red removed and green added. See [Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/).
+5. **Commit.** Save a checkpoint with a short message.
+
+</Steps>
+
+## How small is small?
+
+A good rule: **a change you can review in five minutes.** That is one visible behaviour, one fix or one tidy-up, touching a handful of files, not twenty. If your goal sentence has an "and", it is probably two tasks.
+
+| Too big | Split into |
+| --- | --- |
+| "Build the study groups feature" | 1. Groups table and migration. 2. List page. 3. Create form. 4. Join. 5. Leave. |
+| "Add authentication" | 1. Email link sign in. 2. Sign out. 3. Protect the dashboard. 4. Name in the header. |
+| "Make it look professional" | 1. Colours and fonts as tokens. 2. Header. 3. Forms. 4. Mobile layout. |
+
+If you made a roadmap with [groundwork](/howtovibe/plan/plan-with-groundwork/), each task in `docs/roadmap/ROADMAP.md` is already one loop, with acceptance criteria you can paste into "done when".
+
+## Why small wins
+
+- **You can review it.** Nobody reads a 1,500-line diff properly, and you'll miss the line that deletes your RLS policy.
+- **You know where it broke.** The last commit worked, this one doesn't.
+- **Undo is cheap.** A bad small change costs one `git restore`. A bad big one costs an evening.
+- **The agent does better work.** Fewer decisions means fewer wrong guesses (see [How agents read your project](/howtovibe/prompting/how-agents-read/)).
+
+## The commands
+
+Git tracks every version of your files. New to it? See [Terminal and git basics](/howtovibe/start/terminal-and-git-basics/).
+
+```bash
+# 3. run it (names depend on your package.json)
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+
+# 4. review the diff
+git status          # which files changed
+git diff            # the exact lines that changed
+
+# 5. commit
+git add -A
+git commit -m "Let members leave a study group"
+```
+
+To throw the change away completely:
+
+```bash
+git restore .       # undo changes to tracked files since the last commit
+git clean -fd       # delete new untracked files (check `git status` first!)
+```
+
+:::caution[Commit before you start]
+Start each task from a clean state (`git status` says "nothing to commit"). On top of half-finished work you can't tell the agent's changes from yours, or undo them cleanly.
+:::
+
+For anything risky, use a branch so experiments stay off your main code:
+
+```bash
+git switch -c leave-group      # make and switch to a new branch
+# ...run the loop a few times...
+git switch main
+git merge leave-group
+```
+
+The full workflow, with pull requests, is in [Git workflow](/howtovibe/structure/git-workflow/).
+
+## A real session
+
+```text
+you:   [prompt with goal, context, constraints, done when for "leave a group"]
+agent: plan: change GroupPage.tsx, add leaveGroup() in actions.ts, add 2 tests
+you:   owner can't leave, remember. otherwise ok
+agent: [makes the change, runs tests, says done]
+you:   npm run dev, click Leave, it works. Try as owner, correct message
+you:   git diff, read 3 files, ~80 lines. Spot a console.log, ask to remove it
+you:   git add -A && git commit -m "Let members leave a study group"
+you:   /clear  (fresh session for the next task)
+```
+
+About fifteen minutes, and you know exactly what changed and that it works.
+
+<Checklist id="prompting-small-steps" title="Check yourself">
+
+- Your task fits in one sentence without "and".
+- You ran the app and the checks yourself.
+- You read the diff, not just the agent's summary.
+- You committed, then started a fresh session.
+
+</Checklist>
+
+Branch, commit and diff are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/)

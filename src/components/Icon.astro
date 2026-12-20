@@ -1,0 +1,6 @@
+---
+import { ui } from "../lib/icons";
+interface Props { name: string; class?: string }
+const { name, class: cls } = Astro.props;
+---
+<span class:list={["hv-i", cls]} set:html={ui(name)} />

@@ -1,0 +1,120 @@
+---
+title: Monitoring
+description: Find out your app broke before your users tell you.
+sidebar:
+  order: 1
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="error alerts, an uptime check and a known place to read logs." time="About an hour" need="a deployed app" />
+
+Your app is live, so it will now break in ways you never saw on your laptop: an old phone, a slow database, an expired key. Monitoring means you find out first, with enough detail to fix it.
+
+Without it, sign-up breaks on Friday night, people quietly leave, and you hear about it on Monday. With it, you get an email: "TypeError in `createProfile`, 14 users affected, started 21:04", with the line of code.
+
+<Flow
+  label="Three kinds of monitoring"
+  items={[
+    { logo: "sentry", label: "Error tracking", note: "What crashed, for whom, on which line?" },
+    { icon: "activity", label: "Uptime check", note: "Is the site up right now?" },
+    { icon: "scroll-text", label: "Logs", note: "What did the server actually do?" },
+  ]}
+/>
+
+## Error tracking
+
+It catches crashes in the browser and on the server, groups identical ones, and emails you about new ones.
+
+<Tools cols={3}>
+<Tool name="sentry" for="Error tracking" href="https://sentry.io">Free Developer plan: 5,000 errors a month, one user, 30 days of history (December 2026). Check the [pricing page](https://sentry.io/pricing/) for current limits.</Tool>
+</Tools>
+
+<Steps>
+
+1. **Create a Sentry project.** Make a free account at [sentry.io](https://sentry.io) and add a project for your framework.
+2. **Run the wizard.** In your project folder, for Next.js:
+
+   ```bash
+   npx @sentry/wizard@latest -i nextjs
+   ```
+
+   Other frameworks are in the [Sentry platform docs](https://docs.sentry.io/platforms/).
+3. **Gitignore the token.** The wizard may write an auth token into a file like `.env.sentry-build-plugin`. That's a secret. Check it's in `.gitignore` before you commit (see [Secrets](/howtovibe/security/secrets/)).
+4. **Trigger a test error.** Deploy, use the example page the wizard adds, and confirm the error shows up in Sentry.
+5. **Check alerts.** In **Alerts**, make sure you get an email for new issues.
+
+</Steps>
+
+:::caution[Don't send personal data to Sentry]
+Leave "send default PII" off unless you have a reason, and never log passwords, tokens or card numbers. With UK or EU users, mention error tracking in your privacy notice.
+:::
+
+Your host's own error views (Vercel's Observability tab, Cloudflare's Workers logs) are fine to start with. PostHog and Bugsnag are alternatives. Pick one and stop shopping.
+
+## Uptime checks
+
+An uptime monitor visits your site every few minutes from outside and emails you if it stops answering. It catches what error tracking can't: an expired domain, a paused database, a host outage.
+
+| Service | Free plan (December 2026) |
+|---|---|
+| [UptimeRobot](https://uptimerobot.com/pricing/) | 50 monitors, checked every 5 minutes, personal and commercial use. |
+| [Better Stack](https://betterstack.com/pricing) | 10 monitors and heartbeats, one status page. |
+
+<Steps>
+
+1. **Add an HTTP(S) monitor** for your production URL, such as `https://yourapp.com`.
+2. **Add a health route monitor** for a page that touches the database, so you know the whole stack works. Ask your agent:
+
+   <Prompt title="Health route">
+
+   ```text
+   Add a /api/health route that runs one cheap database query and returns 200 if it works, 500 if not. No auth needed, return no data.
+   ```
+
+   </Prompt>
+3. **Send alerts to your email**, and your phone if the app supports it.
+
+</Steps>
+
+:::tip
+Supabase free projects with very little activity get paused after about a week. A daily health check may help but isn't guaranteed to stop a pause. If people depend on the app, a paid plan is the honest fix. See [Costs](/howtovibe/after-launch/costs/).
+:::
+
+## Logs
+
+Logs are what your server prints while it works. When something breaks and Sentry has nothing, start here.
+
+| Host | Where the logs are |
+|---|---|
+| Vercel | Project, then **Logs**. Or `vercel logs <deployment-url>`. |
+| Cloudflare Workers | Dashboard, your Worker, then **Logs**. Or `npx wrangler tail` to stream live. |
+| Supabase | Project, then **Logs** (API, Postgres, Auth and Edge Functions each have their own). |
+
+- Log **events**, not data: `"booking created", { bookingId }`, not the whole user object.
+- Never log secrets, passwords or full request headers (they hold session cookies).
+- Free plans keep logs briefly. Vercel Hobby keeps runtime logs for one hour and Pro for one day ([Vercel Hobby plan](https://vercel.com/docs/plans/hobby)). Investigate soon, or let Sentry keep the errors.
+
+Write down where each of these lives in your README or `docs/infra/INFRA.md` (created by groundwork's [infra phase](/howtovibe/toolkit/groundwork/)), so future you knows where to look at 2am.
+
+## Check yourself
+
+<Checklist id="after-launch-monitoring" title="Monitoring is working">
+
+- A test error shows up in Sentry and you got an email about it.
+- An uptime monitor watches your production URL and a health route.
+- You know where your host's logs are and have looked at them once.
+- Your error tracker and logs don't record passwords, tokens or keys.
+- The Sentry auth token (if any) is gitignored.
+
+</Checklist>
+
+## Next
+
+[Backups](/howtovibe/after-launch/backups/)

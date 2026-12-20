@@ -1,0 +1,78 @@
+---
+title: Models
+description: Which kind of AI model to use for planning, building and reviewing, in tiers.
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="you can pick a model tier for planning, building and reviewing, and know where to check current names." />
+
+A coding agent is the tool (Claude Code, Codex, Cursor) plus the model underneath, the AI brain that reads your code and writes answers. You can often pick the model. Pick by tier, so it stays true when names change.
+
+## Think in tiers
+
+| Tier | Good at | Downsides | Use it for |
+| --- | --- | --- | --- |
+| **Big reasoning** | Hard thinking, tricky bugs, spotting mistakes | Slower, costs more allowance | Planning, architecture, hard bugs, security review |
+| **Balanced** | Most everyday coding | Can miss subtle problems | Building features (the default) |
+| **Small and fast** | Quick simple jobs | Confused by big tasks | Renaming, formatting, boilerplate, summaries |
+
+At the time of writing (December 2026) you'll meet three families most. Each page lists current names and what they're for. Prices change often, so check there, not here.
+
+<Tools cols={3}>
+<Tool name="claude" for="Anthropic Claude" href="https://docs.claude.com/en/docs/about-claude/models">The model behind Claude Code. Official model list.</Tool>
+<Tool name="chatgpt" for="OpenAI GPT" href="https://platform.openai.com/docs/models">Behind Codex and ChatGPT. Official model list.</Tool>
+<Tool name="gemini" for="Google Gemini" href="https://ai.google.dev/gemini-api/docs/models">Official model list.</Tool>
+</Tools>
+
+:::note[Benchmarks aren't your project]
+Leaderboards tell you who wins a test. Try two models on one real task from your app and see whose diffs you prefer.
+:::
+
+## Match model to job
+
+<Flow
+  label="Plan, build, review"
+  items={[
+    { icon: "brain", label: "Plan", note: "Big model. A bad plan wastes everything after it." },
+    { icon: "hammer", label: "Build", note: "Balanced model, with a clear plan and small steps." },
+    { icon: "scan-search", label: "Review", note: "Big model, ideally a different family." },
+  ]}
+/>
+
+Use the small model for chores like find-and-replace, test boilerplate and commit messages. A reviewer from another family catches different mistakes, see [Orchestration](/howtovibe/agents/orchestration/). Planning is covered in [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+
+## Context size
+
+Each model has a context window: how much text it can hold at once (prompt, files read, conversation so far). Bigger helps, but a stuffed window makes any model slower and more distracted. Start fresh sessions often ([How agents read your project](/howtovibe/prompting/how-agents-read/)).
+
+## How to switch
+
+- **Claude Code:** type `/model`, or start with `claude --model <name>` using a name from the official page. See the [model config docs](https://code.claude.com/docs/en/model-config).
+- **Codex CLI:** use its model setting or `/model` command. See the [Codex repo](https://github.com/openai/codex).
+- **Cursor, OpenCode, T3 Code:** pick from the dropdown. T3 Code can change model mid-thread ([T3 Code](/howtovibe/agents/t3code/)).
+
+## Rules of thumb
+
+- Don't pay for the biggest model on every message. Escalate when the cheaper one is stuck.
+- If a model fails the same thing twice, switch model or try a [fresh session](/howtovibe/prompting/when-it-goes-wrong/) rather than rewording a fifth time.
+- A newer name isn't automatically better for your task. Test.
+- A model can sound sure and be wrong. Tests and [reviews](/howtovibe/prompting/reviewing-ai-code/) tell you.
+
+<Checklist id="agents-models" title="Check yourself">
+
+- You can say which tier you'd use to plan, build and review.
+- You know where to look up current model names.
+- You've tried a second model on a real task.
+
+</Checklist>
+
+## Next
+
+[T3 Code](/howtovibe/agents/t3code/)

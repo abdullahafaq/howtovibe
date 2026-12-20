@@ -1,0 +1,180 @@
+---
+title: vibepatrol
+description: A zero-dependency safety scanner that finds leaked keys and open databases in AI-built apps.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="your project scanned, and every finding explained in plain English." time="About 5 minutes" need="Node.js 20 or newer" />
+
+vibepatrol reads your project, finds the mistakes that leak keys, data and money, and tells you what's wrong, why it matters and how to fix it. Is your OpenAI key sitting in browser code? Can anyone read your Supabase table? Did `.env` just go to GitHub? It checks a short list of these in one command.
+
+<Tools>
+<Tool name="vibepatrol" for="Package" href="https://github.com/abdullahafaq/vibepatrol">npm package `vibepatrol`, GitHub Action `abdullahafaq/vibepatrol@v0`. MIT licence. No install, no config, no account.</Tool>
+<Tool name="node" for="Needs" href="https://nodejs.org">Node.js 20 or newer.</Tool>
+</Tools>
+
+## Run it
+
+From the root of your project:
+
+```bash
+npx vibepatrol
+```
+
+Scan another folder:
+
+```bash
+npx vibepatrol ./path/to/app
+```
+
+Read the full story on one finding:
+
+```bash
+npx vibepatrol explain VP005
+```
+
+It runs fully offline: no network requests, no telemetry, zero runtime dependencies. It never prints a whole secret, only the known prefix and last four characters, like `sk-ant-••••••••3f2a`.
+
+## Read the result
+
+Each finding shows a severity, a rule ID, the file and line, and three plain lines.
+
+```text
+  ✖ CRITICAL  VP002  Secret exposed through a public env variable
+    src/lib/summarise.ts:4   VITE_OPENAI_API_KEY is used here and is shipped to the browser
+    Why  Prefixes like NEXT_PUBLIC_, VITE_, EXPO_PUBLIC_ and REACT_APP_ mean "copy this value
+         into the JavaScript bundle".
+    Fix  Drop the public prefix, use the variable only in server code, and rotate the key.
+```
+
+| Severity | What it means |
+| --- | --- |
+| critical | Someone can take your money or data today. Fix before you deploy. |
+| high | A real hole one small step from being abused. Fix this week. |
+| medium | Risky. Often fine in development, but shouldn't reach production as is. |
+| low | Hygiene. Not a hole alone, but it makes the bad ones more likely. |
+
+Fix critical ones first. If a real key was ever committed or shipped, **rotate it** (make a new one, kill the old one) before anything else. Deleting the file doesn't help. See [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+
+## The 14 rules
+
+IDs `VP001` to `VP014` are stable, so you can use them in scripts and CI. List them with `npx vibepatrol rules`.
+
+| ID | Severity | What it looks for |
+| --- | --- | --- |
+| VP001 | critical | Secret key hardcoded in code (Anthropic, OpenAI, Stripe, AWS, GitHub, Slack, private keys, Supabase service role) |
+| VP002 | critical | Secret exposed through a public env variable (`NEXT_PUBLIC_`, `VITE_`, `EXPO_PUBLIC_` and friends) |
+| VP003 | critical | `.env` file committed, or not covered by `.gitignore` |
+| VP004 | high | AI SDK called straight from the browser (`dangerouslyAllowBrowser: true`) |
+| VP005 | high | Supabase table without Row Level Security |
+| VP006 | critical | Supabase service role key used in browser code |
+| VP007 | critical | Firebase rules let anyone read or write |
+| VP008 | medium | CORS open to every website |
+| VP009 | high | SQL built by gluing strings together (SQL injection) |
+| VP010 | medium | Code that runs or renders untrusted input (`eval`, `dangerouslySetInnerHTML`, `innerHTML`, `v-html`) |
+| VP011 | low | Missing or thin `.gitignore` |
+| VP012 | high | Weak or hardcoded auth secret (JWT, sessions, NextAuth) |
+| VP013 | medium | Debug mode left on (Django, Flask, Express) |
+| VP014 | critical | Private key or credentials file in the project (`.pem`, `id_rsa`, service account JSON) |
+
+Some rules change severity: VP008 rises to high when cookies are allowed too, and VP003 and VP014 drop to high when the file isn't committed yet. The ideas behind them: [the big ten](/howtovibe/security/the-big-ten/), [secrets](/howtovibe/security/secrets/) and [Supabase RLS](/howtovibe/security/supabase-rls/).
+
+## Commands and options
+
+```text
+vibepatrol [path]               scan path (default .)
+vibepatrol scan [path]          same
+vibepatrol explain <RULE_ID>    print a rule's title, severity, why, fix, docs link
+vibepatrol rules                list all rules
+vibepatrol init [path]          add a GitHub Actions workflow and print how to add a pre-commit hook
+```
+
+| Option | What it does |
+| --- | --- |
+| `-f, --format <text\|json\|sarif\|markdown>` | Output format. Default `text`. |
+| `-o, --output <file>` | Write the report to a file. |
+| `--fail-on <critical\|high\|medium\|low\|none>` | Exit 1 if anything is at or above this level. Default `high`. |
+| `--ignore <VP001,VP008>` | Skip these rules. |
+| `--no-color` | Plain output. |
+| `-q, --quiet` | Only findings and the summary line. |
+
+Exit code `0` means nothing at or above `--fail-on`, `1` means findings, `2` means a usage or runtime error. To skip files or folders every run, list them in a `.vibepatrolignore` file in your project root (gitignore-style).
+
+:::caution
+Silencing a real secret doesn't make it safe. If a key was ever committed, rotate it.
+:::
+
+## Run it in CI
+
+<Steps>
+
+1. **Generate the workflow.** It writes `.github/workflows/vibepatrol.yml` and never overwrites an existing file:
+
+   ```bash
+   npx vibepatrol init
+   ```
+2. **Or write it yourself:**
+
+   ```yaml
+   name: vibepatrol
+   on: [push, pull_request]
+
+   permissions:
+     contents: read
+     security-events: write
+     actions: read
+
+   jobs:
+     scan:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - uses: abdullahafaq/vibepatrol@v0
+           with:
+             fail-on: high
+   ```
+
+</Steps>
+
+The action fails the job on anything high or worse and uploads a SARIF report, so findings show in your repo's **Security** tab and inline on pull requests. That upload works on public repos, and on private repos with GitHub Code Security on. Elsewhere it's skipped with a warning and the check still runs. Set `sarif: false` to turn it off. `npx vibepatrol init` also prints how to add a local pre-commit hook. See vibepatrol's [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md) and the course's [CI chapter](/howtovibe/ship/ci/).
+
+## Honest limits
+
+:::caution[A clean scan is not a security audit]
+vibepatrol catches a specific list of common, costly mistakes. It doesn't prove your app is secure. For payments, health data or anything sensitive, get a real review.
+:::
+
+- It reads code, not your running app, so it can't see a missing "is this user allowed?" check.
+- It doesn't check dependencies for known vulnerabilities. Use `npm audit` or Dependabot.
+- It can't see live config: RLS turned off in the Supabase dashboard, or a secret set in your host's dashboard.
+- It reads your files as they are now, not git history. A key you deleted last week may still sit in an old commit.
+- It guesses what's "client-side" from file paths. Right for common layouts, possibly wrong for unusual ones.
+- Pattern matching has false positives and negatives. Report them on the [issues page](https://github.com/abdullahafaq/vibepatrol/issues).
+
+## Where it fits
+
+- **Check:** run it before every deploy. See [scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
+- **Structure:** put `npx vibepatrol` in your [`AGENTS.md`](/howtovibe/structure/agents-md/) commands and your [checks](/howtovibe/structure/tests-and-checks/).
+- **Plan:** [groundwork](/howtovibe/toolkit/groundwork/) adds it to its CI file as `npx --yes vibepatrol@latest --fail-on high`.
+
+## Check yourself
+
+<Checklist id="toolkit-vibepatrol" title="Before you move on">
+
+- You've run `npx vibepatrol` on your project.
+- Every critical finding is fixed, and any exposed key is rotated.
+- vibepatrol runs in CI and fails on high.
+- You know a clean scan isn't a full audit.
+
+</Checklist>
+
+## Next
+
+[Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/)

@@ -1,0 +1,97 @@
+---
+title: The big ten
+description: The ten mistakes that leak keys, data and money in vibe-coded apps, and which vibepatrol rule catches each.
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+<Glance outcome="you can name the ten most common security mistakes in AI-built apps and know which ones a scanner will catch." />
+
+Most security disasters in AI-built apps are not clever hacks. They are the same ten boring mistakes, made because the AI wrote code that worked and nobody looked twice.
+
+Run `npx vibepatrol explain VP005` (or any rule ID) for the full story on a rule.
+
+<Tools cols={2}>
+<Tool name="vibepatrol" for="free scanner" href="/howtovibe/toolkit/vibepatrol/">Scans your project for many of these in one command. Some, like logic bugs, still need your own eyes.</Tool>
+<Tool name="supabase" for="database lock" href="/howtovibe/security/supabase-rls/">Numbers 5 and 6 live here. Row Level Security is the main lock.</Tool>
+</Tools>
+
+## The list
+
+| # | Mistake | What happens | Rule |
+|---|---|---|---|
+| 1 | A secret key written into the code | Anyone who sees the code can use the key as you | VP001 |
+| 2 | A secret in a public env variable (`NEXT_PUBLIC_`, `VITE_`) | The key is copied into the JavaScript every visitor downloads | VP002 |
+| 3 | `.env` committed to GitHub | Bots scrape new commits for keys within minutes | VP003, VP011 |
+| 4 | An AI API called from the browser | Visitors copy your AI key and run up your bill | VP004 |
+| 5 | Supabase tables with Row Level Security off | Anyone with your site URL can read or delete every row | VP005 |
+| 6 | The Supabase service role (secret) key in browser code | A master key that skips every rule, given to every visitor | VP006 |
+| 7 | Firebase rules left in "test mode" | Anyone can read and overwrite the database | VP007 |
+| 8 | Login checks only in the browser | Users skip the check and call your API directly | None |
+| 9 | User input glued into SQL or HTML | SQL injection and cross-site scripting (XSS) | VP009, VP010 |
+| 10 | No limits on anything that costs money | One script, one night, one huge bill | None |
+
+vibepatrol also flags CORS open to every website (VP008), weak or hardcoded login secrets (VP012), debug mode left on (VP013) and private key files in your project (VP014).
+
+## In plain words
+
+**1. Hardcoded secrets.** A secret key is a password that lets code use a paid service like Anthropic, OpenAI or Stripe. Typed into a source file, it is in git forever. Fix: [keep secrets in env variables](/howtovibe/security/secrets/).
+
+**2. Public env prefixes.** `NEXT_PUBLIC_` (Next.js) and `VITE_` (Vite) mean "put this in the browser". When an AI says "it works now, I added `NEXT_PUBLIC_`", it may have just published your key.
+
+**3. Committed `.env` files.** If `.env` is not in `.gitignore`, one `git add .` sends it to GitHub. Deleting it later does not help, because it stays in the history.
+
+**4. AI calls from the browser.** The browser would need your key, so every visitor gets it. Call the model from your own server route. See [AI features](/howtovibe/security/ai-features/).
+
+**5. Row Level Security off.** Supabase lets the browser talk to your database. That is safe only when RLS decides which rows each user may see. See [Supabase RLS](/howtovibe/security/supabase-rls/).
+
+**6. Service role key in the browser.** The secret key (`service_role` in older projects) skips RLS completely. Never put it in browser code.
+
+**7. Open Firebase rules.** "Test mode" lets anyone read and write everything until a date you forgot. Your Firebase web config is public by design, so the rules are the only lock.
+
+**8. Checks only in the browser.** Hiding the "Delete" button is not security. Every "is this person allowed?" check must run on the server. See [Auth](/howtovibe/security/auth/).
+
+**9. Injection.** User text in an SQL query lets a user change the query. User text rendered as raw HTML lets a user run a script in other people's browsers. Use query parameters and render text as text.
+
+**10. No spending limits.** AI, image, email and SMS APIs cost money per call. Add rate limits and set spending caps at every provider.
+
+## Use this page
+
+<Steps>
+
+1. **Run the scanner**
+
+   ```bash
+   npx vibepatrol
+   ```
+
+2. **Fix anything critical** before you deploy again. See [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
+
+3. **Check 8 and 10 by hand.** Ask: "If someone skipped my frontend and called my API directly, what could they do?"
+
+</Steps>
+
+:::caution[A clean scan is not an audit]
+vibepatrol catches a specific list of common, costly mistakes. If you handle payments, health data or anything sensitive, get a review from someone who does this for a living.
+:::
+
+<Checklist id="security-the-big-ten" title="Check yourself">
+
+- You can explain in one sentence why a public env prefix and a missing RLS policy are dangerous.
+- `npx vibepatrol` shows no critical or high findings.
+- Every API route that changes data checks who the user is, on the server.
+- Every paid API you use has a spending limit.
+
+</Checklist>
+
+New words are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Secrets and env vars](/howtovibe/security/secrets/)

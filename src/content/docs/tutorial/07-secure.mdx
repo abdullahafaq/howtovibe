@@ -1,0 +1,201 @@
+---
+title: "Step 7: scan it and add it to CI"
+description: Run vibepatrol, cause and fix a real finding, and make GitHub scan every pull request.
+sidebar:
+  order: 7
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+
+<Glance outcome="a clean vibepatrol scan, a CI check that runs it on every pull request, and a manual checklist worked through once." time="About 1 hour" need="Node.js 20 or newer" />
+
+Working code is not safe code. The usual failures are boring: a secret in a committed file, a table with RLS left off, a private key exposed through a `NEXT_PUBLIC_` variable. See [The big ten](/howtovibe/security/the-big-ten/) and [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
+
+<Tools cols={3}>
+<Tool name="vibepatrol" for="Scanner" href="https://github.com/abdullahafaq/vibepatrol">Runs on your machine and sends nothing anywhere. No install, no sign-up.</Tool>
+<Tool name="actions" for="CI" href="https://docs.github.com/en/actions">Runs the scan on every push and pull request.</Tool>
+<Tool name="supabase" for="Test the rules" href="https://supabase.com/docs/guides/local-development">Your pgTAP tests prove the access rules still hold.</Tool>
+</Tools>
+
+## Run the scan
+
+<Steps>
+
+1. **Branch and scan.**
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c chore-security-scan
+   npx vibepatrol
+   ```
+
+2. **Read the result.** A clean StudyBuddy ends with `No issues found`, plus a reminder that a clean scan is not a full security review. Each finding says what is wrong, why it matters and how to fix it. Fix anything critical or high before moving on.
+
+</Steps>
+
+## Cause a finding on purpose
+
+You learn the output fastest by seeing it fail. This is safe on a branch you throw away.
+
+<Steps>
+
+1. **Add a table that forgets RLS and scan.**
+
+   ```bash
+   echo "create table public.notes (id uuid primary key, body text);" > supabase/migrations/99999999999999_scan_demo.sql
+   npx vibepatrol
+   ```
+
+   You should see a **high** finding, `VP005` ("Supabase table without Row Level Security"), pointing at that file, and the scan exits with an error.
+
+2. **Read the explanation.**
+
+   ```bash
+   npx vibepatrol explain VP005
+   ```
+
+3. **Delete the demo and scan again.**
+
+   ```bash
+   rm supabase/migrations/99999999999999_scan_demo.sql
+   npx vibepatrol
+   ```
+
+   Back to clean. vibepatrol never prints a whole secret, only the known prefix and last four characters. Never paste a real key into a file just to test a scanner.
+
+</Steps>
+
+:::danger[Do not commit the demo]
+Run `git status` and make sure the demo file is gone before you commit.
+:::
+
+## Check by hand
+
+A scanner catches patterns. It cannot know your app's rules. Go through this once:
+
+| Check | How |
+|---|---|
+| `.env.local` is not tracked | `git ls-files \| grep env` shows only `.env.example` |
+| No secret in git history | `git log --all -p \| grep -i "sb_secret\|service_role"` prints nothing |
+| No secret in a public variable | Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` carry the prefix |
+| RLS on every table | Studio shows it on all five tables, and `npx supabase test db` still passes |
+| Cheat attempts fail | Repeat the "try to break it" table from step 6 |
+| Dependencies are sane | `npm audit` shows nothing critical; if it does, ask your agent for the smallest safe upgrade |
+| Errors do not leak | Trigger an error: the page shows a friendly message, not a stack trace or SQL |
+
+If one fails, give the agent the exact finding:
+
+<Prompt title="Fix a scan finding">
+
+```text
+Goal: fix the vibepatrol finding below and nothing else.
+
+Context: [paste the full finding, including file and line]
+
+Constraints: do not weaken, skip or delete any RLS policy, test or CI check to
+make it pass. Do not add packages. Do not touch unrelated files.
+
+Done when: npx vibepatrol reports no finding for this rule, and
+npx supabase test db, npm test and npm run build still pass.
+Explain the fix in two sentences.
+```
+
+</Prompt>
+
+If you ever find a real secret in your history, follow [I leaked a key](/howtovibe/security/i-leaked-a-key/): **rotate it first**, clean up second.
+
+## Run it in CI
+
+First look for `vibepatrol` in `.github/workflows/ci.yml`. groundwork may already run it, and then you are done. Otherwise:
+
+<Steps>
+
+1. **Generate the workflow.**
+
+   ```bash
+   npx vibepatrol init
+   ```
+
+   It creates `.github/workflows/vibepatrol.yml` and never overwrites an existing file.
+
+2. **Check what it wrote.** It should look like this:
+
+   ```yaml
+   name: vibepatrol
+   on: [push, pull_request]
+
+   permissions:
+     contents: read
+     security-events: write
+     actions: read
+
+   jobs:
+     scan:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - uses: abdullahafaq/vibepatrol@v0
+           with:
+             fail-on: high
+   ```
+
+   The job fails on anything **high** or worse. Uploading findings to the GitHub Security tab works on public repos and private repos with GitHub Code Security. Elsewhere the upload is skipped with a warning and the check still runs. You can also set `sarif: false`. See [CI](/howtovibe/ship/ci/) and the [vibepatrol CI docs](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md).
+
+3. **Commit, push and open a pull request.**
+
+   ```bash
+   git add .github
+   git commit -m "chore: run vibepatrol in CI"
+   git push -u origin chore-security-scan
+   ```
+
+4. **Prove CI can fail.** On a scratch branch, add the demo migration again, push, and watch the check go red. Close that pull request without merging. A check you have never seen fail is one you cannot trust.
+
+5. **Require the checks.** In the repo's **Settings**, under **Branches** (or **Rules**), require CI and vibepatrol to pass before merging into `main`. See [Git workflow](/howtovibe/structure/git-workflow/).
+
+</Steps>
+
+## Get a second review
+
+The agent that wrote the code is the worst reviewer of it. Start a **fresh session**, ideally a different model:
+
+<Prompt title="Adversarial review">
+
+```text
+Goal: review the access rules and auth code of this repo as an attacker would.
+
+Context: read AGENTS.md, docs/security/THREAT-MODEL.md, supabase/migrations/,
+src/server/ and src/proxy.ts.
+
+Constraints: do NOT change any files. Report only.
+
+Done when: you list, ranked by severity, anything that lets one student see or
+change another student's data, bypass a booking rule, or trust the browser
+instead of the server. For each, give the file, the line and a suggested fix.
+If you find nothing, say what you checked.
+```
+
+</Prompt>
+
+Treat its list as leads, not truth. Verify each one yourself before changing anything. See [Orchestration](/howtovibe/agents/orchestration/).
+
+<Checklist id="tutorial-secure" title="Done when">
+
+- `npx vibepatrol` reports no critical or high findings.
+- You saw `VP005` fire on the demo and clear after you removed it, and the demo is not committed.
+- A vibepatrol check exists in `.github/workflows/` and is green on `main`.
+- `git ls-files | grep env` lists only `.env.example`.
+- You can explain why a clean scan does not mean "secure".
+- You know the first thing to do if a key leaks: rotate it.
+
+</Checklist>
+
+## Next
+
+[Step 8: deploy StudyBuddy](/howtovibe/tutorial/08-deploy/)

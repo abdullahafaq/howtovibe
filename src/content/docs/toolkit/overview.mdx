@@ -1,0 +1,96 @@
+---
+title: The toolkit
+description: Three small free tools that take you from idea to launch.
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you know which of the three tools to use, and when." />
+
+howtovibe teaches the method. Three small, free, open-source tools by the same author do the boring parts for you. Each covers a different stage and works on its own. None is required: everything they do, this course also shows you by hand.
+
+<Tools cols={3}>
+<Tool name="specstarter" for="Spec, in the browser" href="/howtovibe/toolkit/specstarter/">Six clicks turn your idea into a clean spec prompt. No AI, all templates.</Tool>
+<Tool name="groundwork" for="Plan and set up" href="/howtovibe/toolkit/groundwork/">A Claude Code plugin with 10 skills. It interviews you and writes the kickoff docs and repo setup. Runs inside your agent.</Tool>
+<Tool name="vibepatrol" for="Check" href="/howtovibe/toolkit/vibepatrol/">`npx vibepatrol` and a GitHub Action scan your code for leaked keys and open databases. Runs offline, no AI.</Tool>
+</Tools>
+
+## One pipeline
+
+<Flow
+  label="Idea to launch"
+  items={[
+    { icon: "lightbulb", label: "Idea", note: "What you want to build" },
+    { logo: "specstarter", label: "specstarter", note: "Spec prompt in 2 minutes", href: "/howtovibe/toolkit/specstarter/" },
+    { logo: "groundwork", label: "groundwork", note: "PRD, design, threat model, repo with CI", href: "/howtovibe/toolkit/groundwork/" },
+    { icon: "hammer", label: "Build", note: "You and your agent, one small task at a time" },
+    { logo: "vibepatrol", label: "vibepatrol", note: "Scan before every deploy and on every push", href: "/howtovibe/toolkit/vibepatrol/" },
+    { icon: "rocket", label: "Ship", note: "Deploy, monitor, back up, keep updated", href: "/howtovibe/ship/where-to-host/" },
+  ]}
+/>
+
+The course lines up with it: [Plan](/howtovibe/plan/why-plan/) and [Structure](/howtovibe/structure/folder-structure/) cover specstarter and groundwork, [Prompting](/howtovibe/prompting/how-agents-read/) and [Agents](/howtovibe/agents/pick-your-tools/) cover the build, [Security](/howtovibe/security/the-big-ten/) covers vibepatrol (and much it can't), and [Ship](/howtovibe/ship/where-to-host/) and [After launch](/howtovibe/after-launch/monitoring/) cover the rest. [The path](/howtovibe/start/the-path/) walks through it all.
+
+## Which should I use?
+
+| Your situation | Use |
+|---|---|
+| You have an idea and want to start in Lovable, Bolt, Cursor or Claude Code today. | specstarter, then build. Run vibepatrol before you share it. |
+| A project you care about: uni project, real users, portfolio piece. | specstarter for a first draft, groundwork for the full plan, then build with vibepatrol in CI. |
+| You use Claude Code (or Codex) and want the proper setup. | groundwork. specstarter is optional. |
+| You already built something and want to know if it's safe. | vibepatrol now. Then `/groundwork-review` or `/groundwork-security` for a deeper look. |
+| You're teaching a class. | All three. They're MIT licensed, so fork and customise. |
+
+## Where they overlap
+
+Two places touch the same ground.
+
+### specstarter vs `/groundwork-brief`
+
+| | specstarter | `/groundwork-brief` |
+|---|---|---|
+| How | A form with sensible defaults, six steps. | An interview. Your agent asks one question at a time and pushes back on scope. |
+| Time | About two minutes. | Longer, depending on mode (Guided or Express). |
+| AI | None. Runs in your browser. | Runs in your agent and uses your normal usage. |
+| Output | One spec prompt, plus an optional `AGENTS.md`. | `docs/product/PRD.md`: problem, personas, stories, MVP and "not in v1", metrics, risks. |
+
+They aren't competitors. **Feed specstarter's output into groundwork.** Make the spec, start groundwork, and paste it when it asks what you're building (or save it as `SPEC.md` first and say so). groundwork skips questions your spec already answers. If you'll never run groundwork, specstarter alone still beats a one-line prompt.
+
+### `/groundwork-security` vs vibepatrol
+
+| | `/groundwork-security` | vibepatrol |
+|---|---|---|
+| When | Before you build. | While and after you build, every push. |
+| Looks at | Your plan: data, who can do what, where money is at risk. | Your code: the actual files. |
+| Output | `docs/security/THREAT-MODEL.md`. | Findings VP001 to VP014 with why and how to fix. |
+| Catches | Design mistakes: "any signed-in user can see every booking". | Code mistakes: a service role key in a browser file, a table with RLS off. |
+
+One **plans** security, the other **checks** it. A good plan doesn't stop your agent pasting a key into a component, and a clean scan doesn't mean the design is safe. groundwork's threat model recommends vibepatrol, and its scaffold phase adds it to your CI. Neither is a full audit: for payments, health data or anything sensitive, get a human expert.
+
+## What they don't do
+
+- Write your app's features. That's you and your agent. See [Small steps](/howtovibe/prompting/small-steps/).
+- Deploy for you. See [Ship it](/howtovibe/ship/where-to-host/).
+- Check dependencies for known vulnerabilities. Use Dependabot and `npm audit` ([Keep it updated](/howtovibe/after-launch/keep-it-updated/)).
+
+The tutorial uses all three on one app, StudyBuddy: [specstarter](/howtovibe/tutorial/01-spec/), then [groundwork](/howtovibe/tutorial/02-plan/), then building, then [vibepatrol](/howtovibe/tutorial/07-secure/).
+
+## Check yourself
+
+<Checklist id="toolkit-overview" title="Before you move on">
+
+- You can say which stage each tool covers.
+- You know to feed the specstarter spec into groundwork.
+- You know a clean vibepatrol scan is not a full security audit.
+
+</Checklist>
+
+## Next
+
+[specstarter](/howtovibe/toolkit/specstarter/)

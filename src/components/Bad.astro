@@ -1,0 +1,9 @@
+---
+import Icon from "./Icon.astro";
+interface Props { title?: string }
+const { title = "Weak" } = Astro.props;
+---
+<div class="hv-side hv-side--bad">
+  <p class="hv-side__head"><Icon name="x" />{title}</p>
+  <div class="hv-side__body"><slot /></div>
+</div>

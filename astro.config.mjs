@@ -12,7 +12,17 @@ export default defineConfig({
         "Learn to vibe code the proper way: plan, structure, prompt, secure and ship like an engineer.",
       logo: { src: "./src/assets/mark.svg", alt: "howtovibe" },
       favicon: "/favicon.svg",
-      customCss: ["./src/styles/custom.css"],
+      customCss: ["./src/styles/font.css", "./src/styles/theme.css"],
+      components: { PageTitle: "./src/components/PageTitle.astro" },
+      expressiveCode: {
+        themes: ["github-dark-default", "github-light"],
+        defaultProps: { wrap: true },
+        styleOverrides: {
+          borderRadius: "12px",
+          codeFontSize: "0.9rem",
+          frames: { shadowColor: "transparent" },
+        },
+      },
       social: [
         { icon: "github", label: "GitHub", href: "https://github.com/abdullahafaq/howtovibe" },
       ],

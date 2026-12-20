@@ -1,0 +1,24 @@
+---
+// A left-to-right pipeline of steps with icons. Wraps to a column on phones.
+import { ui, brand } from "../lib/icons";
+interface Item { label: string; note?: string; icon?: string; logo?: string; href?: string; current?: boolean }
+interface Props { items: Item[]; label?: string }
+const { items, label = "Steps in order" } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+<ol class="hv-flow not-content" aria-label={label}>
+  {items.map((it) => {
+    const svg = it.logo ? brand(it.logo).svg : ui(it.icon ?? "circle");
+    const href = it.href?.startsWith("/") && !it.href.startsWith(base) ? base + it.href : it.href;
+    const Tag = href ? "a" : "div";
+    return (
+      <li class:list={["hv-flow__item", { "is-current": it.current }]}>
+        <Tag class="hv-flow__card" href={href}>
+          <span class="hv-flow__icon" set:html={svg} />
+          <span class="hv-flow__label">{it.label}</span>
+          {it.note && <span class="hv-flow__note">{it.note}</span>}
+        </Tag>
+      </li>
+    );
+  })}
+</ol>

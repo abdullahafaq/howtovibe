@@ -1,0 +1,151 @@
+---
+title: When it goes wrong
+description: A calm plan for when the agent breaks things, loops, or ruins your project.
+sidebar:
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you have a calm plan for debugging, undoing damage and escaping a doom loop." />
+
+Sooner or later the agent will break something, fix it wrongly three times, or say a thing works when it doesn't. That's normal. Knowing what to do next is what saves your evening.
+
+## First: stop and look
+
+Don't send another "still broken, fix it". Instead:
+
+1. Read the exact error, in the terminal or the browser console (where a page prints its errors).
+2. Run `git status` and `git diff` to see what changed since the last good commit.
+3. Ask: did it work before the last change? If yes, the cause is in that diff.
+
+## The debugging loop
+
+<Flow
+  label="Debug in small turns"
+  items={[
+    { icon: "bug", label: "Reproduce", note: "Write down the steps that trigger it" },
+    { icon: "file-text", label: "Give evidence", note: "Full error, steps, expected, actual" },
+    { icon: "search", label: "Ask for the cause", note: "Not a fix yet" },
+    { icon: "wrench", label: "One small fix", note: "Run it again, repeat" },
+  ]}
+/>
+
+<Compare>
+<Bad title="Vague">
+
+```text
+it's broken, fix it
+```
+
+</Bad>
+<Good title="Evidence first">
+
+```md
+Explain why this happens in one or two sentences.
+Don't change any code yet.
+Steps: <1, 2, 3>. Error: <paste>.
+```
+
+</Good>
+</Compare>
+
+If the explanation sounds like a guess, ask what evidence supports it. Better still, ask for a failing test first, then the fix. A test that fails and then passes is real evidence. "Done!" is not.
+
+## Undo with git
+
+Git is your undo button, which is why you commit after every working step (see [Small steps](/howtovibe/prompting/small-steps/)).
+
+```bash
+git status                 # what changed?
+git diff                   # exactly which lines?
+git restore src/app.ts     # throw away changes to ONE file
+git restore .              # throw away changes to ALL tracked files
+git clean -fd              # delete new untracked files (check git status first)
+```
+
+Already committed something bad?
+
+```bash
+git log --oneline          # find the last good commit
+git revert <bad-commit>    # add a new commit that undoes it (safe, keeps history)
+```
+
+:::caution[Restore and clean can't be undone]
+They delete uncommitted work for good. Run `git status` first. To keep something, commit it to a throwaway branch (`git switch -c rescue`, then `git add -A && git commit -m "rescue"`) before you restore.
+:::
+
+## The doom loop
+
+The agent tries a fix, it fails, it tries a slightly different fix, it fails. Every failed attempt stays in the conversation, so the agent drowns in its own wrong ideas (see [How agents read your project](/howtovibe/prompting/how-agents-read/)).
+
+Signs you're in one:
+
+- The same error survived three attempts.
+- It keeps undoing and redoing the same change.
+- It adds workarounds, `try/catch` that hides the error, or deletes tests.
+- Replies get longer and less certain.
+
+Stop, don't push harder:
+
+<Steps>
+
+1. **Revert** to the last good commit with `git restore .`.
+2. **Start a fresh session** (`/clear` in Claude Code, or a new thread).
+3. **Write a new prompt** with what you learned.
+
+</Steps>
+
+<Prompt title="Fresh start after a doom loop">
+
+```md
+Fresh start. Read AGENTS.md first.
+
+Goal: make <the thing> work. Right now it fails.
+
+What I know:
+- Steps: <1, 2, 3>
+- Exact error: <paste>
+- Already tried and failed: <approach A, approach B>
+
+Don't change code yet. Give me your top two theories of the cause and
+how we could test each one. Wait for my OK.
+```
+
+</Prompt>
+
+## Other ways to get unstuck
+
+- **Shrink the problem.** Remove things until the bug disappears. The last thing you removed is the cause.
+- **Second opinion.** Paste the error and code into a different model (see [Orchestration](/howtovibe/agents/orchestration/)).
+- **Read the docs.** Agents often use an old API. Paste the current docs page into the prompt.
+- **Ask for a smaller step.** A task that's too big makes the agent flail.
+- **Walk away.** Ten minutes helps more than a tenth attempt.
+
+## What not to do
+
+- Don't let it "fix" a failing test by deleting or weakening it.
+- Don't accept a fix you don't understand. Ask "explain this change like I'm new".
+- Don't build on broken code. A clean base beats a heap of patches.
+- Never paste real secrets into a prompt to "help debug". Mask them first.
+
+<Checklist id="prompting-when-it-goes-wrong" title="Check yourself">
+
+- You can name the last commit where things worked.
+- You know `git restore` undoes uncommitted work and `git revert` undoes a commit.
+- After three failed attempts, you revert and start a fresh session.
+
+</Checklist>
+
+More prompts are in the [prompt library](/howtovibe/prompting/prompt-library/). Revert, branch and diff are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Prompt library](/howtovibe/prompting/prompt-library/)

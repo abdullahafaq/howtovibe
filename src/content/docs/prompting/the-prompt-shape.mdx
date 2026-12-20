@@ -1,0 +1,166 @@
+---
+title: "The prompt shape"
+description: Four parts in every coding prompt, so the agent stops guessing.
+sidebar:
+  order: 2
+---
+
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="a four-part template you can use for every prompt, plus copy-ready versions for features and bug fixes." time="Try it on your next prompt" />
+
+Bad results from coding agents mostly come from prompts that leave the agent guessing. You don't need magic words. You need to answer four questions, every time.
+
+<Flow
+  label="The four parts of a prompt"
+  items={[
+    { icon: "target", label: "Goal", note: "What should be true when this is done?" },
+    { icon: "folder-search", label: "Context", note: "Which files, docs or errors to read" },
+    { icon: "ban", label: "Constraints", note: "What it must not touch or change" },
+    { icon: "circle-check", label: "Done when", note: "Something you can run or see" },
+  ]}
+/>
+
+## Before and after
+
+<Compare>
+<Bad title="What most people type">
+
+```text
+add a leave group button
+```
+
+Where? What happens to the data? Can the owner leave? Tests? The agent guesses all of it, and you may not like the guesses.
+
+</Bad>
+<Good title="The prompt shape">
+
+```md
+Goal: a member can leave a study group from the group page.
+
+Context:
+- Group page: src/features/groups/GroupPage.tsx
+- Membership is the group_members table (docs/design/DESIGN.md)
+- Rules for this repo are in AGENTS.md
+
+Constraints:
+- The owner can't leave (show "Transfer ownership first").
+- Don't change the database schema or RLS policies.
+- Reuse Button and ConfirmDialog. No new packages.
+
+Done when:
+- Leave asks to confirm, removes my row, sends me to /groups.
+- lint, typecheck and tests pass, with a test for both cases.
+- You list the files you changed and why.
+```
+
+</Good>
+</Compare>
+
+One extra minute of writing saves three rounds of "no, not like that".
+
+## Why each part matters
+
+| Part | What it stops | Tip |
+| --- | --- | --- |
+| **Goal** | Scope creep. One outcome means no "tidying up" five other files. | Can't say it in one sentence? Split the task ([Small steps](/howtovibe/prompting/small-steps/)). |
+| **Context** | Wrong guesses. Pointing at the file is faster and cheaper than searching. | Paste the real error, not "it's broken". Add a screenshot for anything visual. |
+| **Constraints** | Breaking what already works. Beginners skip this one most. | "No new packages", "only touch `src/features/x/`", "never put secrets in code". |
+| **Done when** | Endless back and forth. The agent can check itself. | "Tests pass" is a check. "Make it nice" is not. |
+
+If you planned with [groundwork](/howtovibe/plan/plan-with-groundwork/), your docs already hold most of the context. You can just say "do task M1.3 from docs/roadmap/ROADMAP.md".
+
+## Copy a template
+
+<Tabs>
+<TabItem label="New feature">
+<Prompt title="New feature">
+
+```md
+Goal: <one sentence: what a user can do after this change>
+
+Context:
+- Read AGENTS.md first.
+- Relevant files: <paths>
+- Relevant docs: <PRD / design section>
+
+Constraints:
+- Keep the change small and inside <folder>.
+- No new packages, no schema changes, unless you ask first.
+- Follow the patterns already used in <similar file>.
+
+Done when:
+- <what I can see or click>
+- lint, typecheck and tests pass
+- you list the files you changed and anything you weren't sure about
+```
+
+</Prompt>
+</TabItem>
+<TabItem label="Bug fix">
+<Prompt title="Bug fix">
+
+```md
+Goal: fix <bug> so that <correct behaviour>.
+
+Context:
+- Steps to reproduce: <1, 2, 3>
+- What I expected: <...>
+- What happened instead: <...>
+- Full error:
+  <paste the exact error and stack trace>
+
+Constraints:
+- Find the cause before changing code. Tell me the cause in one or two sentences.
+- Fix the cause, not the symptom. Don't silence errors or delete tests.
+
+Done when:
+- A test reproduces the bug and now passes.
+- All other tests still pass.
+```
+
+</Prompt>
+</TabItem>
+<TabItem label="Plan first">
+<Prompt title="For anything that touches more than a couple of files">
+
+```md
+Before writing any code, read the relevant files and give me a short plan:
+which files you'll change, what you'll add, and any risks or questions.
+Wait for my OK.
+```
+
+</Prompt>
+
+In Claude Code you can also press `Shift+Tab` until plan mode is on, or start with `claude --permission-mode plan`. The agent reads and proposes, but doesn't edit.
+
+</TabItem>
+</Tabs>
+
+More in the [prompt library](/howtovibe/prompting/prompt-library/).
+
+:::tip[What doesn't matter]
+Politeness, capital letters and "you are a world-class engineer" make little difference. Clear facts do. Spend your effort on context and done when.
+:::
+
+<Checklist id="prompt-shape" title="Check your last prompt">
+
+- It had a goal you could say in one sentence.
+- It named the files or docs to look at.
+- It said what not to touch.
+- It ended with something you can run or see to prove it worked.
+
+</Checklist>
+
+Words like lint and typecheck are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Small steps: the build loop](/howtovibe/prompting/small-steps/)

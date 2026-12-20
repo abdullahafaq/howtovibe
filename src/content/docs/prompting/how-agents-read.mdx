@@ -1,0 +1,95 @@
+---
+title: How agents read your project
+description: What a coding agent sees, what a context window is, and why long sessions drift.
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you know what an agent can see, why it forgets, and how to stop it drifting." />
+
+A coding agent is not a person who has been on your project for three months. Every session starts blank, and it only knows your app once it reads something. Understand what it reads and what it forgets, and most "the AI went mad" moments stop being mysterious.
+
+## Model, agent, session
+
+<Flow
+  label="Three words people mix up"
+  items={[
+    { icon: "cpu", label: "Model", note: "The AI itself, like Claude Opus or GPT. Text in, text out, no memory between requests." },
+    { icon: "bot", label: "Agent", note: "A program around a model that can read files, run commands and edit code. Claude Code, Codex and Cursor are agents." },
+    { icon: "message-square", label: "Session", note: "One conversation. Close or clear it and it's gone. Only files on disk remain." },
+  ]}
+/>
+
+The key point: **the model only knows what is in the current conversation.** Your files, old chats and plans only count if the agent reads them into this session.
+
+## The context window
+
+The context window is the agent's working memory, measured in tokens (chunks of text, roughly three quarters of a word each). Everything lands in it:
+
+```text
+┌──────────────────── context window ────────────────────┐
+│ system instructions from the agent itself              │
+│ AGENTS.md / CLAUDE.md (your project rules)             │
+│ descriptions of installed skills and tools             │
+│ your messages                                          │
+│ every file the agent opened                            │
+│ every command it ran, and the output                   │
+│ every reply it wrote                                   │
+└────────────────────────────────────────────────────────┘
+```
+
+At the time of writing (December 2026), big models have very large windows (Anthropic lists 1 million tokens for its current models). So the problem is quality, not size. A window full of old errors, abandoned approaches and a 2,000-line log is a noisy room, and the model re-reads all of it every turn.
+
+When the window fills, agents **compact**: they swap the old conversation for a summary. Summaries lose detail, which is often when the agent "forgets" a rule you agreed an hour ago.
+
+## What it reads on its own
+
+- **The rules file.** Codex, Cursor, Copilot's coding agent, OpenCode and others read `AGENTS.md` at your repo root. Claude Code reads `CLAUDE.md`, which can just point at `AGENTS.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+- **Skill and tool names.** Only a one-line description, not the full instructions. More in [Skills, MCP and plugins](/howtovibe/agents/skills-mcp-plugins/).
+
+Everything else it has to search for, which costs tokens and can pick the wrong files. A clear folder layout and a [repo map](/howtovibe/structure/repo-map/) help it land on the right ones first time.
+
+## Why agents drift
+
+Drift is when the agent slowly stops doing what you asked: new style, invented folders, rewritten code that worked.
+
+1. **The rule was never written down.** You said it in a chat last Tuesday. Today's session never saw it.
+2. **The window is noisy.** Failed attempts pile up and the model starts copying them.
+3. **Compaction dropped the detail.** The summary kept "building a booking page" and lost "never touch payments".
+4. **The request was vague.** "Make it better" invites a big guess.
+5. **The task was too big.** "Build the whole dashboard" is hundreds of decisions you can't review.
+
+## What to do about it
+
+| Problem | Fix | Read |
+| --- | --- | --- |
+| Doesn't know your rules | Put them in `AGENTS.md`, keep it short | [AGENTS.md](/howtovibe/structure/agents-md/) |
+| Can't find the right files | Clear folders, a repo map | [Folder structure](/howtovibe/structure/folder-structure/) |
+| Vague request | Goal, context, constraints, done when | [The prompt shape](/howtovibe/prompting/the-prompt-shape/) |
+| Task too big | One small change at a time | [Small steps](/howtovibe/prompting/small-steps/) |
+| Noisy, long session | A fresh session per task | [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/) |
+
+Start with one habit: **one task, one session.** When a task is committed, clear the conversation (`/clear` in Claude Code, a new chat elsewhere) and begin the next one fresh.
+
+:::tip[Write it in the repo]
+A decision in a chat lasts one session. A decision in `docs/` or `AGENTS.md` lasts as long as the project.
+:::
+
+<Checklist id="prompting-how-agents-read" title="Check yourself">
+
+- You can explain model, agent and session.
+- You know the agent only knows what is in its window right now.
+- You know which file your agent reads at the start.
+- You can name two causes of drift and the fix for each.
+
+</Checklist>
+
+New words (context window, token, compacting) are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[The prompt shape: goal, context, constraints, done when](/howtovibe/prompting/the-prompt-shape/)

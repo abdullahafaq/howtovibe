@@ -1,0 +1,117 @@
+---
+title: Costs
+description: Put a spending cap or alert on every account that can charge you.
+sidebar:
+  order: 3
+---
+
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a cap or alert on every service that has your card." time="About 20 minutes" need="logins for your host, database and AI providers" />
+
+Most beginner apps cost nothing to run. The danger is the surprise bill: a leaked AI key, a loop calling an API ten thousand times, or a viral post on a pay-as-you-go plan. The story is nearly always the same: a card added "just in case", usage billing with no cap, then something goes wrong at 3am.
+
+The fix is a ceiling on every account that can charge you.
+
+## Caps and alerts
+
+| Setting | What it does | Use it for |
+|---|---|---|
+| **Hard limit / spend cap** | Stops the service when you hit the number. Your app may break, but your bank account doesn't. | AI APIs above all, or anything a bug or leak could run up. |
+| **Budget alert** | Emails you at 50%, 75%, 100% or similar. Stops nothing. | Everything else, so you spot trends early. |
+
+A sensible default: hard limits on AI APIs, alerts everywhere, and a monthly reminder to look at every billing page.
+
+## Provider by provider
+
+This is accurate at the time of writing (December 2026). Billing settings change often, so check the official pages.
+
+<Tabs>
+<TabItem label="Anthropic">
+
+<Logo name="claude" /> Claude API
+
+- Paid with **prepaid credits**. **Auto-reload** is optional: leave it off while you're learning. See [Anthropic's billing article](https://support.claude.com/en/articles/8977456).
+- Set **your own lower monthly limit** under [Spend limits in the Claude Console](https://platform.claude.com/spending/spend-limits). Past it, requests fail until next month or until you raise it. See the [rate limits docs](https://platform.claude.com/docs/en/api/rate-limits).
+- You can also set limits per **workspace**, so a test project can't eat your budget.
+
+</TabItem>
+<TabItem label="OpenAI">
+
+- Prepaid billing works the same way, and auto recharge is optional. The balance is **not** an instant cut-off, so you can go slightly negative. See [prepaid billing](https://help.openai.com/en/articles/8264644-how-can-i-set-up-prepaid-billing).
+- Each **project** can have a monthly budget. By default it only monitors. Turn on **Enforce a hard limit** to make requests fail at the budget. You can also limit a single API key. See [managing projects](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform).
+
+</TabItem>
+<TabItem label="Vercel">
+
+<Logo name="vercel" /> Vercel
+
+- Free **Hobby** has no billing. Go over its usage and you usually wait 30 days to use that feature again ([Hobby plan docs](https://vercel.com/docs/plans/hobby)). Hobby is for personal, non-commercial projects only ([fair use](https://vercel.com/docs/limits/fair-use-guidelines)).
+- On **Pro**, use [Spend Management](https://vercel.com/docs/spend-management). Add a budget and turn on **Pause production deployments** for a real cap. Without it, a budget only sends notifications. Vercel checks spend every few minutes, so set the budget a bit below your true maximum.
+- AI Gateway spend has its own budgets.
+
+</TabItem>
+<TabItem label="Cloudflare">
+
+<Logo name="cloudflare" /> Cloudflare
+
+- **Workers Free** has daily limits (100,000 requests a day at the time of writing). Over the limit, requests fail instead of costing you.
+- **Workers Paid** starts at $5 a month plus usage. A **spending limit** blocks new Worker requests once reached, and billing email alerts are separate. See [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/).
+- Static files on Pages and Workers static assets are free and unlimited at the time of writing.
+
+</TabItem>
+<TabItem label="Supabase">
+
+<Logo name="supabase" /> Supabase
+
+- **Free** doesn't charge you. You get two free projects, and quiet projects pause after about a week (you get an email first). See [project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
+- On **Pro**, the [Spend Cap](https://supabase.com/docs/guides/platform/cost-control) stops charges for going over quota on database size, egress and monthly active users. Keep it **on** unless you have a reason. Compute upgrades, Point-in-Time Recovery, custom domains and some add-ons are billed regardless.
+
+</TabItem>
+</Tabs>
+
+## Free tier traps
+
+| Trap | What happens | What to do |
+|---|---|---|
+| Idle pausing | Supabase free projects pause after about a week of low activity. Your app shows errors. | Restore from the dashboard, or go paid once people rely on it. |
+| Non-commercial rules | Vercel Hobby is personal use only. Selling on it breaks the terms. | Move to Pro (or another host) before you charge money. |
+| Card on file, no cap | Free until you add a card, then usage billing quietly starts. | Set the cap or alert the same day. |
+| Hard limits break the app | A cap that kicks in means errors for users. | That's the trade. Pair caps with [monitoring](/howtovibe/after-launch/monitoring/). |
+| AI calls from the browser | Anyone can copy your key and spend your credits. | Keep AI keys on the server. See [AI features](/howtovibe/security/ai-features/). |
+| No rate limit on AI routes | One bot can hit your AI endpoint thousands of times. | Rate limit per user. See [AI features](/howtovibe/security/ai-features/). |
+
+Your AI coding tools are a separate cost from your app's bills. Subscriptions are usually safer for beginners than pay-per-token API keys. See [Costs and limits](/howtovibe/agents/costs-and-limits/).
+
+## The 20-minute cost check
+
+<Steps>
+
+1. **List every service with your card:** host, database, AI APIs, domain registrar, email provider.
+2. **Set a cap or alert** on each billing page. Write the number down.
+3. **Turn off auto-reload** on AI credits, or give it a monthly maximum.
+4. **Record it** with links in `docs/infra/INFRA.md`. groundwork's infra phase includes a cost table at 0, 100 and 10,000 users.
+5. **Add a monthly calendar reminder** to glance at each billing page.
+
+</Steps>
+
+A cap limits the damage from a leaked key but doesn't fix it. Go straight to [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+
+## Check yourself
+
+<Checklist id="after-launch-costs" title="Your bills have a ceiling">
+
+- Every AI provider has a hard monthly limit you chose.
+- Auto-reload is off, or capped.
+- Your host and database have a spend cap or a budget alert.
+- You know which free tier rules apply to your app (idle pausing, non-commercial use).
+- The list of paid services and their limits is written down.
+
+</Checklist>
+
+## Next
+
+[Keep it updated](/howtovibe/after-launch/keep-it-updated/)

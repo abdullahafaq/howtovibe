@@ -1,0 +1,195 @@
+---
+title: "Step 8: deploy StudyBuddy"
+description: Create the production database, deploy to Vercel, test it live and run the launch checklist.
+sidebar:
+  order: 8
+---
+
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="StudyBuddy live on the internet with a production database, working sign-in and RLS on every table." time="1 to 2 hours" need="the merged repo from step 7, plus Supabase and Vercel accounts" />
+
+You will make a real Supabase project, send your migrations to it, import the repo into Vercel, set two environment variables and test the live site like a stranger. Go slowly: a rushed click here leaks data or breaks sign-in.
+
+The classic first-deploy failures are small: the sign-in link still points at `localhost`, a variable is missing so every page errors, or the production database has no access rules because the migrations never ran. The steps below close each one.
+
+<Tools cols={3}>
+<Tool name="supabase" for="Production database" href="https://supabase.com/dashboard">Postgres, sign-in and your migrations.</Tool>
+<Tool name="vercel" for="Hosting" href="https://vercel.com">Builds from GitHub. Every push to `main` deploys.</Tool>
+<Tool name="vibepatrol" for="Final scan" href="https://github.com/abdullahafaq/vibepatrol">One last scan against the final code.</Tool>
+</Tools>
+
+| Word | Plain meaning |
+|---|---|
+| Environment | One place the app runs: your laptop (local), the live site (production), a throwaway copy per pull request (preview). |
+| Environment variable | A named setting, such as a URL or key, kept outside the code and set per environment. |
+| Preview deploy | Vercel builds a temporary copy of every pull request at its own URL. |
+
+## Create the production project
+
+<Steps>
+
+1. **Make the project.** In the [Supabase dashboard](https://supabase.com/dashboard) choose **New project**. Name it `studybuddy-prod`.
+
+2. **Pick a region** closest to your students.
+
+3. **Set a strong database password** and save it in a password manager. You cannot read it back later.
+
+4. **Turn on two-factor authentication** on your Supabase and GitHub accounts, in each account's security settings.
+
+5. **Wait for it to start.** Details in [Supabase](/howtovibe/ship/supabase/).
+
+</Steps>
+
+:::tip[A second project for previews]
+The free plan allows two projects. A `studybuddy-staging` project, used for Vercel's Preview environment, means a pull request never touches real students' data. With only one project, keep real data out until you add a staging one.
+:::
+
+## Push migrations
+
+<Steps>
+
+1. **Log in, link and push.**
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref YOUR_PROJECT_REF
+   npx supabase db push
+   ```
+
+   `YOUR_PROJECT_REF` is the short id in your project's dashboard URL (also under **Project Settings**). `db push` applies every migration the project has not seen, in order. See options such as a dry run with `npx supabase db push --help`.
+
+2. **Seed the data.** `db push` sends the schema, not `seed.sql`. In the dashboard's **SQL Editor**, paste the `insert` statements for the six pods and four courses from `supabase/seed.sql` (no personal data) and run them once.
+
+3. **Check RLS.** In the **Table Editor**, open each of the five tables. Each should show RLS enabled.
+
+4. **Repeat the signed-out test** against production, using the **publishable** key from the next section:
+
+   ```bash
+   curl "https://YOUR_PROJECT_REF.supabase.co/rest/v1/rooms?select=*" \
+     -H "apikey: sb_publishable_••••••••"
+   ```
+
+   You should get a permission error or an empty list. If you see the pods, stop and fix it before going further.
+
+</Steps>
+
+Never edit the production schema by hand in the dashboard. Write a new migration, test it locally, push it. That keeps git the truth.
+
+## Configure sign-in
+
+In the dashboard, go to **Authentication**:
+
+| Setting | Value |
+|---|---|
+| Site URL (URL Configuration) | Your production address. Use the Vercel URL for now, change it when you add a domain. |
+| Redirect URLs | `http://localhost:3000/**` for local work, plus your production address with `/**`. For previews, the Supabase docs show a pattern like `https://*-YOUR-TEAM-SLUG.vercel.app/**`. Prefer exact paths on production. |
+| Email template, Magic Link | A link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (the same as your local template) |
+
+:::caution[Email limits are real]
+Supabase's built-in email sender is for testing and has tight limits. For real students, set up your own email service as **custom SMTP** (Resend and Postmark are common), with a domain you control. The groundwork plan flags this as a launch blocker.
+:::
+
+Then open **Project Settings**, then **API Keys** (the **Connect** dialog shows them too):
+
+| Value | Looks like | Goes in |
+|---|---|---|
+| Project URL | `https://abcdefgh.supabase.co` | `NEXT_PUBLIC_SUPABASE_URL` |
+| Publishable key | `sb_publishable_••••` | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+
+There is also a **secret** key (`sb_secret_`, formerly `service_role`). StudyBuddy does not use it. **Do not copy it anywhere.** It skips every access rule.
+
+## Deploy to <Logo name="vercel" />
+
+<Steps>
+
+1. **Import the repo.** In [Vercel](https://vercel.com), choose **Add New**, then **Project**, and import `studybuddy`. Allow Vercel to see that one repo.
+
+2. **Leave the build settings.** Vercel detects Next.js.
+
+3. **Add the two variables** under **Environment Variables**, *before* you click Deploy. Tick **Production**, and **Preview** if you made a staging project (use the staging values there).
+
+4. **Click Deploy.**
+
+5. **Open the URL**, something like `studybuddy-xxxx.vercel.app`. `/api/health` should return `{"status":"ok"}`.
+
+6. **Update Supabase.** Set the **Site URL** to your Vercel address and make sure it is in the redirect list.
+
+</Steps>
+
+:::note[Changing a variable needs a redeploy]
+Variables are read when a deployment is built. After adding or changing one, redeploy. See the [Vercel docs](https://vercel.com/docs/environment-variables) and [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+:::
+
+From now on every push to `main` deploys to production and every pull request gets a preview URL. More in [Vercel](/howtovibe/ship/vercel/).
+
+## Test the live site
+
+Open the production URL in a private window and work through it like a user. Then run `npx vibepatrol` once more and check the deploy log for anything printed in plain text that should not be there.
+
+<Checklist id="tutorial-deploy-live" title="Live site test">
+
+- `/api/health` returns `{"status":"ok"}`.
+- `/pods` while signed out redirects to `/login`.
+- Sign in with a real email you control. The email arrives and the link goes to the **live** site, not `localhost`.
+- You land on `/pods` and see six pods.
+- Book a pod. It appears at `/bookings`.
+- Book the same pod and time again. You get the friendly message.
+- Cancel the booking, then book it again.
+- Open the sign-in link a second time. It is refused.
+- A second account cannot see your booking.
+
+</Checklist>
+
+If sign-in goes to `localhost`, the Site URL or email template is wrong. If every page errors, a variable is missing or you forgot to redeploy. If pods show "permission denied" when signed in, the migrations or seed did not reach this project.
+
+## Domain or Cloudflare
+
+<Tabs>
+<TabItem label="Custom domain">
+
+A `.vercel.app` address is fine for a pilot. If you buy a domain, add it under the project's **Settings**, then **Domains**, and follow Vercel's DNS instructions. Then update Supabase's **Site URL** and redirect list, or sign-in links point at the old address. See [Domains](/howtovibe/ship/domains/).
+
+</TabItem>
+<TabItem label="Cloudflare">
+
+Vercel is the shortest path for a Next.js app. Cloudflare is a solid alternative, especially for hosting, domain and DNS in one place. The shape is the same (connect the repo, set the same two variables, update Supabase's Site URL), but Next.js on Cloudflare uses an adapter. Read [Cloudflare](/howtovibe/ship/cloudflare/) and [Where to host](/howtovibe/ship/where-to-host/) first.
+
+</TabItem>
+</Tabs>
+
+## Before real students
+
+"Live" is not "ready for strangers". Work through the [launch checklist](/howtovibe/after-launch/launch-checklist/). The StudyBuddy-specific items:
+
+| Item | Why |
+|---|---|
+| Custom SMTP set up and tested | Built-in email will not survive launch day |
+| Backups understood | The free plan has no daily backups. Read [Backups](/howtovibe/after-launch/backups/) and decide before you hold real data. |
+| Free projects can pause | They can pause after inactivity. Check the current rule and plan for it. |
+| Spend caps and billing alerts | See [Costs](/howtovibe/after-launch/costs/) |
+| Monitoring | A health check ping and an error tracker: [Monitoring](/howtovibe/after-launch/monitoring/) |
+| Migrations in CI | The roadmap has a task for it. Today you run `db push` by hand. |
+
+The rest of StudyBuddy (onboarding, course pages, joining a session) is in `docs/roadmap/ROADMAP.md`. Each is another round of the loop: branch, plan, small change, diff review, pull request. Copy the prompts from step 6 and change the goal. When a feature needs a new table, repeat step 5 in full, with RLS and tests in the same migration.
+
+<Checklist id="tutorial-deploy" title="Done when">
+
+- The live site works end to end with a real email address.
+- Production tables show RLS enabled, and the signed-out curl test returns no pods.
+- No `sb_secret_` or `service_role` value appears in Vercel, your repo or your code.
+- Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are set, with the right values for each environment.
+- Supabase's Site URL and redirect list match the live address.
+- You know your plan for email, backups and costs before real students use it.
+- You read the launch checklist.
+
+</Checklist>
+
+## Next
+
+[The launch checklist](/howtovibe/after-launch/launch-checklist/)

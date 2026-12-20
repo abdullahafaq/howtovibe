@@ -1,0 +1,135 @@
+---
+title: Terminal and git basics
+description: The handful of terminal and git commands you need, and a simple way to think about how git works.
+sidebar:
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you can move around the terminal, make a repo, commit, push it to GitHub and undo a mess." time="About 15 minutes" need="the setup from the last page" />
+
+About fifteen commands cover nearly everything you'll do while building with AI. This page gives you those, plus a mental model of git that makes the rest of the course click.
+
+## The terminal in one minute
+
+You type a command, press Enter, and it runs. The terminal is always "standing" in one folder, the **current directory**, and commands act on that folder unless you say otherwise.
+
+- `~` is your home folder. `.` is "this folder". `..` is "the folder above".
+- Paths use `/`, like `~/code/my-app/src`.
+- If a command seems stuck, press `Ctrl + C`. That's also how you stop a dev server.
+- Up arrow brings back your last command. `Tab` finishes a file or folder name.
+
+## Commands you need
+
+| Command | What it does |
+| --- | --- |
+| `pwd` | Shows which folder you're in |
+| `ls` | Lists files. `ls -a` also shows hidden ones like `.env` |
+| `cd ~/code/my-app` | Moves into a folder. `cd ..` goes up one |
+| `mkdir notes` | Makes a folder |
+| `cat package.json` | Prints a file |
+| `code .` | Opens this folder in VS Code (`cursor .` for Cursor) |
+| `npm install` | Installs the packages the project lists |
+| `npm run dev` | Starts the app locally (in most web projects) |
+| `npx vibepatrol` | Runs a tool without installing it |
+
+:::danger[Be careful with rm]
+There's no bin in the terminal. `rm -rf` deletes a folder and everything in it, instantly. If an AI agent suggests it, read the command twice before you let it run.
+:::
+
+## How git works
+
+git is a save system, like checkpoints in a game.
+
+<Flow
+  label="How a change travels"
+  items={[
+    { icon: "pencil", label: "Edit files", note: "Your working folder" },
+    { icon: "list-checks", label: "Stage", note: "git add: the ready-to-save pile" },
+    { icon: "save", label: "Commit", note: "git commit: a checkpoint" },
+    { icon: "cloud-upload", label: "Push", note: "git push: copy to GitHub" },
+  ]}
+/>
+
+- A **repository** (repo) is a project folder git is watching. History lives in a hidden `.git` folder.
+- A **commit** is a snapshot of your files with a short message. You can always go back to one.
+- A **branch** is a separate line of work. Try something there, merge it into `main` if it works, bin it if not.
+- A **remote** is a copy somewhere else, usually GitHub. You `push` up to it and `pull` down from it.
+
+Why this matters: AI agents sometimes mess up many files at once. If you committed just before, getting back is one command. If not, you're trying to remember what the code looked like an hour ago.
+
+## Git commands you need
+
+| Command | What it does |
+| --- | --- |
+| `git init` | Turns this folder into a repo |
+| `git status` | Shows what changed. Run it all the time |
+| `git diff` | Shows exactly which lines changed |
+| `git add .` | Stages every change here (check `git status` first) |
+| `git commit -m "message"` | Saves a checkpoint |
+| `git log --oneline` | Lists recent commits |
+| `git switch -c name` | Makes a new branch and moves onto it |
+| `git switch main` | Moves back to `main` |
+| `git push` / `git pull` | Sends commits to GitHub / gets new ones |
+| `git restore .` | Throws away all changes since the last commit (no undo) |
+
+## Try it: your first repo
+
+<Steps>
+
+1. **Make a repo and commit a file.** Run these one at a time.
+
+   ```bash
+   cd ~/code
+   mkdir hello-git
+   cd hello-git
+   git init
+   echo "# Hello git" > README.md
+   git status
+   git add README.md
+   git commit -m "Add a README"
+   git log --oneline
+   ```
+
+2. **Put it on GitHub** with the CLI you set up on the [last page](/howtovibe/start/setup-your-machine/).
+
+   ```bash
+   gh repo create hello-git --private --source=. --push
+   ```
+
+   That makes a private repo, links it as the remote and pushes your commit. Open github.com to see it.
+
+</Steps>
+
+## Undo cheat sheet
+
+| Situation | What to run |
+| --- | --- |
+| The AI changed files and you want all of it gone | `git restore .` (and `git clean -fd` to remove new files it created) |
+| You want to see what changed first | `git diff` |
+| Undo the last commit but keep the changes | `git reset --soft HEAD~1` |
+| Try something risky | `git switch -c experiment` first, then back to `main` if it fails |
+
+:::caution[No undo for the undo]
+`git restore .` and `git clean -fd` can't be undone. That's why you commit often: anything committed is safe, anything not committed can be lost.
+:::
+
+The [git workflow](/howtovibe/structure/git-workflow/) page covers branches, pull requests and `.gitignore`, and the [cheatsheet](/howtovibe/reference/cheatsheet/) has every command in one place.
+
+<Checklist id="start-terminal-and-git-basics" title="Check yourself">
+
+- You can move with `cd` and see where you are with `pwd`.
+- You know `Ctrl + C` stops a running command.
+- You can explain commit, branch and remote in your own words.
+- You made a repo, committed a file and pushed it to GitHub.
+- You know how to throw away changes you don't want.
+
+</Checklist>
+
+## Next
+
+[Why plan before you build](/howtovibe/plan/why-plan/)

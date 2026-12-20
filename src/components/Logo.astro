@@ -1,0 +1,12 @@
+---
+// A product logo with its name. Use inside text or in a Tools grid.
+import { brand } from "../lib/icons";
+interface Props { name: string; label?: string; href?: string; size?: "sm" | "md" }
+const { name, label, href, size = "sm" } = Astro.props;
+const b = brand(name);
+const Tag = href ? "a" : "span";
+---
+<Tag class:list={["hv-logo", `hv-logo--${size}`]} href={href} style={b.hex ? `--brand:#${b.hex}` : undefined}>
+  <span class="hv-logo__mark" set:html={b.svg} />
+  <span class="hv-logo__name">{label ?? b.name}</span>
+</Tag>

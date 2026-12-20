@@ -1,0 +1,69 @@
+---
+title: Where to host
+description: Pick a host for your app without reading ten pricing pages, with a sensible default.
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="you've picked a frontend host and, if you need data, a database." />
+
+**Hosting** means a computer that is always on and serves your app to visitors. You give a company your code and they run it. Hosts differ in what they are good at, how they bill, and what happens when you go over a free limit. See also [Costs](/howtovibe/after-launch/costs/).
+
+## The sensible default
+
+For a first app, pick **one frontend host** and **Supabase** for the database and logins. This is the stack the [StudyBuddy tutorial](/howtovibe/tutorial/overview/) uses.
+
+<Flow
+  label="A first-app stack"
+  items={[
+    { logo: "vercel", label: "Frontend host", note: "Vercel for Next.js, Cloudflare for static", href: "/howtovibe/ship/vercel/" },
+    { logo: "supabase", label: "Database and logins", note: "Postgres, auth, file storage", href: "/howtovibe/ship/supabase/" },
+    { icon: "globe", label: "Your domain", note: "Point it at the host", href: "/howtovibe/ship/domains/" },
+  ]}
+/>
+
+## The options
+
+<Tools cols={2}>
+<Tool name="vercel" for="Next.js apps" href="/howtovibe/ship/vercel/">Easiest for Next.js, with preview links for every branch. The free Hobby plan is for personal, non-commercial use, so check usage limits before launch.</Tool>
+<Tool name="cloudflare" for="Static sites and Workers" href="/howtovibe/ship/cloudflare/">Cheap global speed, with your domain and DNS in the same place. Workers run in a special environment, so some Node-only packages need care.</Tool>
+<Tool name="netlify" for="Static sites and front-end frameworks" href="https://www.netlify.com/pricing/">Forms and previews. Similar shape to Vercel, so check current plan limits.</Tool>
+<Tool name="supabase" for="Database, logins, storage" href="/howtovibe/ship/supabase/">A backend, not a place to host your whole website. Free projects can pause when unused.</Tool>
+</Tools>
+
+Need something running all the time, like a queue or a worker that never sleeps, or a custom Docker setup? Look at Railway, Fly.io or Render. They take more setup, and usage-based bills can grow, so set limits.
+
+Prices and free limits change often. At the time of writing (December 2026), check each pricing page before you commit: [Cloudflare](https://www.cloudflare.com/plans/developer-platform/), [Vercel](https://vercel.com/pricing), [Netlify](https://www.netlify.com/pricing/), [Supabase](https://supabase.com/pricing).
+
+## Which one?
+
+Ask in order:
+
+1. **Just pages, no accounts or database?** Cloudflare, Vercel or Netlify all work. Pick the one you know.
+2. **Needs accounts and data?** Add Supabase (or another database) to your frontend host.
+3. **Needs something running all the time?** Look at Railway, Fly.io or Render.
+4. **A business with paying customers?** Read the plan terms first. A free hobby plan may not allow commercial use.
+
+:::tip[Don't agonise]
+You can move later. Keep your code free of host-specific tricks where you can, and your secrets in env vars ([Secrets](/howtovibe/security/secrets/)), and moving is a weekend, not a rewrite.
+:::
+
+<Checklist id="ship-where-to-host" title="Done when">
+
+- You picked a frontend host and, if you need data, a database.
+- You read the current free-plan terms and limits on their pricing pages.
+- You know which one you will set up next.
+
+</Checklist>
+
+New words are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Cloudflare](/howtovibe/ship/cloudflare/)

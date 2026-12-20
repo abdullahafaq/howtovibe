@@ -1,0 +1,226 @@
+---
+title: "Step 4: your first feature"
+description: Build a health check and a pods page with the prompt shape, small steps and a diff review.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="a working health check and a pods page, each shipped as its own small pull request." time="About 1 hour" need="the scaffolded repo from step 3" />
+
+This is the habit that matters most in the course: **plan, make one small change, run it, read the diff, commit.** You will go round the loop twice: a health check (a URL that says "I am alive") and a Pods page with hard-coded pods. The database arrives in step 5.
+
+Asking an agent for "the whole booking feature" gets you 40 files you cannot review. Small steps keep each change readable and mistakes cheap. See [Small steps](/howtovibe/prompting/small-steps/) and [Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/).
+
+<Flow
+  label="The build loop"
+  items={[
+    { icon: "clipboard-list", label: "Plan", note: "Ask for a plan, no code" },
+    { icon: "hammer", label: "Change", note: "One small change" },
+    { icon: "play", label: "Run it", note: "See it work yourself" },
+    { icon: "git-pull-request", label: "Read the diff", note: "Every line" },
+    { icon: "circle-check", label: "Commit", note: "Then go round again" },
+  ]}
+/>
+
+## Round 1: health check
+
+<Steps>
+
+1. **Make a branch.**
+
+   ```bash
+   git switch -c m0-1-health-check
+   ```
+
+2. **Ask for a plan first.** Send the prompt below to your agent. It asks for a plan and **no code yet**.
+
+3. **Read the plan.** You want one route file under `src/app/api/health/` and one test file. If it adds a package, a database call or a dashboard, ask for the smaller version.
+
+4. **Approve one small change** with the second prompt below.
+
+5. **Run it yourself.** Do not trust "it works".
+
+   ```bash
+   npm run dev
+   ```
+
+   In a second terminal:
+
+   ```bash
+   curl -i http://localhost:3000/api/health
+   ```
+
+   You should see `HTTP/1.1 200 OK` and a body of `{"status":"ok"}`. The style of the code does not matter. The behaviour does.
+
+6. **Read the diff**, using the table below.
+
+   ```bash
+   git status
+   git diff
+   ```
+
+7. **Commit.**
+
+   ```bash
+   git add .
+   git commit -m "feat: add health check endpoint"
+   ```
+
+</Steps>
+
+<Prompt title="Plan the health check">
+
+```text
+Read AGENTS.md and docs/HANDBOOK.md. We are starting the first roadmap task.
+
+Goal: add a health check at GET /api/health that returns HTTP 200 with
+{ "status": "ok" }, with a test.
+
+Context: this is a Next.js App Router project with Vitest set up. Look at
+docs/roadmap/ROADMAP.md, task M0.1, for the acceptance criteria.
+
+Constraints: do not write any code yet. Do not add packages. Tell me which files
+you would create or change, and how you will test it.
+
+Done when: I have a plan of fewer than 10 lines that I can approve.
+```
+
+</Prompt>
+
+<Prompt title="Approve and build">
+
+```text
+Plan approved. Implement it now. Only touch the route file and its test.
+Then run npm run lint, npm run typecheck and npm test, and show me the results.
+```
+
+</Prompt>
+
+What to look for in the diff:
+
+| Question | Good sign | Bad sign |
+|---|---|---|
+| Did it touch only what I asked? | Two or three files | Edits to `package.json`, config or unrelated pages |
+| Anything secret or odd? | No | Hard-coded URLs or keys, `console.log` of data |
+| Is there a real test? | It calls the route and checks the status | `expect(true)` |
+| Did it delete anything? | No | Removed tests or lint rules "to make it pass" |
+
+## Round 2: the Pods page
+
+<Steps>
+
+1. **Branch from main.**
+
+   ```bash
+   git switch main
+   git switch -c m1-pods-page
+   ```
+
+2. **Send the prompt below.** It uses the full prompt shape. Let it write a plan if it offers one, approve, and let it build.
+
+3. **Run it and look.**
+
+   ```bash
+   npm run dev
+   ```
+
+   Visit [localhost:3000/pods](http://localhost:3000/pods). You should see six pods. Resize to phone width: still readable.
+
+4. **Review the diff.** This change is a few files, so read carefully.
+
+   ```bash
+   git diff --stat
+   git diff
+   ```
+
+5. **Commit and push.**
+
+   ```bash
+   git add .
+   git commit -m "feat: add pods page with sample data"
+   git push -u origin m1-pods-page
+   ```
+
+6. **Open the pull request** GitHub offers. When CI is green, merge with a normal **merge commit**. Push and merge `m0-1-health-check` the same way first. See [Git workflow](/howtovibe/structure/git-workflow/).
+
+7. **Update local main.**
+
+   ```bash
+   git switch main
+   git pull
+   ```
+
+</Steps>
+
+<Prompt title="Build the Pods page">
+
+```text
+Read AGENTS.md first.
+
+Goal: a page at /pods that lists the six study pods, each showing
+name, building, capacity and whether it has a whiteboard.
+
+Context: the data model is in docs/design/DESIGN.md (the rooms table). The
+database does not exist yet, so use a typed array of six sample pods in
+src/lib/sample-pods.ts and read it in a server component at src/app/pods/page.tsx.
+Follow the folder map in AGENTS.md.
+
+Constraints:
+- No database, no auth, no new packages.
+- Server component. No "use client".
+- Use Tailwind classes only. Plain, mobile-first, readable.
+- Show an empty state ("No pods are open yet") if the list is empty.
+- Do not build booking. That is a later task.
+
+Done when:
+- /pods shows six pods in the browser.
+- A Vitest test checks that the sample list has six pods with unique names.
+- npm run lint, npm run typecheck, npm test and npm run build all pass.
+- Tell me every file you created or changed.
+```
+
+</Prompt>
+
+Red flags AI code often has:
+
+- A `"use client"` line at the top of `page.tsx` that was not needed.
+- A new dependency in `package.json` you did not agree to.
+- A leftover `TODO`, or a function returning fake data described as finished.
+- The whole file rewritten when you asked for one change.
+
+Do not fix these by hand yet. Tell the agent exactly what is wrong:
+
+<Prompt title="Fix one thing">
+
+```text
+You added "use client" to src/app/pods/page.tsx. AGENTS.md says server components
+by default. Remove it and confirm the page still works. Change nothing else.
+```
+
+</Prompt>
+
+:::tip[If the agent goes in circles]
+Asked three times for the same fix? Stop. Revert with `git restore .` or `git switch main`, start a fresh session, and describe the problem again with the exact error. See [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+:::
+
+<Checklist id="tutorial-build-loop" title="Done when">
+
+- You asked for a plan before code, and approved it.
+- Every change had its own branch, commit and pull request.
+- You ran the app and saw both `/api/health` and `/pods` work.
+- You read both diffs and can say what each file does.
+- CI is green on `main`.
+- You ticked M0.1 in `docs/roadmap/ROADMAP.md` (deploy and error tracking come in step 8).
+- You can write the four parts of a prompt (goal, context, constraints, done when) from memory.
+
+</Checklist>
+
+## Next
+
+[Step 5: the database, with migrations and access rules](/howtovibe/tutorial/05-database/)

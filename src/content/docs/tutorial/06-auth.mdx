@@ -1,0 +1,300 @@
+---
+title: "Step 6: sign-in and protected pages"
+description: Add magic link sign-in, protect pages with a server-side check, and let a student book and cancel a pod.
+sidebar:
+  order: 6
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="students sign in with an emailed link, see real pods from the database, and book and cancel with every rule enforced server-side." time="2 to 3 hours" need="the local Supabase and migrations from step 5" />
+
+Students type their university email, get a link, click it and are signed in. No passwords. The key lesson is where "are you signed in?" is checked: **on the server, every time**, not just in the page you see. Hiding a page from the menu is not security, and browser-only checks can be skipped. Read [Auth](/howtovibe/security/auth/) for background. Never roll your own login.
+
+<Flow
+  label="The three rounds"
+  items={[
+    { icon: "key-round", label: "Round 1", note: "Sign in and out" },
+    { icon: "database", label: "Round 2", note: "Real pods, server check" },
+    { icon: "calendar-check", label: "Round 3", note: "Book and cancel" },
+  ]}
+/>
+
+| Word | Plain meaning |
+|---|---|
+| Magic link | A sign-in link emailed to you. Clicking it proves you own the address. |
+| Session | The "you are signed in" state, kept in a cookie. |
+| Server action | A function that runs on the server when a form is submitted. Writes go through these. |
+| Server component | A page that runs on the server, so it can read data safely first. |
+| Proxy | Code that runs before every request. Next.js 16 calls it `proxy.ts`; older versions used `middleware.ts`. |
+
+## Install and configure
+
+<Steps>
+
+1. **Branch and install.**
+
+   ```bash
+   git switch main
+   git pull
+   git switch -c m0-5-sign-in
+   npm install @supabase/supabase-js @supabase/ssr zod
+   ```
+
+   `@supabase/ssr` keeps the session in cookies. `zod` checks input on the server. If `AGENTS.md` says to ask before adding packages, you just did: these three are expected.
+
+2. **Create `.env.local`** in the project root (git ignores it). Take the values from `npx supabase status`:
+
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_••••••••
+   ```
+
+   Replace the masked value with the key your local copy printed. Keys live in `.env.local`, never in code.
+
+3. **Update `.env.example`** to list the same two names **without values**. See [Secrets](/howtovibe/security/secrets/).
+
+</Steps>
+
+:::note[Key names have changed]
+Supabase now calls the public key the **publishable key** (`sb_publishable_`) and the private one the **secret key** (`sb_secret_`). Older projects say `anon` and `service_role`. Check the [Supabase API keys docs](https://supabase.com/docs/guides/api/api-keys) if anything differs.
+:::
+
+StudyBuddy needs no secret key at all. That is on purpose.
+
+## Make the email work across devices
+
+By default a magic link only works in the browser that asked for it. Students often open the email on their phone, so use a link that carries a token hash.
+
+<Steps>
+
+1. **Create `supabase/templates/magic_link.html`:**
+
+   ```html
+   <h2>Sign in to StudyBuddy</h2>
+   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
+   <p>If you did not ask for this, ignore this email.</p>
+   ```
+
+2. **Point `supabase/config.toml` at it:**
+
+   ```toml
+   [auth]
+   site_url = "http://localhost:3000"
+
+   [auth.email.template.magic_link]
+   subject = "Your StudyBuddy sign-in link"
+   content_path = "./supabase/templates/magic_link.html"
+   ```
+
+3. **Restart the local stack.**
+
+   ```bash
+   npx supabase stop
+   npx supabase start
+   ```
+
+</Steps>
+
+You repeat this in the hosted dashboard in step 8 (Authentication, Email Templates).
+
+## Round 1: sign in and out
+
+<Prompt title="Build sign-in and sign-out">
+
+```text
+Read AGENTS.md, docs/security/THREAT-MODEL.md section 6 (authentication plan)
+and docs/design/DESIGN.md (the login screen).
+
+Goal: a student can sign in with a magic link and sign out.
+
+Context: use @supabase/ssr. Files, following the folder map:
+- src/server/supabase/server.ts: a function that builds a per-request Supabase
+  server client from the request cookies, using NEXT_PUBLIC_SUPABASE_URL and
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY. Import "server-only" at the top.
+- src/proxy.ts (this is Next.js 16; the old name was middleware.ts): refreshes
+  the session cookie on every request and redirects signed-out visitors from
+  /pods, /bookings and /settings to /login.
+- src/app/login/page.tsx and a server action that validates the email with Zod
+  and calls signInWithOtp.
+- src/app/auth/confirm/route.ts: a GET handler that reads token_hash and calls
+  verifyOtp({ type: "email", token_hash }), then redirects to /pods. On failure,
+  redirect to /login?error=link-expired.
+- A sign-out server action.
+
+Constraints:
+- Only the publishable key is used. Do not use a secret or service role key.
+- Never use getSession() to decide who someone is on the server. Use
+  getClaims() (or getUser()).
+- The login form accepts only addresses ending in the university domain from
+  docs/design/DESIGN.md; show a friendly message otherwise, without contacting
+  Supabase.
+- Do not log email addresses. Never show raw error text from Supabase.
+- No new packages beyond @supabase/ssr and zod.
+
+Done when:
+- A Vitest test covers the email schema: valid, wrong domain, upper case, too long.
+- npm run lint, npm run typecheck, npm test and npm run build pass.
+- You list every file you created.
+```
+
+</Prompt>
+
+The code will vary. Look for these key pieces. The server client builds from cookies with the publishable key (`src/server/supabase/server.ts`):
+
+```ts
+import "server-only";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+
+export async function createClient() {
+  const cookieStore = await cookies();
+  return createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: (toSet) => {
+          try {
+            toSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options),
+            );
+          } catch {
+            // Called from a Server Component: the proxy refreshes the session.
+          }
+        },
+      },
+    },
+  );
+}
+```
+
+The confirm route swaps the emailed token for a session:
+
+```ts
+const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash });
+```
+
+The proxy must use `getClaims()` (or `getUser()`), and must return the response object that carries the refreshed cookies. A different response drops the cookies and silently signs people out.
+
+Try it:
+
+<Steps>
+
+1. **Start everything.**
+
+   ```bash
+   npx supabase start
+   npm run dev
+   ```
+
+2. **Sign in.** Go to [localhost:3000/login](http://localhost:3000/login) and enter a valid test address.
+
+3. **Open the local mail viewer** (`npx supabase status` prints its URL). **No email leaves your machine locally.** Click the link in the message.
+
+4. **Check you land on `/pods`.** Sign out, then try `/pods` again: you should be sent to `/login`.
+
+5. **Reuse the link.** Open it a second time. It should fail with the "expired" message, because links work once.
+
+6. **Read the diff**, commit, open a pull request, merge.
+
+</Steps>
+
+## Round 2: pods from the database
+
+<Prompt title="Read real pods, with a server check">
+
+```text
+Read AGENTS.md first.
+
+Goal: /pods shows the real pods from the database to signed-in students only.
+
+Context: use the server client from src/server/supabase/server.ts in a server
+component. Query the rooms table as the signed-in student, so Row Level Security
+applies. Remove the sample data file.
+
+Constraints:
+- At the top of the page, confirm the student is signed in with getClaims() (or
+  getUser()) and redirect to /login if not. Do not rely only on the proxy.
+- Never use a secret or service role key to read data.
+- Handle errors: show "Could not load pods. Try again." and no raw error text.
+- Keep the empty state.
+
+Done when:
+- /pods lists the six seeded pods when signed in, and redirects when signed out.
+- Update the Vitest test that used the sample data, or remove it with a reason.
+- npm run lint, npm run typecheck, npm test and npm run build pass.
+```
+
+</Prompt>
+
+You should still see six pods, now from Postgres and filtered by your RLS policy.
+
+## Round 3: book and cancel
+
+<Prompt title="Build booking and cancelling">
+
+```text
+Read AGENTS.md, docs/design/DESIGN.md (booking sheet and My bookings) and the
+error codes section.
+
+Goal: a signed-in student can book a pod for 30 minutes to 2 hours, see their
+upcoming bookings at /bookings, and cancel one.
+
+Context: server actions in src/server/actions/bookings.ts. Errors from the
+database must be mapped to plain messages in src/lib/errors.ts (overlap is
+error code 23P01, "That pod is already booked then. Try another time.").
+
+Constraints:
+- Validate the room id, start time and length with Zod on the server first.
+- NEVER send user_id from the client. The database fills it from the session.
+- Do NOT check "is the slot free?" in app code. Insert and let the database
+  constraint say no, then translate the error.
+- Cancel by updating status to 'cancelled', never by deleting.
+- No chat, no payments, no recurring bookings, no open sessions yet.
+- Revalidate /pods and /bookings after a write.
+
+Done when:
+- I can book a pod and see it at /bookings.
+- A second booking of the same pod and time shows the friendly overlap message.
+- Cancelling frees the slot, and I can book it again.
+- Vitest covers the Zod schema and the error mapping.
+- Lint, typecheck, test and build pass.
+```
+
+</Prompt>
+
+### Try to break it
+
+Test it like someone who wants to cheat:
+
+| Try this | You should see |
+|---|---|
+| Book the same pod and time twice | A friendly "already booked" message, not a crash |
+| Book a third upcoming booking | Refused (the booking rules trigger) |
+| Sign in as a different test address in a second browser, open `/bookings` | Only that student's own bookings |
+| Open `/bookings` signed out | Redirect to `/login` |
+| Edit a hidden form field to a different `user_id` | No effect. The server ignores it and the database fills it in |
+
+For the double booking race, ask your agent for a small script that fires two inserts at once and confirms exactly one succeeds. Commit and merge each round on its own branch.
+
+<Checklist id="tutorial-auth" title="Done when">
+
+- Signing in works through the local mail viewer, and a used link fails.
+- There is a server-side `getClaims()` or `getUser()` check, and no `getSession()` is used to trust identity.
+- `grep -rn "SECRET\|service_role" src` finds nothing in app code.
+- A different student cannot see your bookings.
+- Double booking shows a friendly message and creates no second row.
+- `user_id` is never sent by the browser.
+- Every change went through its own branch and pull request, and CI is green.
+
+</Checklist>
+
+## Next
+
+[Step 7: scan it and add the scan to CI](/howtovibe/tutorial/07-secure/)

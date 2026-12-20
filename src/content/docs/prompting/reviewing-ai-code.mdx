@@ -1,0 +1,113 @@
+---
+title: Reviewing AI code
+description: How to read a diff when you are not an expert, and the red flags to look for.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+
+<Glance outcome="you can review an AI diff in five minutes and spot the common red flags." time="About 5 minutes per change" need="a project in git with some uncommitted changes" />
+
+You don't need to understand every line. You need to know where to look. This is the step beginners skip most, and the one that catches leaked keys, deleted checks and silent breakage before users see them.
+
+## What a diff looks like
+
+A diff shows what changed since your last commit. Lines starting `-` were removed, lines starting `+` were added.
+
+```bash
+git diff
+```
+
+```text
+diff --git a/src/features/groups/actions.ts b/src/features/groups/actions.ts
+@@ -12,6 +12,14 @@ export async function joinGroup(groupId: string) {
++export async function leaveGroup(groupId: string) {
++  const user = await getUser();
++  if (!user) throw new Error("Not signed in");
++  await supabase.from("group_members")
++    .delete()
++    .eq("group_id", groupId)
++    .eq("user_id", user.id);
++}
+```
+
+It's easier in an editor. VS Code and Cursor have a Source Control panel with side-by-side changes, and most agent apps like [T3 Code](/howtovibe/agents/t3code/) show each turn's diff.
+
+## The five-minute routine
+
+Stop and ask the agent as soon as something looks wrong.
+
+<Steps>
+
+1. **Check the file list.** Run `git status`. A change to "add a button" that touches `package.json`, a migration and auth config is a warning sign.
+2. **Read deletions first.** The red lines. AI removes things it thinks are unused: checks, tests, error handling.
+3. **Read new logic slowly.** For each function ask: what if the user isn't signed in? The input is empty? The network fails?
+4. **Search for the scary stuff.** Keys, `console.log`, `any`, `TODO`, `eslint-disable`, `@ts-ignore`, `.skip(`.
+5. **Ask for an explanation.** A good change can be explained. A vague answer is a reason to be suspicious.
+
+</Steps>
+
+<Prompt title="Make it explain itself">
+
+```md
+Explain lines 20 to 35 of actions.ts in plain English.
+Why is this needed?
+```
+
+</Prompt>
+
+Then run the app and the checks. Reading and running catch different problems.
+
+## Red flags
+
+| Red flag | What it looks like | Why it's bad |
+| --- | --- | --- |
+| Secret in the code | `const key = "sk-ant-••••••••3f2a"` | Anyone who sees the code can use it. [Secrets](/howtovibe/security/secrets/) |
+| Server key sent to the browser | `NEXT_PUBLIC_` or `VITE_` before a secret name | Those prefixes bundle it into the website. |
+| Database rules off | `disable row level security`, or `using (true)` | Anyone can read everyone's data. [Supabase RLS](/howtovibe/security/supabase-rls/) |
+| Checks only in the browser | Hiding a button, no server check | Users can call your API directly. [Auth](/howtovibe/security/auth/) |
+| Tests deleted or skipped | `it.skip(`, removed `expect` lines | The "fix" was removing the test. |
+| Errors swallowed | `catch (e) {}` | Things fail silently. |
+| Type checks silenced | `as any`, `@ts-ignore` | The checker found a real problem and it got hidden. |
+| Packages you didn't ask for | New lines in `package.json` | More to trust and update. Some names don't exist. |
+| Made-up APIs | A method the library lacks | Fails at runtime. Check the docs. |
+| Hard-coded values | `localhost:3000`, a real email | Works on your machine only, or leaks data. |
+| Leftover debug code | `console.log(user)` | Can print personal data into logs. |
+| Huge unrelated changes | Reformatting, renames everywhere | Hides the real change. |
+
+:::danger[Slow down for these]
+Auth, payments, database policies, migrations, environment variables and CI deserve a line-by-line read, every time. One wrong line leaks everything.
+:::
+
+## Let tools help
+
+- **Lint, typecheck and tests** catch broken code. See [Tests and checks](/howtovibe/structure/tests-and-checks/).
+- **vibepatrol** scans for the security mistakes AI makes most. Run it before every push, see [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/):
+
+  ```bash
+  npx vibepatrol
+  ```
+
+- **A second agent** that didn't write the code reviews well, because it has no reason to defend it. See [Orchestration](/howtovibe/agents/orchestration/) and the [prompt library](/howtovibe/prompting/prompt-library/).
+
+A reviewer asked to find problems will always find something. Ask for findings sorted by severity, skip style nitpicks, and fix real bugs and security issues first.
+
+<Checklist id="prompting-reviewing-ai-code" title="Check yourself">
+
+- Every changed file makes sense for the task.
+- You read the deleted lines, not only the added ones.
+- No keys, no `NEXT_PUBLIC_` or `VITE_` secrets, no skipped tests, no empty `catch`.
+- Lint, typecheck, tests and `npx vibepatrol` all pass.
+- You could explain the change in two sentences.
+
+</Checklist>
+
+Diff, RLS and lint are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/)

@@ -1,0 +1,14 @@
+---
+// A prompt the reader pastes into their agent. Put one fenced code block inside; it gets a copy button.
+import Icon from "./Icon.astro";
+interface Props { title?: string; tool?: string }
+const { title = "Paste this into your agent", tool } = Astro.props;
+---
+<figure class="hv-prompt">
+  <figcaption class="hv-prompt__head">
+    <Icon name="sparkles" />
+    <span>{title}</span>
+    {tool && <span class="hv-prompt__tool">{tool}</span>}
+  </figcaption>
+  <div class="hv-prompt__body"><slot /></div>
+</figure>

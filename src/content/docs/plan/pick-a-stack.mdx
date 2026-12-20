@@ -1,0 +1,128 @@
+---
+title: Pick a stack
+description: Boring, proven default stacks for each kind of app, and when to pick something else.
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+
+<Glance outcome="you know which default stack fits your app, and you've written your choice down." time="About 10 minutes" />
+
+Your **stack** is the set of tools your app is built with: language, framework, database, host. Beginners lose weeks here, either chasing the newest thing or letting the AI pick three things at once.
+
+## Choose boring
+
+"Boring" is a compliment: proven, popular, well documented.
+
+- **AI tools know them well.** They've seen huge amounts of code, so they make fewer mistakes.
+- **Answers are easy to find.** Your error has been asked about a thousand times.
+- **They're stable.** Fewer breaking changes while you build.
+
+Two more rules. **Fewest moving parts**: one app, one database, one host, because every extra service is another login, bill and outage. **Managed over do-it-yourself**: let a provider run the database and sign-in. Never build your own login ([auth](/howtovibe/security/auth/)).
+
+## Decision table
+
+| You're building | Default stack | Host | Pick something else when |
+| --- | --- | --- | --- |
+| Content site (portfolio, blog, docs) | Astro | Cloudflare Pages, Netlify or Vercel | It's one page: plain HTML and CSS on GitHub Pages |
+| Web app with accounts and data | Next.js + TypeScript + Supabase | Vercel | You know Django, Rails or Laravel well |
+| AI app | The web app stack + Vercel AI SDK or the provider's SDK | Vercel | You know Python: FastAPI + the provider's SDK |
+| Mobile app for the stores | Expo (React Native) + TypeScript + Supabase | Expo's EAS for builds | It doesn't need the stores: a responsive web app ships faster |
+| API other programs call | FastAPI or Hono + Postgres | Render, Railway, Fly.io or Cloudflare Workers | Only your own web app calls it: keep the logic there |
+| Browser extension | WXT + TypeScript | Chrome Web Store | It's tiny: plain Manifest V3 |
+
+These match the defaults in [groundwork](/howtovibe/plan/plan-with-groundwork/) and close to [specstarter](/howtovibe/plan/write-a-spec/)'s stack step.
+
+## The default web app
+
+Most real beginner projects are web apps with accounts. Here are the pieces.
+
+<Tools cols={3}>
+<Tool name="nextjs" for="Framework" href="https://nextjs.org">
+
+Pages and server code in one project, so secrets can stay on the server.
+
+</Tool>
+<Tool name="typescript" for="Language" href="https://www.typescriptlang.org">
+
+JavaScript with types, which catches many AI mistakes before you run anything.
+
+</Tool>
+<Tool name="supabase" for="Database and sign-in" href="https://supabase.com">
+
+Managed Postgres with plain SQL migrations, plus email, magic link and social sign-in. Row Level Security makes the database refuse rows a user shouldn't see, even if your app code has a bug.
+
+</Tool>
+<Tool name="vercel" for="Hosting" href="https://vercel.com">
+
+Push to GitHub and it deploys, with a preview link for every change.
+
+</Tool>
+<Tool name="tailwind" for="Styling" href="https://tailwindcss.com">
+
+Fast, consistent styling that AI tools write well.
+
+</Tool>
+<Tool name="cloudflare" for="Alternative host" href="https://www.cloudflare.com">
+
+Pages or Workers, strong for static sites and small apps, with a generous free tier. See [where to host](/howtovibe/ship/where-to-host/).
+
+</Tool>
+</Tools>
+
+Terms: a **framework** is a ready-made structure for an app. A **database** stores data so it survives a restart, and **Postgres** is the most common proven choice. An **SDK** is a package that makes talking to a service easy. More in the [glossary](/howtovibe/reference/glossary/).
+
+## What can change the answer
+
+- **"I already know X."** The best reason to deviate. Don't learn a new language and framework while building your first real product.
+- **Your course says so.** If your module requires Java or a specific database, use that.
+- **Money.** Free plans have rules. Vercel's free Hobby plan is for personal, non-commercial use, and free Supabase projects can be paused after a stretch of inactivity. Plans change, so check current pricing and read [costs](/howtovibe/after-launch/costs/).
+- **Heavy background work or real-time** (video processing, multiplayer games) needs more than the default. Ask for help or keep it out of v1.
+
+<Compare>
+<Bad title="Avoid as a beginner">
+
+- Mixing stacks: Express next to Next.js, or MongoDB next to Supabase
+- The newest framework from social media
+- A document database (MongoDB, Firestore) for data with relationships
+- Running your own server (a VPS) for your first app
+
+</Bad>
+<Good title="Do instead">
+
+- One of each: one framework, one database, one host
+- Wait a year
+- Postgres, which handles users, groups and bookings better
+- A managed host, so updates, firewalls and backups aren't yours
+
+</Good>
+</Compare>
+
+## Write it down
+
+Once you pick, record it in two places so the AI doesn't drift:
+
+1. An ADR at `docs/architecture/adr/0002-<your-stack>.md`, with reasons. See [the ADR example](/howtovibe/plan/prd-design-architecture/).
+2. The stack table in your `AGENTS.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+
+Add one rule to `AGENTS.md`: "Ask before adding a new package or service, and say why." It stops most stack creep.
+
+<Checklist id="plan-pick-a-stack" title="Check yourself">
+
+- You know which row of the decision table your app fits.
+- You have a reason for any choice that differs from the default.
+- You checked the free plan rules for your host and database.
+- Your stack is written down where the AI will read it.
+
+</Checklist>
+
+## Next
+
+[Plan with groundwork](/howtovibe/plan/plan-with-groundwork/)

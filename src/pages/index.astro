@@ -1,0 +1,340 @@
+---
+import { getCollection } from "astro:content";
+import { chapters } from "../lib/chapters";
+import { ui, brand } from "../lib/icons";
+import "../styles/font.css";
+import "../styles/theme.css";
+import "../styles/home.css";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const to = (path: string) => `${base}/${path.replace(/^\//, "")}`;
+
+const docs = await getCollection("docs");
+const inDir = (dir: string) =>
+  docs
+    .filter((d) => d.id.startsWith(dir + "/"))
+    .sort((a, b) => (a.data.sidebar?.order ?? 99) - (b.data.sidebar?.order ?? 99));
+
+const course = chapters.slice(1, 9).map((c) => ({ ...c, lessons: inDir(c.dir) }));
+const tutorial = inDir("tutorial").filter((d) => !d.id.endsWith("overview"));
+const lessonCount = docs.length;
+
+const tools = [
+  { key: "claude", href: "agents/pick-your-tools/", line: "Agent in your terminal. The main one this course uses." },
+  { key: "codex", href: "agents/pick-your-tools/", line: "OpenAI's coding agent, in the terminal or the cloud." },
+  { key: "cursor", href: "agents/pick-your-tools/", line: "A code editor with agents built in." },
+  { key: "t3code", href: "agents/t3code/", line: "One window to run several agents side by side." },
+  { key: "github", href: "structure/git-workflow/", line: "Where your code lives, with history you can undo." },
+  { key: "supabase", href: "ship/supabase/", line: "Database, sign-in and storage, with a free tier." },
+  { key: "vercel", href: "ship/vercel/", line: "Push to GitHub, get a live URL. Great for Next.js." },
+  { key: "cloudflare", href: "ship/cloudflare/", line: "Fast hosting with a generous free plan." },
+].map((t) => ({ ...t, ...brand(t.key) }));
+
+const pipeline = [
+  { icon: "lightbulb", label: "Your idea", note: "One sentence is enough" },
+  { icon: "file-pen-line", label: "specstarter", note: "Six clicks to a clean spec", href: "toolkit/specstarter/" },
+  { icon: "layers", label: "groundwork", note: "PRD, design, threat model, folder map", href: "toolkit/groundwork/" },
+  { icon: "hammer", label: "Build", note: "Small steps with your agent", href: "prompting/small-steps/" },
+  { icon: "shield-check", label: "vibepatrol", note: "Scan for leaks before you ship", href: "toolkit/vibepatrol/" },
+  { icon: "rocket", label: "Ship", note: "Live on Vercel or Cloudflare", href: "ship/where-to-host/" },
+];
+
+const routes = [
+  { title: "I've never coded", text: "Set up your laptop and learn the dozen commands you'll actually use.", href: "start/setup-your-machine/", icon: "laptop" },
+  { title: "I've already built something with AI", text: "Check it for the ten common leaks before someone else finds them.", href: "security/the-big-ten/", icon: "shield-alert" },
+  { title: "I learn by doing", text: "Build StudyBuddy, a real app with accounts and a database, start to finish.", href: "tutorial/overview/", icon: "hammer" },
+  { title: "I'm about to launch", text: "Go through the launch checklist and tick things off as you go.", href: "after-launch/launch-checklist/", icon: "list-checks" },
+];
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>howtovibe: build real apps with AI, properly</title>
+    <meta name="description" content="A free course for students and beginners: plan, structure, prompt, secure and ship an app with AI coding agents, the way an engineer would." />
+    <link rel="icon" href={to("favicon.svg")} type="image/svg+xml" />
+    <meta property="og:title" content="howtovibe" />
+    <meta property="og:description" content="Build real apps with AI, properly. A free course for beginners." />
+    <script is:inline>
+      (() => {
+        const saved = localStorage.getItem("starlight-theme");
+        const light = saved ? saved === "light" : matchMedia("(prefers-color-scheme: light)").matches;
+        document.documentElement.dataset.theme = light ? "light" : "dark";
+      })();
+    </script>
+  </head>
+  <body class="home">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <a class="brand" href={to("/")} rel="home">
+        <img src={to("favicon.svg")} alt="" width="32" height="32" />
+        <span>howtovibe</span>
+      </a>
+      <nav class="top__nav" aria-label="Main">
+        <a href={to("start/welcome/")}>Course</a>
+        <a href={to("tutorial/overview/")}>Tutorial</a>
+        <a href={to("toolkit/overview/")}>Toolkit</a>
+        <a class="top__gh" href="https://github.com/abdullahafaq/howtovibe" aria-label="howtovibe on GitHub">
+          <Fragment set:html={brand("github").svg} />
+        </a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- Opening -->
+      <section class="hero">
+        <h1 class="hero__title">
+          <span>Build real apps</span>
+          <span>with AI. <em>Properly.</em></span>
+        </h1>
+        <div class="hero__foot">
+          <p class="hero__lede">
+            A free course for students and beginners. Learn the habits engineers use to plan, prompt, secure and ship, without the jargon.
+          </p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href={to("start/welcome/")}>Start the course <Fragment set:html={ui("arrow-right")} /></a>
+            <a class="btn btn--ghost" href={to("tutorial/overview/")}>Build an app with me</a>
+          </div>
+        </div>
+        <ul class="hero__facts" aria-label="Course facts">
+          <li><strong>{lessonCount}</strong> short lessons</li>
+          <li><strong>8</strong>-step build tutorial</li>
+          <li><strong>Free</strong> and open source</li>
+        </ul>
+      </section>
+
+      <!-- Outcome: the app you'll ship -->
+      <section class="band outcome" aria-labelledby="outcome-title">
+        <div class="wrap outcome__grid">
+          <div class="outcome__copy">
+            <h2 id="outcome-title">You'll ship a real app, not a demo.</h2>
+            <p>
+              In the tutorial you build <strong>StudyBuddy</strong>: students sign in with a link sent to their uni email, book a library study pod, and never double book it, even if two people tap the same slot at the same second.
+            </p>
+            <ul class="ticks">
+              <li>Magic link sign-in, no passwords</li>
+              <li>A real Postgres database with access rules</li>
+              <li>Live on the internet with your own URL</li>
+            </ul>
+            <a class="textlink" href={to("tutorial/overview/")}>See the eight steps <Fragment set:html={ui("arrow-right")} /></a>
+          </div>
+
+          <figure class="mock" aria-label="Sample screen of StudyBuddy">
+            <div class="mock__bar">
+              <span class="mock__dots"><i></i><i></i><i></i></span>
+              <span class="mock__url">studybuddy.vercel.app/pods</span>
+            </div>
+            <div class="mock__app">
+              <div class="mock__head">
+                <p class="mock__title">Library pods</p>
+                <p class="mock__sub">Tuesday · Main library, level 2</p>
+              </div>
+              <ul class="pods">
+                <li class="pod">
+                  <span class="pod__name">Pod A</span>
+                  <span class="slots"><b class="taken">10:00</b><b class="mine">11:00</b><b>12:00</b><b>13:00</b></span>
+                </li>
+                <li class="pod">
+                  <span class="pod__name">Pod B</span>
+                  <span class="slots"><b>10:00</b><b class="taken">11:00</b><b class="taken">12:00</b><b>13:00</b></span>
+                </li>
+                <li class="pod">
+                  <span class="pod__name">Pod C</span>
+                  <span class="slots"><b>10:00</b><b>11:00</b><b>12:00</b><b class="taken">13:00</b></span>
+                </li>
+              </ul>
+              <p class="mock__toast"><Fragment set:html={ui("check")} /> Pod A booked, 11:00 to 12:00</p>
+            </div>
+            <figcaption>Sample screen. Your version will look different: the agent writes its own UI.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- The path -->
+      <section class="band path" aria-labelledby="path-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="path-title">Seven stages, then one real build.</h2>
+            <p>Each stage is a handful of short lessons. Do them in order, or jump to the one you need today.</p>
+          </div>
+          <ol class="stages">
+            {course.map((c, i) => (
+              <li class="stage" data-hue={c.hue}>
+                <a href={to(c.lessons[0] ? c.lessons[0].id + "/" : c.dir + "/")}>
+                  <span class="stage__top">
+                    <span class="stage__tile" set:html={ui(c.icon)} />
+                    <span class="stage__n">{i + 1}</span>
+                  </span>
+                  <span class="stage__name">{c.label}</span>
+                  <span class="stage__blurb">{c.blurb}</span>
+                  <span class="stage__count">{c.lessons.length} lessons</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <!-- First move: the prompt shape -->
+      <section class="band prompt" aria-labelledby="prompt-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="prompt-title">The same request, asked two ways.</h2>
+            <p>Most bad AI code comes from prompts that leave the agent guessing. One extra minute of writing saves three rounds of "no, not like that".</p>
+          </div>
+          <div class="versus">
+            <div class="versus__side versus__side--bad">
+              <p class="versus__label"><Fragment set:html={ui("x")} /> What most people type</p>
+              <pre><code>add a leave group button</code></pre>
+              <p class="versus__note">Where? What happens to the data? Can the owner leave? Tests? The agent guesses all of it.</p>
+            </div>
+            <div class="versus__side versus__side--good">
+              <p class="versus__label"><Fragment set:html={ui("check")} /> The prompt shape</p>
+              <pre><code><span class="k">Goal:</span> a member can leave a study group from the group page.
+<span class="k">Context:</span> src/features/groups/GroupPage.tsx, rules in AGENTS.md
+<span class="k">Constraints:</span> the owner can't leave. Don't change the schema.
+<span class="k">Done when:</span> npm test passes and there's a test for both cases.</code></pre>
+              <p class="versus__note">Goal, context, constraints, done when. Four parts, every time.</p>
+            </div>
+          </div>
+          <a class="textlink" href={to("prompting/the-prompt-shape/")}>Learn the prompt shape <Fragment set:html={ui("arrow-right")} /></a>
+        </div>
+      </section>
+
+      <!-- Tools -->
+      <section class="band tools" aria-labelledby="tools-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="tools-title">Set up the tools engineers actually use.</h2>
+            <p>Step-by-step setup for each one, with what it costs and when to reach for it.</p>
+          </div>
+          <ul class="logos">
+            {tools.map((t) => (
+              <li>
+                <a class="logo-card" href={to(t.href)} style={t.hex ? `--brand:#${t.hex}` : undefined}>
+                  <span class="logo-card__mark" set:html={t.svg} />
+                  <span class="logo-card__name">{t.name}</span>
+                  <span class="logo-card__line">{t.line}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <!-- Security: real scanner output -->
+      <section class="band secure" aria-labelledby="secure-title">
+        <div class="wrap secure__grid">
+          <div class="secure__copy">
+            <h2 id="secure-title">Catch the leaks before anyone else does.</h2>
+            <p>AI-built apps tend to leak in the same few ways: a secret key in the browser, a database table anyone can read, a login check that only runs on the page.</p>
+            <p>The security stage shows you each one, and how to fix it. Then one command checks your whole project.</p>
+            <a class="textlink" href={to("security/the-big-ten/")}>See the ten common leaks <Fragment set:html={ui("arrow-right")} /></a>
+          </div>
+          <figure class="term" aria-label="vibepatrol output on a sample project">
+            <div class="term__bar"><span class="mock__dots"><i></i><i></i><i></i></span><span>npx vibepatrol .</span></div>
+<pre class="term__body"><span class="dim">  vibepatrol 0.1.0  scanning .</span>
+
+<span class="crit">  ✖ CRITICAL</span>  VP002  Secret in a public env variable
+    .env.example:1  NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY
+<span class="dim">    Fix  Drop the public prefix, use it in server code only.</span>
+
+<span class="high">  ▲ HIGH</span>      VP005  Table without Row Level Security
+    supabase/migrations/001_notes.sql:1  RLS is off
+<span class="dim">    Fix  Turn on RLS for the table, then add policies.</span>
+
+<span class="dim">  ──────────────────────────────────────────</span>
+  2 critical · 1 high · 0 medium · 0 low   in 3 files
+  <span class="crit">Not safe to ship yet.</span> Fix the critical ones first.</pre>
+            <figcaption>Real output from vibepatrol on a small sample project, shortened.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Toolkit pipeline -->
+      <section class="band pipeline" aria-labelledby="pipe-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="pipe-title">Three free tools do the boring parts.</h2>
+            <p>The course teaches the habits. These tools step in at the right moment, from first idea to first deploy.</p>
+          </div>
+          <ol class="pipe">
+            {pipeline.map((p) => {
+              const Tag = p.href ? "a" : "div";
+              return (
+                <li>
+                  <Tag class:list={["pipe__card", { "is-tool": ["specstarter", "groundwork", "vibepatrol"].includes(p.label) }]} href={p.href ? to(p.href) : undefined}>
+                    <span class="pipe__icon" set:html={ui(p.icon)} />
+                    <span class="pipe__label">{p.label}</span>
+                    <span class="pipe__note">{p.note}</span>
+                  </Tag>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <!-- Tutorial -->
+      <section class="band steps" aria-labelledby="steps-title">
+        <div class="wrap steps__grid">
+          <div class="section-head section-head--sticky">
+            <h2 id="steps-title">One app, start to finish, in eight steps.</h2>
+            <p>Every other part of the course shows up here in practice. Each step gives you the prompt to paste and what you should see.</p>
+            <a class="btn btn--primary" href={to("tutorial/overview/")}>Start the tutorial <Fragment set:html={ui("arrow-right")} /></a>
+          </div>
+          <ol class="steplist">
+            {tutorial.map((t, i) => (
+              <li>
+                <a href={to(t.id + "/")}>
+                  <span class="steplist__n">{i + 1}</span>
+                  <span class="steplist__body">
+                    <span class="steplist__title">{t.data.title.replace(/^Step \d+:\s*/, "")}</span>
+                    <span class="steplist__desc">{t.data.description}</span>
+                  </span>
+                  <span class="steplist__go" set:html={ui("arrow-right")} />
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <!-- Where to start -->
+      <section class="band routes" aria-labelledby="routes-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="routes-title">Start where you are.</h2>
+          </div>
+          <ul class="routelist">
+            {routes.map((r) => (
+              <li>
+                <a href={to(r.href)}>
+                  <span class="routelist__icon" set:html={ui(r.icon)} />
+                  <span class="routelist__title">{r.title}</span>
+                  <span class="routelist__text">{r.text}</span>
+                  <span class="routelist__go" set:html={ui("arrow-right")} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot__inner">
+        <a class="brand" href={to("/")}><img src={to("favicon.svg")} alt="" width="28" height="28" /><span>howtovibe</span></a>
+        <p>Free and open source under the MIT licence. Made by Abdullah Afaq.</p>
+        <nav aria-label="Footer">
+          <a href={to("start/welcome/")}>Course</a>
+          <a href={to("reference/glossary/")}>Glossary</a>
+          <a href={to("reference/faq/")}>FAQ</a>
+          <a href="https://github.com/abdullahafaq/howtovibe">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>

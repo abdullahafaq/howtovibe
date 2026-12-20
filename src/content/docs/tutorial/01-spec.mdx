@@ -1,0 +1,99 @@
+---
+title: "Step 1: write the spec"
+description: Turn the StudyBuddy idea into a clean build spec in six clicks with specstarter.
+sidebar:
+  order: 1
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a SPEC.md in a new studybuddy folder that says what you are building and what you are not." time="About 15 minutes" />
+
+Before any code, write down what you are building, for whom, and what you are **not** building. Otherwise an agent guesses big: payments, an admin panel and chat nobody asked for. [specstarter](/howtovibe/toolkit/specstarter/) asks six questions and writes the spec. It has no AI inside and sends nothing anywhere. More on why in [Why plan](/howtovibe/plan/why-plan/).
+
+## Make the folder
+
+```bash
+mkdir studybuddy
+cd studybuddy
+```
+
+## Click through specstarter
+
+Open <Logo name="specstarter" /> [abdullahafaq.github.io/specstarter](https://abdullahafaq.github.io/specstarter/). The preview updates as you go.
+
+<Steps>
+
+1. **What.** Pick **Marketplace or booking**. Description: "Uni students book a library study pod and open the booking to people on the same course, who can join them."
+
+2. **Who.** Audience **Students**. Accounts: **One kind of user** (change it from "Several roles").
+
+3. **Pages.** Keep Home, Sign up and sign in, Browse listings, Booking flow, My bookings, Settings and Not found. Tick **Onboarding**. Untick Listing page, Create and edit form, Seller dashboard and Profile.
+
+4. **Data.** Keep User profile and Booking. Untick Category, Listing, Availability slot and Review. Add your own: **Pod** (name, building, capacity), **Course** (code like CS201, title) and **Enrolment** (which courses a student takes).
+
+5. **Stack.** Keep **Next.js + Supabase**.
+
+6. **Not building.** Keep everything pre-ticked (payments, real-time chat, notifications, admin dashboard, social login, maps, native mobile app, AI features). Add **Recurring bookings** and **More than one university**. Project name: **StudyBuddy**.
+
+</Steps>
+
+Labels can shift as specstarter improves. If one is missing, pick the closest.
+
+## Download it
+
+<Steps>
+
+1. **Set the target.** Above the preview, choose **Claude Code** (or the tool you use).
+
+2. **Download.** Click **Download .md**.
+
+3. **Move it into the folder.** Rename it `SPEC.md`:
+
+   ```bash
+   mv ~/Downloads/StudyBuddy*.md ./SPEC.md
+   ls
+   ```
+
+   You should see `SPEC.md`. Use whatever your download is called.
+
+4. **Read it.** Five minutes, top to bottom. If something is wrong, go back to the site. Your answers are saved in the browser.
+
+</Steps>
+
+:::tip[Do not paste it into an agent yet]
+Step 2 feeds it to groundwork, which turns it into a full plan.
+:::
+
+What to look for in `SPEC.md`:
+
+| Section | Check |
+|---|---|
+| Pages | Only the pages you kept |
+| Data | Pod, Course, Enrolment, Booking and Profile, with owners |
+| Out of scope for v1 | Your full "Not building" list |
+| Non-negotiables | "Prevent double booking in the database" and secrets on the server |
+
+You should now have:
+
+```text
+studybuddy/
+└── SPEC.md
+```
+
+<Checklist id="tutorial-spec" title="Done when">
+
+- `SPEC.md` is in your `studybuddy` folder.
+- It names five kinds of data: profile, pod, course, enrolment and booking.
+- The out of scope list includes payments, chat, admin dashboard, recurring bookings and more than one university.
+- It says double booking must be prevented in the database, not only in the page.
+- You could explain to a friend what StudyBuddy v1 does and does not do.
+
+</Checklist>
+
+## Next
+
+[Step 2: plan it with groundwork](/howtovibe/tutorial/02-plan/)

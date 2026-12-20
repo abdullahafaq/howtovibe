@@ -1,0 +1,100 @@
+---
+title: What vibe coding really is
+description: An honest look at where vibe coding works, where it breaks, and the mindset that fixes most problems.
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../components/Glance.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+import Checklist from "../../../components/Checklist.astro";
+
+<Glance outcome="you can explain vibe coding, name where it goes wrong, and describe the habits that fix it." />
+
+"Vibe coding" means building software by describing what you want to an AI and letting it write the code. Andrej Karpathy coined the term in early 2025 for a relaxed style where you "give in to the vibes" and barely read the code. It works surprisingly well, right up until it doesn't.
+
+## What it looks like
+
+You open Claude Code, Cursor, Codex or Lovable and type:
+
+```text
+Make me an app where students can make study groups for a module and join sessions.
+```
+
+A minute later you have pages, buttons and maybe a database. That first moment is real. Work that took a team weeks a few years ago now takes an afternoon.
+
+## Where it works
+
+| Job | Why AI is good at it |
+| --- | --- |
+| Prototypes and demos | Speed matters more than polish |
+| Forms, lists, dashboards | Thousands of examples exist |
+| Config and boilerplate | Boring for you, easy for the AI |
+| Explaining code and errors | It reads faster than you |
+| Small, clear changes | The less it guesses, the better it does |
+
+## Where it breaks
+
+Trouble starts when the project gets bigger than one chat.
+
+- **The 70% wall.** Every fix breaks something else, and nobody understands the whole thing any more.
+- **Drift.** The AI forgets earlier decisions: two sign-in methods, three button styles.
+- **Overbuilding.** You asked for study groups and got payments and an admin panel.
+- **Silent security holes.** Your API key is in the browser, or anyone can read every row. See [the big ten](/howtovibe/security/the-big-ten/).
+- **No way back.** Without git, one bad change can wipe out a day of work.
+- **Surprise bills.** A leaked key or a looping AI call can cost real money overnight.
+
+None of these are coding problems. They are planning, structure and checking problems, which are learnable.
+
+## The engineer mindset
+
+You're the **lead engineer**. The AI is a fast, keen junior who never tires but doesn't ask enough questions. The AI types. You decide and check.
+
+<Compare>
+<Bad title="Vibe coder habit">
+
+- "Build me an app"
+- One giant prompt
+- Accept whatever comes back
+- Save nothing until it works
+- Hope it is secure
+- Deploy and forget
+
+</Bad>
+<Good title="Engineer habit">
+
+- Write a short spec: who, which pages, what data, what's out of scope
+- Many small steps, each one checked
+- Read the diff (the changed lines) before keeping it
+- Commit to git after every working step
+- Keep secrets out of code and scan before shipping
+- Watch for errors, back up data, cap spending
+
+</Good>
+</Compare>
+
+:::note[Proper doesn't mean slow]
+A spec takes minutes with [specstarter](/howtovibe/plan/write-a-spec/). A commit takes seconds. These habits usually pay back within the first week.
+:::
+
+## What you get
+
+- The AI gets clearer instructions, so its first attempt is better.
+- Each change is small, so you can review it.
+- When something breaks, you roll back to the last good commit.
+- When you return after a week, the written plan still makes sense.
+- When you ship, you're not quietly leaking keys or data.
+
+<Checklist id="start-what-is-vibe-coding" title="Check yourself">
+
+- You can explain vibe coding in one sentence.
+- You can name three ways it goes wrong on bigger projects.
+- You understand the split: the AI types, you decide and check.
+
+</Checklist>
+
+## Next
+
+[The path from idea to running app](/howtovibe/start/the-path/)

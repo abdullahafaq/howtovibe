@@ -1,0 +1,117 @@
+---
+title: Backups
+description: Back up your database, then prove you can restore it.
+sidebar:
+  order: 2
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a database backup you have actually restored once." time="About 45 minutes" need="a Supabase project with real data in it" />
+
+Your code is backed up already: it lives in git and on GitHub. Your **database** is not. If a user's study groups vanish, git can't bring them back.
+
+Things that really happen to small apps: your agent runs `delete from sessions;` without a `where`, a migration drops a column you still needed, a bug gives every user the same name, or a paused free project locks you out. Each is a shrug with a recent backup, and an apology email without one.
+
+:::note[The rule pros follow]
+A backup you have never restored is a hope, not a backup. The restore test is the important part.
+:::
+
+## What your host gives you
+
+At the time of writing (December 2026), from the [Supabase backups docs](https://supabase.com/docs/guides/platform/backups):
+
+| <Logo name="supabase" /> plan | Automatic backups |
+|---|---|
+| Free | None you can rely on. Supabase recommends exporting with `supabase db dump`. |
+| Pro | Daily, kept 7 days. Restored from the dashboard, not downloadable directly. |
+| Team | Daily, kept 14 days. |
+| Point-in-Time Recovery (add-on) | Restore to any moment, down to about two minutes. Extra cost (roughly $100 a month for 7 days). |
+
+Using Neon, Cloudflare D1, Turso or Firebase? Read your provider's backup page and note what it says in `docs/infra/INFRA.md`.
+
+## Make your own backup
+
+This works on every plan. You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). If you set it up in [Ship: Supabase](/howtovibe/ship/supabase/), you're ready.
+
+<Steps>
+
+1. **Link your project.** Your project ref is the random-looking ID in your dashboard URL.
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref your-project-ref
+   ```
+2. **Gitignore the backups first.**
+
+   ```bash
+   echo "backups/" >> .gitignore
+   ```
+3. **Dump roles, schema and data.**
+
+   ```bash
+   mkdir -p backups
+   npx supabase db dump --linked -f backups/roles.sql --role-only
+   npx supabase db dump --linked -f backups/schema.sql
+   npx supabase db dump --linked -f backups/data.sql --use-copy --data-only
+   ```
+4. **Store the files privately**, on an encrypted drive or a private cloud folder only you can open.
+
+</Steps>
+
+:::danger[Backups are full of personal data]
+`data.sql` holds every user's email and everything they stored. Never commit it, never put it in a public folder, and never paste it into an AI chat.
+:::
+
+How often? For a small app: weekly, and always **before** a risky migration or before an agent touches the database.
+
+## Test the restore
+
+Do this once now, then every few months.
+
+<Steps>
+
+1. **Make a new, empty project.** Either a new Supabase project, or a local one with `npx supabase start` (needs Docker).
+2. **Restore into it.** Use the connection string from the new project's **Connect** button:
+
+   ```bash
+   psql --single-transaction --variable ON_ERROR_STOP=1 \
+     --file backups/roles.sql \
+     --file backups/schema.sql \
+     --command 'SET session_replication_role = replica' \
+     --file backups/data.sql \
+     --dbname "postgresql://postgres:YOUR-PASSWORD@db.your-new-project.supabase.co:5432/postgres"
+   ```
+
+   Type the password in your terminal only. Don't save this command in a file or a chat.
+3. **Check the rows.** Open the Table Editor. Do the row counts roughly match production?
+4. **Check RLS** is still on for every table in the copy (see [Supabase RLS](/howtovibe/security/supabase-rls/)).
+5. **Delete the test project.** It holds real user data.
+
+</Steps>
+
+Write the steps you actually used into `docs/infra/INFRA.md` under "Restore the database". groundwork's [infra phase](/howtovibe/toolkit/groundwork/) leaves a heading for it.
+
+## Two more things
+
+- **Migrations are half a backup.** If your structure lives in `supabase/migrations/*.sql` in git, you can rebuild the empty database any time. It's one more reason never to change tables by clicking in the dashboard. See [Ship: Supabase](/howtovibe/ship/supabase/).
+- **Uploaded files aren't in the dump.** Files in Supabase Storage, Cloudflare R2 or similar need their own plan. For a small app, accept the risk at first and write it down. Once uploads matter, look at your provider's versioning or copy options.
+
+## Done when
+
+<Checklist id="after-launch-backups" title="Backups are real">
+
+- You know what automatic backups your plan gives you, and wrote it in your infra doc.
+- You've made a manual dump of roles, schema and data.
+- `backups/` is in `.gitignore` and the files are stored privately.
+- You've restored a backup into a fresh project and seen your data there.
+- You have a reminder to back up weekly and before risky changes.
+
+</Checklist>
+
+## Next
+
+[Costs](/howtovibe/after-launch/costs/)

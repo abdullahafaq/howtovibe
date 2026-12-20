@@ -1,0 +1,127 @@
+---
+title: CI with GitHub Actions
+description: Run lint, tests, a build and vibepatrol on every push with one GitHub Actions workflow.
+sidebar:
+  order: 7
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="every push and pull request runs your build, tests and a security scan, and a red check blocks the merge." time="About 20 minutes" need="a GitHub repo with an npm project" />
+
+**CI** (continuous integration) means a robot runs your checks every time you push code. **GitHub Actions** is GitHub's built-in robot. You describe the steps in a file and GitHub runs them for you.
+
+You forget to run the checks, and so does your AI agent. CI doesn't. It catches the broken build or the leaked key before it reaches your live site. It pairs with [Tests and checks](/howtovibe/structure/tests-and-checks/).
+
+<Flow
+  label="What runs on each push"
+  items={[
+    { icon: "git-commit-horizontal", label: "Push", note: "Or a pull request" },
+    { logo: "actions", label: "Checks job", note: "Lint, types, tests, build" },
+    { logo: "vibepatrol", label: "Security job", note: "vibepatrol scan" },
+    { icon: "circle-check", label: "Green to merge", note: "Red blocks it" },
+  ]}
+/>
+
+## The workflow
+
+Create `.github/workflows/ci.yml`:
+
+```yaml
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm run typecheck --if-present
+      - run: npm test --if-present
+      - run: npm run build
+
+  vibepatrol:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write # upload results to code scanning
+      actions: read          # needed by the SARIF upload on private repos
+    steps:
+      - uses: actions/checkout@v4
+      - uses: abdullahafaq/vibepatrol@v0
+        with:
+          fail-on: high
+```
+
+| Part | Meaning |
+|---|---|
+| `on` | Run on every pull request and every push to `main` |
+| `jobs` | Separate robots: one for checks, one for the security scan |
+| `npm ci` | Install exactly what `package-lock.json` says |
+| `--if-present` | Skip the step if your project has no such script |
+| `abdullahafaq/vibepatrol@v0` | The vibepatrol action. Fails the job on high or worse by default |
+
+The action takes `path` (folder to scan, default `.`), `fail-on` (`critical`, `high`, `medium`, `low` or `none`) and `sarif` (`true` or `false`). Findings appear in your repo's Security tab. Uploading works on public repos and on private repos with GitHub Code Security turned on, and is skipped with a warning elsewhere. Set `sarif: false` to skip it. See [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/), or run `npx vibepatrol init` to generate the security workflow.
+
+:::caution[Never put secrets in the workflow file]
+If a step needs a secret, add it under repo **Settings, Secrets and variables, Actions** and read it as `${{ secrets.NAME }}`. The file is committed, and public in a public repo. Your build also shouldn't need real production keys. See [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+:::
+
+## Make it a gate
+
+CI only protects you if a red check stops the merge.
+
+<Steps>
+
+1. **Open the branch rules.** On GitHub, go to **Settings, Branches** (or Rules) and add a rule for `main`.
+
+2. **Require the checks.** Require a pull request and require the `checks` and `vibepatrol` jobs to pass.
+
+</Steps>
+
+Now the flow in [Git workflow](/howtovibe/structure/git-workflow/) has teeth.
+
+## When it fails
+
+<Steps>
+
+1. **Read the red step** in the failed run, in the repo's **Actions** tab.
+
+2. **Reproduce it locally** with the same command, such as `npm run build`.
+
+3. **Give your agent the exact error text** and ask for a minimal fix.
+
+4. **Push** and watch it go green.
+
+</Steps>
+
+Official docs: [GitHub Actions](https://docs.github.com/en/actions).
+
+<Checklist id="ship-ci" title="Done when">
+
+- A pull request shows green checks for the build and vibepatrol.
+- A deliberately broken change turns the check red.
+- `main` requires those checks to merge.
+
+</Checklist>
+
+New words are in the [glossary](/howtovibe/reference/glossary/).
+
+## Next
+
+[Monitoring](/howtovibe/after-launch/monitoring/)

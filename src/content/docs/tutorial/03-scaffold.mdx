@@ -1,0 +1,176 @@
+---
+title: "Step 3: scaffold the app"
+description: Create the Next.js app with lint, tests, CI and a rules file, then push it to GitHub.
+sidebar:
+  order: 3
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a runnable, empty StudyBuddy app on GitHub where lint, types, tests and build all pass and CI is green." time="About 1 hour" need="the docs from step 2" />
+
+You get a real, empty app with the safety rails already in place: lint, type checks, a test, CI and a rules file for your agent. Agents copy whatever is there, so a healthy first commit matters. See [Folder structure](/howtovibe/structure/folder-structure/) and [Tests and checks](/howtovibe/structure/tests-and-checks/).
+
+## Scaffold it
+
+<Steps>
+
+1. **Restart groundwork** if you stopped before phase 6. In Claude Code:
+
+   ```text
+   /groundwork
+   ```
+
+   It resumes at the scaffold phase and asks whether it may run the Next.js generator and install packages. Say yes.
+
+2. **Know what it runs.** Behind the scenes this is the official generator, which you can also run yourself:
+
+   ```bash
+   npx create-next-app@latest studybuddy-app
+   ```
+
+   Choose TypeScript yes, ESLint, Tailwind CSS yes, **`src/` directory yes** (the plan's folder map assumes it), App Router and the default alias `@/*`. These prompts were checked against the Next.js docs in December 2026. Recent versions can add their own `AGENTS.md`: keep the one groundwork writes, merge anything useful into it, so there is one rules file.
+
+</Steps>
+
+:::note[Why a folder inside a folder?]
+`create-next-app` makes a new folder. If you ran it by hand, move the files up one level so the app sits next to `docs/`, or ask your agent to (prompt at the end of this page).
+:::
+
+## Check what you got
+
+```bash
+ls -a
+cat package.json
+```
+
+Roughly:
+
+```text
+studybuddy/
+├── AGENTS.md
+├── CLAUDE.md
+├── README.md  LICENSE  .gitignore  .env.example
+├── package.json
+├── src/app/                  the pages
+├── docs/                     your plan from step 2
+└── .github/workflows/ci.yml  checks on every pull request
+```
+
+`scripts` in `package.json` should include `dev`, `build`, `lint`, `typecheck` and `test`. Run them all:
+
+```bash
+npm install
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+All five should pass. If one fails, paste the exact error into your agent and ask it to fix only that. Then start the app:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). A starter page means it works. Stop it with `Ctrl+C`.
+
+## Read the rules file
+
+Open `AGENTS.md`, the first thing every agent reads here ([AGENTS.md](/howtovibe/structure/agents-md/) explains why). Check it says:
+
+| Part | What it should say |
+|---|---|
+| Read first | `docs/HANDBOOK.md`, the PRD's "Not in v1", the architecture, the roadmap |
+| Commands | install, run, test, lint, typecheck, build and the vibepatrol scan |
+| Stack | Next.js App Router, Supabase, Tailwind, Zod |
+| Security rules | No hardcoded secrets. Only `NEXT_PUBLIC_` variables reach the browser. The Supabase secret key is used in one place at most. Every new table gets RLS, policies and tests in the same migration. |
+| Scope rules | Build only the current task. Do not build the "Not in v1" list. |
+
+## Add the folder map
+
+In Claude Code:
+
+```text
+/groundwork-map
+```
+
+This adds a short `AGENTS.md` card inside the main folders, a map in the root `AGENTS.md`, and `docs/playbooks/` with recipes such as "add a page" or "add a table". Cards stop the agent reading the whole repo for every task. See [Repo map](/howtovibe/structure/repo-map/).
+
+## Put it on <Logo name="github" />
+
+<Steps>
+
+1. **Check what git sees.** `.env*` must be in `.gitignore`, and no `.env` or `.env.local` may show in `git status`.
+
+   ```bash
+   git init
+   git status
+   cat .gitignore | grep env
+   ```
+
+2. **Commit.**
+
+   ```bash
+   git add .
+   git commit -m "chore: scaffold StudyBuddy with groundwork"
+   git branch -M main
+   ```
+
+3. **Create the repo.** On [github.com/new](https://github.com/new) make an empty repository called `studybuddy`. Choose **Private**. Add no README or licence.
+
+4. **Connect and push**, with your own username:
+
+   ```bash
+   git remote add origin https://github.com/YOUR-USERNAME/studybuddy.git
+   git push -u origin main
+   ```
+
+5. **Watch CI.** Under **Actions** on GitHub, the CI workflow should run and go green.
+
+</Steps>
+
+:::tip[Branches from now on]
+From step 4, every change gets its own branch and pull request. See [Git workflow](/howtovibe/structure/git-workflow/).
+:::
+
+## If you did it by hand
+
+If something is out of place after running the generator yourself, use this:
+
+<Prompt title="Fix the project layout">
+
+```text
+Goal: the StudyBuddy project matches the folder map in docs/architecture/ARCHITECTURE.md
+and passes lint, typecheck, tests and build.
+
+Context: read AGENTS.md and docs/HANDBOOK.md first. The Next.js app may be in a
+subfolder; the repo root should hold package.json, src/, docs/ and AGENTS.md.
+
+Constraints: do not add packages. Do not change anything in docs/. Do not
+delete files without telling me which ones. Keep exactly one AGENTS.md.
+
+Done when: npm run lint, npm run typecheck, npm test and npm run build all pass,
+and you have listed every file you moved or deleted.
+```
+
+</Prompt>
+
+<Checklist id="tutorial-scaffold" title="Done when">
+
+- `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` all pass.
+- `npm run dev` shows a page at `localhost:3000`.
+- There is exactly one `AGENTS.md`, with the security and scope rules.
+- `.env` and `.env.local` are in `.gitignore` and not in `git status`.
+- The repo is on GitHub and the CI run is green.
+- You can name what each top-level folder is for.
+
+</Checklist>
+
+## Next
+
+[Step 4: your first feature, with the build loop](/howtovibe/tutorial/04-build-loop/)

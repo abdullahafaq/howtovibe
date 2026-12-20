@@ -1,0 +1,356 @@
+---
+title: "Step 5: the database and access rules"
+description: Create the tables with Supabase migrations, block double bookings and lock every table with RLS.
+sidebar:
+  order: 5
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="a local database with five tables, a rule that refuses double bookings, RLS on every table and tests that prove it." time="About 2 hours" need="Docker Desktop running, and the repo from step 4" />
+
+This is the most important step for safety. Everything happens locally first, in files you can review. Nothing touches a real project yet.
+
+<Logo name="supabase" /> Supabase lets the browser talk straight to your database with a **publishable key** (the old name was `anon` key). That key is public by design, so the only thing between a stranger and your students' data is **Row Level Security (RLS)**. Missing or sloppy RLS is the number one way vibe-coded Supabase apps leak. Read [Supabase RLS](/howtovibe/security/supabase-rls/) alongside this step.
+
+Some rules must also hold when your page code has a bug. "Two people cannot hold the same pod at the same time" cannot be a check-then-save in the app, because two requests can both pass the check. The database must do both in one step.
+
+| Word | Plain meaning |
+|---|---|
+| Migration | A numbered SQL file that changes the database. Kept in git, so the database has a history. |
+| RLS | Row Level Security. Per table, "may this user touch this row?" |
+| Policy | One RLS rule for one action (select, insert, update, delete). |
+| Grant | Which columns and actions a role may use at all, before policies are checked. |
+| Exclusion constraint | Rejects a row that clashes with an existing one, like an overlapping time range on the same pod. |
+
+More in the [glossary](/howtovibe/reference/glossary/).
+
+## Set up Supabase locally
+
+<Steps>
+
+1. **Start Docker Desktop.** The Supabase CLI runs a small copy of Supabase on your machine. Get [Docker Desktop](https://www.docker.com/products/docker-desktop/) if you do not have it.
+
+2. **Create the stack** on a new branch:
+
+   ```bash
+   git switch -c m0-3-database
+   npm install supabase --save-dev
+   npx supabase init
+   npx supabase start
+   ```
+
+   `start` takes a few minutes the first time. `npx supabase status` prints the local URLs and keys any time. Local **Studio** (a web page for browsing your database) is usually at `http://127.0.0.1:54323`.
+
+</Steps>
+
+:::note[Commands may differ slightly]
+The CLI changes between versions. If a command is not accepted, run it with `--help` or paste the error to your agent. These were checked against the Supabase docs in December 2026.
+:::
+
+## Migration one: tables
+
+<Steps>
+
+1. **Create the empty file.**
+
+   ```bash
+   npx supabase migration new schema
+   ```
+
+   This makes something like `supabase/migrations/20261220120000_schema.sql`.
+
+2. **Send the prompt below** to your agent.
+
+3. **Check the SQL** against the key pieces further down.
+
+4. **Reset and look.** Run `npx supabase db reset`, open Studio, and confirm every table shows RLS enabled and `rooms` and `courses` have seed rows.
+
+</Steps>
+
+<Prompt title="Write the schema migration">
+
+```text
+Read AGENTS.md, then docs/design/DESIGN.md section 4 (data model) and
+docs/architecture/adr/ (the double booking decision).
+
+Goal: fill the empty migration supabase/migrations/*_schema.sql with the StudyBuddy
+tables: profiles, rooms (the study pods), courses, enrolments and bookings.
+
+Context: follow the schema sketch in DESIGN.md exactly: same table and column
+names, types, checks and defaults. bookings must reject overlapping confirmed
+bookings for the same room with an exclusion constraint (gist, tstzrange, needs
+the btree_gist extension). user_id columns default to auth.uid() so the client
+never sends them.
+
+Constraints:
+- Only edit that one migration file, plus supabase/seed.sql.
+- Enable row level security on EVERY table in this same migration.
+- Do not create policies yet. That is the next migration.
+- No booking_members table yet (joining sessions is a later task).
+- Seed supabase/seed.sql with Pods 1 to 6 (Main Library, Level 2) and four
+  courses (CS102, CS201, EC101, MA110). No personal data.
+
+Done when:
+- npx supabase db reset runs with no errors.
+- I can see all five tables in Studio, each marked with RLS enabled.
+- You tell me which parts of the SQL enforce: no overlap, 30 minute to 2 hour
+  length, and half-hour boundaries.
+```
+
+</Prompt>
+
+Your agent's SQL will differ in style. Look for these key pieces:
+
+```sql
+create extension if not exists btree_gist with schema extensions;
+
+create table public.profiles (
+  id            uuid primary key references auth.users (id) on delete cascade,
+  display_name  text not null default 'New student'
+                check (char_length(display_name) between 2 and 40),
+  onboarded_at  timestamptz,
+  created_at    timestamptz not null default now()
+);
+
+create table public.bookings (
+  id          uuid primary key default gen_random_uuid(),
+  room_id     uuid not null references public.rooms (id),
+  user_id     uuid not null default auth.uid()
+              references public.profiles (id) on delete cascade,
+  course_id   uuid references public.courses (id),
+  starts_at   timestamptz not null,
+  ends_at     timestamptz not null,
+  is_open     boolean not null default false,
+  note        text check (char_length(note) <= 140),
+  status      text not null default 'confirmed'
+              check (status in ('confirmed', 'cancelled')),
+  created_at  timestamptz not null default now(),
+  constraint bookings_length check (
+    ends_at - starts_at between interval '30 minutes' and interval '2 hours'
+  ),
+  constraint bookings_open_needs_course check (not is_open or course_id is not null),
+  -- No two confirmed bookings for the same pod may overlap.
+  constraint bookings_no_overlap exclude using gist (
+    room_id with =,
+    tstzrange(starts_at, ends_at, '[)') with &&
+  ) where (status = 'confirmed')
+);
+
+alter table public.profiles enable row level security;
+alter table public.bookings enable row level security;
+-- ...and the same for rooms, courses and enrolments
+```
+
+`'[)'` means "from the start, up to but not including the end", so a booking ending at 11:00 and one starting at 11:00 do **not** clash. `where (status = 'confirmed')` means a cancelled booking frees the slot.
+
+:::caution[No exclusion constraint?]
+If the agent used a trigger or an app-side "is it free?" query, reject it and re-run the prompt. This is the part most likely to be quietly wrong. See [ADR 0003](https://github.com/abdullahafaq/groundwork/blob/main/examples/studybuddy/docs/architecture/adr/0003-prevent-double-booking-with-exclusion-constraint.md).
+:::
+
+## Migration two: access rules
+
+<Steps>
+
+1. **Create the empty file.**
+
+   ```bash
+   npx supabase migration new access_rules
+   ```
+
+2. **Send the prompt below.**
+
+3. **Check the SQL** against the key pieces further down, then run `npx supabase db reset` again.
+
+</Steps>
+
+<Prompt title="Write the access rules migration">
+
+```text
+Read AGENTS.md and docs/security/THREAT-MODEL.md section 7 (authorisation rules).
+
+Goal: fill supabase/migrations/*_access_rules.sql so each table allows exactly what
+the threat model table says, and nothing else.
+
+Context: the schema migration already exists and must NOT be edited. Only the
+role "authenticated" gets access; "anon" gets none. Use the helper-free style
+where you can (plain policies); the threat model's section 7 has the full version.
+
+Constraints:
+- First: revoke all on all tables in schema public from anon and authenticated.
+- Then grant only the needed operations and COLUMNS (for example, a student may
+  update only profiles.display_name and onboarded_at, and bookings.status).
+- Every policy compares to (select auth.uid()), never bare auth.uid().
+- Students can read only their own bookings and enrolments for now.
+- A booking insert requires user_id = the signed-in user, status 'confirmed',
+  and, if course_id is set, that the student is enrolled on that course.
+- Cancelling: the host may change status to 'cancelled' only, before the start.
+- No delete policy on bookings or profiles.
+- A trigger creates a profiles row when an auth user is created. Put trigger
+  functions in a private schema, security definer, with search_path set to ''.
+- A before-insert trigger on bookings enforces: starts within the next 7 days,
+  between 08:00 and 22:00 Europe/London, and at most 2 upcoming confirmed
+  bookings per student.
+
+Done when:
+- npx supabase db reset runs clean.
+- You list each table with: who can read, insert, update, delete.
+- You explain, in one line each, what the grants do and what the policies do.
+```
+
+</Prompt>
+
+```sql
+revoke all on all tables in schema public from anon, authenticated;
+
+grant select on public.profiles, public.rooms, public.courses,
+                public.enrolments, public.bookings to authenticated;
+grant update (display_name, onboarded_at) on public.profiles to authenticated;
+grant insert (course_id) on public.enrolments to authenticated;
+grant delete on public.enrolments to authenticated;
+grant insert (room_id, course_id, starts_at, ends_at, is_open, note)
+  on public.bookings to authenticated;
+grant update (status) on public.bookings to authenticated;
+
+create policy "profiles: read yourself"
+  on public.profiles for select to authenticated
+  using ( id = (select auth.uid()) );
+
+create policy "rooms: signed-in students see active pods"
+  on public.rooms for select to authenticated
+  using ( is_active );
+
+create policy "bookings: read your own"
+  on public.bookings for select to authenticated
+  using ( user_id = (select auth.uid()) );
+
+create policy "bookings: book as yourself"
+  on public.bookings for insert to authenticated
+  with check (
+    user_id = (select auth.uid())
+    and status = 'confirmed'
+    and (
+      course_id is null
+      or exists (
+        select 1 from public.enrolments e
+        where e.course_id = bookings.course_id
+          and e.user_id = (select auth.uid())
+      )
+    )
+  );
+
+create policy "bookings: host cancels before the start"
+  on public.bookings for update to authenticated
+  using ( user_id = (select auth.uid()) and status = 'confirmed' and starts_at > now() )
+  with check ( user_id = (select auth.uid()) and status = 'cancelled' );
+```
+
+How to read it:
+
+- **`(select auth.uid())`** is "whoever is signed in". Wrapping it in `select` makes Postgres work it out once per query, not per row. Always write it this way.
+- **`using`** says which existing rows the user may touch. **`with check`** says what the row must look like after. Insert policies only have `with check`.
+- **No grants or policies for `anon`** means a signed-out visitor gets nothing, even with the public key.
+- **Column grants** mean even your own booking cannot have its `user_id` or `room_id` changed.
+
+Check the profile trigger and booking rules trigger functions: each needs `security definer set search_path = ''` and fully qualified names such as `public.bookings`. A `security definer` function runs with the owner's power, so an unsafe one is a way around RLS.
+
+:::tip[Add later]
+The groundwork example also refuses sign-ups from any email outside the university domain, inside the database, because the public key lets anyone call Supabase Auth directly. The tutorial checks the domain in the sign-in form (step 6). The SQL is in [THREAT-MODEL.md](https://github.com/abdullahafaq/groundwork/blob/main/examples/studybuddy/docs/security/THREAT-MODEL.md) section 7.4.
+:::
+
+## Prove it with tests
+
+Untested rules are rules you hope work.
+
+<Prompt title="Write the database tests">
+
+```text
+Goal: add pgTAP tests in supabase/tests/ that prove the database rules.
+
+Constraints: tests must run with npx supabase test db and clean up after
+themselves (begin ... rollback). Do not change any migration.
+
+Done when these pass:
+- RLS is enabled on every table in schema public.
+- Two confirmed bookings for the same room that overlap fail with error 23P01.
+- Back-to-back bookings (one ends when the next starts) succeed.
+- A cancelled booking's slot can be booked again.
+- A signed-in student cannot read another student's booking.
+- A third upcoming booking by one student is refused.
+```
+
+</Prompt>
+
+```bash
+npx supabase test db
+```
+
+The core of the overlap test is short. The placeholder names stand for values the test sets up, and your agent's test will look different as long as the cases above exist:
+
+```sql
+select throws_ok(
+  $$ insert into public.bookings (room_id, user_id, starts_at, ends_at)
+     values (:room, :student, :t10, :t11) $$,
+  '23P01',
+  null,
+  'overlapping confirmed booking is rejected'
+);
+```
+
+## See the public key refused
+
+<Steps>
+
+1. **Get your local URL and publishable key** from `npx supabase status` (older CLI versions call it the anon key).
+
+2. **Read the pods as a signed-out visitor:**
+
+   ```bash
+   curl "http://127.0.0.1:54321/rest/v1/rooms?select=*" \
+     -H "apikey: PASTE_LOCAL_PUBLISHABLE_KEY_HERE"
+   ```
+
+   You should get "permission denied" or an empty list, **not** the six pods. This key is only for your local copy, so pasting it in your own terminal is safe. Never paste real project keys into chat tools or commit them.
+
+3. **Commit and push.**
+
+   ```bash
+   git add supabase package.json package-lock.json
+   git commit -m "feat: add schema, access rules and database tests"
+   git push -u origin m0-3-database
+   ```
+
+4. **Open a pull request.** CI should stay green. If groundwork's `ci.yml` has a database job, it runs your tests too.
+
+</Steps>
+
+You should now have:
+
+```text
+supabase/
+├── config.toml
+├── migrations/   *_schema.sql  and  *_access_rules.sql
+├── seed.sql
+└── tests/        pgTAP tests
+```
+
+<Checklist id="tutorial-database" title="Done when">
+
+- `npx supabase db reset` runs with no errors, and Studio shows your seed pods and courses.
+- RLS is on for all five tables.
+- `bookings_no_overlap` exists and is an exclusion constraint, not app code.
+- Every policy uses `(select auth.uid())`.
+- `anon` has no grants, and the curl check does not return pods.
+- `npx supabase test db` passes, including the overlap case.
+- You can explain the difference between a grant and a policy.
+- Nothing in the repo looks like a real key.
+
+</Checklist>
+
+## Next
+
+[Step 6: sign-in and protected pages](/howtovibe/tutorial/06-auth/)

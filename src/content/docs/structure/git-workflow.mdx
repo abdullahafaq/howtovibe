@@ -1,0 +1,135 @@
+---
+title: Git workflow
+description: Branches, small commits, pull requests and a good .gitignore, so every AI change is reviewable and undoable.
+sidebar:
+  order: 4
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+import Compare from "../../../components/Compare.astro";
+import Bad from "../../../components/Bad.astro";
+import Good from "../../../components/Good.astro";
+
+<Glance outcome="you work on branches with small commits, can undo safely, and no secret ever reaches GitHub." need="git set up and a project folder (see terminal and git basics)" />
+
+Git is the undo button for your whole project. With an AI agent changing dozens of files, it's also your safety net: you see exactly what changed, and go back when a change goes wrong. New to the commands? Read [terminal and git basics](/howtovibe/start/terminal-and-git-basics/) first.
+
+Without small commits, you ask for a feature, the agent changes 40 files in ten minutes, something breaks, and you have nothing to go back to. With a commit after each small step, you go back one step and try again.
+
+## The loop
+
+<Flow
+  label="The git loop"
+  items={[
+    { icon: "git-branch", label: "Branch", note: "One task per branch" },
+    { icon: "hammer", label: "Small change", note: "Smallest thing that works" },
+    { icon: "circle-check", label: "Run checks", note: "Lint, types, tests" },
+    { icon: "save", label: "Commit", note: "Then repeat" },
+    { icon: "git-pull-request", label: "Pull request", note: "Review, then merge" },
+  ]}
+/>
+
+<Steps>
+
+1. **Work on a branch.** A branch is a separate line of work, and `main` stays the version that works. Name it for what it does: `feat/session-card`, `fix/login-redirect`. Never let the agent work straight on `main`.
+
+   ```bash
+   git switch -c feat/session-card
+   ```
+
+2. **Commit small.** A commit is a saved snapshot with a message. Commit after every small step that works, not at the end of the day, and read `git diff` before you commit. Reviewing is your main job. See [reviewing AI code](/howtovibe/prompting/reviewing-ai-code/).
+
+   ```bash
+   git status
+   git diff
+   git add -A
+   git commit -m "feat: show session time on the card"
+   ```
+
+3. **Open a pull request.** A pull request (PR) asks to merge your branch into `main`. It's where checks run and where you review the whole change. Keep PRs small enough to review in about 15 minutes. `gh` is GitHub's command-line tool, and you can also click the button GitHub shows after you push.
+
+   ```bash
+   git push -u origin feat/session-card
+   gh pr create --fill
+   ```
+
+   If you have [CI](/howtovibe/ship/ci/) (checks on every push), wait for green before merging. Even solo, PRs leave a clear record.
+
+</Steps>
+
+A common message style is **Conventional Commits**: start with `feat:`, `fix:`, `docs:` or `chore:`, then a short description. Rules of thumb:
+
+- One idea per commit. If your message needs "and", it's probably two commits.
+- Commit only when it runs. Broken in-between states make going back painful.
+- Ask the agent to suggest the message, but read it before you accept.
+
+## Undo safely
+
+| You want to | Command |
+| --- | --- |
+| Throw away uncommitted changes to one file | `git restore path/to/file` |
+| Undo your last commit but keep the changes | `git reset --soft HEAD~1` |
+| Undo a commit that's already pushed, safely | `git revert <commit>` |
+| Go back to a clean state, losing uncommitted work | `git restore .` |
+
+`git restore .` and anything with `--hard` delete work you haven't committed. Read the command twice. More in [when it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+
+## The .gitignore file
+
+`.gitignore` lists what git must never track. A good one for a typical web project:
+
+```text
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+dist/
+build/
+.DS_Store
+*.pem
+*.key
+```
+
+The `!.env.example` line keeps the example file tracked while real ones are ignored. Frameworks usually make a decent `.gitignore`, and groundwork's scaffold merges a stronger one in. Check that `.env` is in it before your first commit.
+
+## Never commit secrets
+
+A **secret** is anything that proves you are you: API keys, database passwords, tokens, private key files. If one reaches GitHub, treat it as leaked. Bots scan public repos and find keys within minutes.
+
+<Compare>
+<Bad title="Don't">
+
+- Hardcode a key in the code
+- Commit `.env`
+- Delete the file in a later commit and assume it's gone (it stays in the history)
+
+</Bad>
+<Good title="Do">
+
+- Keep secrets in an ignored `.env`. See [secrets](/howtovibe/security/secrets/)
+- Commit a `.env.example` with names and fake values
+- Rotate a leaked key: make a new one and kill the old one
+- Tell the agent in `AGENTS.md` never to hardcode or commit secrets
+
+</Good>
+</Compare>
+
+Scan before you push: [vibepatrol](/howtovibe/toolkit/vibepatrol/) checks that `.env` is ignored and looks for keys in your code.
+
+<Checklist id="structure-git-workflow" title="Check yourself">
+
+- You work on a branch, not directly on `main`.
+- You commit small, working steps and read `git diff` first.
+- `.env` is in `.gitignore`, and `.env.example` is committed.
+- You know how to undo your last commit.
+- Nothing that looks like a key is in any committed file.
+
+</Checklist>
+
+## Next
+
+[Tests and checks](/howtovibe/structure/tests-and-checks/)

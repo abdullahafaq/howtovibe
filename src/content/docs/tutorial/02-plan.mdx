@@ -1,0 +1,153 @@
+---
+title: "Step 2: plan it with groundwork"
+description: Let groundwork interview you and write the PRD, design, architecture, threat model and roadmap.
+sidebar:
+  order: 2
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and Claude Code" />
+
+A spec says **what**. You also need **how**: screens, data, who may see what, what can go wrong, and the build order. [groundwork](/howtovibe/toolkit/groundwork/) interviews you and writes all of it as Markdown in your repo. That written plan is the memory the agent does not have between sessions. See [Why plan](/howtovibe/plan/why-plan/) and [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
+
+## Install groundwork
+
+groundwork is a [Claude Code](https://code.claude.com/docs) plugin.
+
+<Steps>
+
+1. **Start Claude Code in your folder.**
+
+   ```bash
+   cd studybuddy
+   claude
+   ```
+
+2. **Install the plugin** (run this inside Claude Code):
+
+   ```text
+   /plugin install groundwork --marketplace abdullahafaq/groundwork
+   ```
+
+   If that form is not accepted, use the two-step form from the groundwork README:
+
+   ```text
+   /plugin marketplace add abdullahafaq/groundwork
+   /plugin install groundwork@groundwork
+   ```
+
+3. **Run it.**
+
+   ```text
+   /groundwork
+   ```
+
+</Steps>
+
+:::note[Not using Claude Code?]
+groundwork is plain Markdown in the open Agent Skills format. See [Works with other agents](https://github.com/abdullahafaq/groundwork#works-with-other-agents). The rest of this step assumes Claude Code.
+:::
+
+## Answer its questions
+
+Its first question is always: what are you building and who is it for? Answer from your spec:
+
+<Prompt title="Your answer to groundwork">
+
+```text
+Uni students book a library study pod (30 minutes to 2 hours) and open the
+booking to people on the same course, who can join. One university for now.
+Magic link sign-in with a university email. Next.js, Supabase and Vercel.
+Not building: payments, chat, admin dashboard, recurring bookings, more
+than one university. The full spec is in SPEC.md, please read it first.
+```
+
+</Prompt>
+
+| Question | Pick |
+|---|---|
+| Explain level | **Beginner** (jargon explained, "why pros do this" notes) |
+| Mode | **Express** (it writes each assumption down). Pick **Guided** to approve every document. |
+
+It will also ask what it cannot guess: which university and pods (make something up, like "six pods in the main library"), which licence (MIT is a fine default), and whether it may run the Next.js generator. Say **no** to the generator for now; step 3 does that on purpose.
+
+:::caution[Say yes only to what you understand]
+groundwork asks before it installs packages, runs `git init` or creates GitHub issues, and never pushes. Read each question before you approve.
+:::
+
+## What it writes
+
+<Flow
+  label="groundwork phases"
+  items={[
+    { icon: "lightbulb", label: "1 Brief", note: "docs/product/PRD.md" },
+    { icon: "layout-dashboard", label: "2 Design", note: "docs/design/DESIGN.md" },
+    { icon: "boxes", label: "3 Stack", note: "ARCHITECTURE.md and adr/" },
+    { icon: "shield-check", label: "4 Security", note: "THREAT-MODEL.md" },
+    { icon: "server", label: "5 Infra", note: "docs/infra/INFRA.md" },
+  ]}
+/>
+
+It stops for your approval after each phase. Phase 6 (scaffold) is [step 3](/howtovibe/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run `/groundwork` again and it resumes.
+
+Do phases 1 to 5 now. At the scaffold phase you can continue or stop and come back.
+
+## Read what it wrote
+
+Do not read everything. Spend 30 minutes on these:
+
+<Steps>
+
+1. **The "Not in v1" list in the PRD.** Is anything from your spec's "not building" list missing? Add it.
+
+2. **The data model in the design.** You want profiles, pods (it may call them `rooms`), courses, enrolments and bookings. Keep whatever name it picked. This tutorial uses `rooms` for pods.
+
+3. **The double booking ADR.** The database must prevent overlaps with an *exclusion constraint*, not an "is it free?" check in app code. If the plan says otherwise, correct it. See [ADR 0003 in the example](https://github.com/abdullahafaq/groundwork/blob/main/examples/studybuddy/docs/architecture/adr/0003-prevent-double-booking-with-exclusion-constraint.md).
+
+4. **The threat model's access rules.** For each table: who can read, create, update and delete.
+
+5. **"Assumptions to check" in the handbook.** Tick or correct each one. A wrong region or email domain gets caught here for free.
+
+</Steps>
+
+:::tip[Get a second opinion]
+Run `/groundwork-review` and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. See [Orchestration](/howtovibe/agents/orchestration/).
+:::
+
+You should now have:
+
+```text
+studybuddy/
+├── SPEC.md
+└── docs/
+    ├── HANDBOOK.md
+    ├── product/PRD.md
+    ├── design/DESIGN.md
+    ├── architecture/ARCHITECTURE.md
+    ├── architecture/adr/
+    ├── security/THREAT-MODEL.md
+    ├── infra/INFRA.md
+    └── roadmap/ROADMAP.md
+```
+
+The first roadmap tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
+
+<Checklist id="tutorial-plan" title="Done when">
+
+- `docs/HANDBOOK.md` shows phases 1 to 5 as done.
+- The PRD's "Not in v1" list matches your spec.
+- The design has a data model with profiles, pods, courses, enrolments and bookings.
+- The architecture says one Next.js app, one Supabase project, and Vercel for hosting.
+- The threat model has per-table access rules, not just "use RLS".
+- You ticked or corrected every item under "Assumptions to check".
+
+</Checklist>
+
+## Next
+
+[Step 3: scaffold the app](/howtovibe/tutorial/03-scaffold/)

@@ -1,0 +1,40 @@
+---
+// Replaces Starlight's page title: chapter tile, lesson position, title, one-line summary and reading time.
+const PAGE_TITLE_ID = "_top";
+import { chapterFor } from "../lib/chapters";
+import { ui } from "../lib/icons";
+
+const route = Astro.locals.starlightRoute;
+const { title, description } = route.entry.data;
+const chapter = chapterFor(route.id);
+
+type Entry = { type: "link" | "group"; isCurrent?: boolean; entries?: Entry[] };
+const findGroup = (list: Entry[]): Entry[] | undefined => {
+  for (const e of list) {
+    if (e.type === "group" && e.entries) {
+      if (e.entries.some((x) => x.type === "link" && x.isCurrent)) return e.entries;
+      const inner = findGroup(e.entries);
+      if (inner) return inner;
+    }
+  }
+};
+const siblings = (findGroup(route.sidebar as Entry[]) ?? []).filter((x) => x.type === "link");
+const position = siblings.findIndex((x) => x.isCurrent) + 1;
+
+const words = (route.entry.body ?? "").replace(/```[\s\S]*?```/g, " ").split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(2, Math.round(words / 220));
+---
+{chapter ? (
+  <header class="hv-title" data-hue={chapter.hue}>
+    <p class="hv-title__chapter">
+      <span class="hv-title__tile" set:html={ui(chapter.icon)} />
+      <span>{chapter.label}</span>
+      {position > 0 && <span class="hv-title__pos">Lesson {position} of {siblings.length}</span>}
+      <span class="hv-title__time" set:html={`${ui("clock")}<span>${minutes} min read</span>`} />
+    </p>
+    <h1 id={PAGE_TITLE_ID}>{title}</h1>
+    {description && <p class="hv-title__lede">{description}</p>}
+  </header>
+) : (
+  <h1 id={PAGE_TITLE_ID}>{title}</h1>
+)}

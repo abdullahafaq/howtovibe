@@ -1,0 +1,112 @@
+---
+title: "Tutorial: build StudyBuddy"
+description: Build and ship a real app with accounts, a database and access rules, in eight steps.
+sidebar:
+  order: 0
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Tools from "../../../components/Tools.astro";
+import Tool from "../../../components/Tool.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="a live website where students sign in and book study pods, built from one sentence of idea." time="8 steps, about a week of evenings" need="a GitHub account, a Supabase account, a Vercel account and a coding agent" />
+
+You take one idea from a sentence to a live site: plan it, set up the repo, build with an AI agent in small steps, lock down the database, scan it for leaks and deploy it.
+
+The app is **StudyBuddy**. Uni students book a library study pod and open the booking to people on the same course. It is small, but it has what breaks real apps: accounts, private data, two people wanting the same slot at the same second, and secrets that must stay secret.
+
+## The eight steps
+
+<Flow
+  label="The eight tutorial steps"
+  items={[
+    { icon: "file-text", label: "1. Spec", note: "Six clicks in specstarter", href: "/howtovibe/tutorial/01-spec/" },
+    { icon: "clipboard-list", label: "2. Plan", note: "PRD, design, roadmap", href: "/howtovibe/tutorial/02-plan/" },
+    { icon: "boxes", label: "3. Scaffold", note: "App, rules file, GitHub", href: "/howtovibe/tutorial/03-scaffold/" },
+    { icon: "repeat", label: "4. Build loop", note: "Plan, change, run, review", href: "/howtovibe/tutorial/04-build-loop/" },
+    { icon: "database", label: "5. Database", note: "Tables and RLS", href: "/howtovibe/tutorial/05-database/" },
+    { icon: "key-round", label: "6. Auth", note: "Magic link and booking", href: "/howtovibe/tutorial/06-auth/" },
+    { icon: "shield-check", label: "7. Secure", note: "Scan and CI", href: "/howtovibe/tutorial/07-secure/" },
+    { icon: "rocket", label: "8. Deploy", note: "Supabase and Vercel", href: "/howtovibe/tutorial/08-deploy/" },
+  ]}
+/>
+
+| Step | Tool | Roughly |
+|---|---|---|
+| [1. Spec](/howtovibe/tutorial/01-spec/) | specstarter | 15 minutes |
+| [2. Plan](/howtovibe/tutorial/02-plan/) | groundwork | 1 to 2 hours |
+| [3. Scaffold](/howtovibe/tutorial/03-scaffold/) | groundwork, git | 1 hour |
+| [4. Build loop](/howtovibe/tutorial/04-build-loop/) | your agent | 1 hour |
+| [5. Database](/howtovibe/tutorial/05-database/) | Supabase CLI | 2 hours |
+| [6. Auth](/howtovibe/tutorial/06-auth/) | your agent | 2 to 3 hours |
+| [7. Secure](/howtovibe/tutorial/07-secure/) | vibepatrol | 1 hour |
+| [8. Deploy](/howtovibe/tutorial/08-deploy/) | Vercel, Supabase | 1 to 2 hours |
+
+Times are for a beginner going carefully. Each step ends in a state that works, so you can stop anywhere.
+
+## The stack
+
+<Tools cols={3}>
+<Tool name="nextjs" for="App" href="https://nextjs.org">Pages and server code in one TypeScript project.</Tool>
+<Tool name="supabase" for="Database and sign-in" href="https://supabase.com">Postgres, magic link sign-in and Row Level Security.</Tool>
+<Tool name="vercel" for="Hosting" href="https://vercel.com">Builds and serves the app from GitHub.</Tool>
+<Tool name="specstarter" for="Spec" href="https://abdullahafaq.github.io/specstarter/">Turns the idea into a clean spec.</Tool>
+<Tool name="groundwork" for="Plan" href="https://github.com/abdullahafaq/groundwork">Writes the full set of kickoff docs.</Tool>
+<Tool name="vibepatrol" for="Safety scan" href="https://github.com/abdullahafaq/vibepatrol">Catches leaked keys and missing access rules.</Tool>
+</Tools>
+
+Why this stack: [Pick a stack](/howtovibe/plan/pick-a-stack/). Cloudflare is a good alternative host, covered at the end of [step 8](/howtovibe/tutorial/08-deploy/).
+
+## What you will build
+
+A live StudyBuddy where a student can:
+
+- sign in with a link sent to their university email (no passwords),
+- see the study pods and book one for 30 minutes to 2 hours,
+- never double book a pod, even if two people tap the same slot at the same second,
+- see and cancel their own bookings, and not see anyone else's.
+
+The full product also has onboarding, course pages and joining a session. The tutorial builds the foundation and first features properly, then hands you the rest of the roadmap. The first 20% sets the pattern and the other 80% repeats it.
+
+groundwork ships a worked example of the planning docs for this exact app: [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy). When the tutorial quotes the plan, it quotes that example.
+
+:::note[Your code will not match mine]
+An agent writes different code every run. So the tutorial shows the prompt, what you should see, and the key lines the code **must** contain (like the access rules and the server-side sign-in check). Check for those, not for an exact match.
+:::
+
+## Before you start
+
+<Steps>
+
+1. **Set up your machine.** A terminal, Node.js (current LTS), git and an editor: [Set up your machine](/howtovibe/start/setup-your-machine/).
+
+2. **Make free accounts.** [GitHub](https://github.com), [Supabase](https://supabase.com) and [Vercel](https://vercel.com). Sign up to the last two with GitHub.
+
+3. **Pick a coding agent.** The steps use [Claude Code](https://code.claude.com/docs) because groundwork is a Claude Code plugin, but the prompts work in Codex, Cursor and others. See [Pick your tools](/howtovibe/agents/pick-your-tools/).
+
+4. **Learn the basic commands.** [Terminal and git basics](/howtovibe/start/terminal-and-git-basics/). You do not need SQL, TypeScript or hosting knowledge.
+
+</Steps>
+
+## How to work through it
+
+- Do the steps in order. Later steps assume earlier ones are done.
+- Copy prompts exactly the first time. Then write your own.
+- Read every diff before you commit (step 4 shows how).
+- Tick the "Done when" list at the end of each step before moving on.
+
+<Checklist id="tutorial-overview" title="Ready to start">
+
+- You can say in one sentence what StudyBuddy does and who it is for.
+- You have GitHub, Supabase and Vercel accounts, and Node.js and git work in your terminal.
+- Your coding agent opens and answers in a terminal or editor.
+- You know the agent's code will differ from any example, and you will check for key lines instead.
+
+</Checklist>
+
+## Next
+
+[Step 1: write the spec with specstarter](/howtovibe/tutorial/01-spec/)
