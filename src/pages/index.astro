@@ -84,7 +84,7 @@ const routes = [
 
     <main id="main">
       <section class="hero">
-        <div class="hero__bg" aria-hidden="true"></div>
+        <canvas class="hero__dots" aria-hidden="true" data-dots="field"></canvas>
         <div class="wrap hero__grid">
           <div class="hero__copy">
             <p class="pill"><span class="pill__dot"></span>Free course · works with any coding agent</p>
@@ -409,7 +409,7 @@ tests/</pre>
             </div>
           </nav>
         </div>
-        <p class="foot__word" aria-hidden="true">howtovibe</p>
+        <div class="foot__word"><canvas aria-hidden="true" data-dots="word"></canvas><span class="sr">howtovibe</span></div>
         <div class="foot__bottom">
           <p>MIT licence · Made by Abdullah Afaq</p>
           <p class="foot__keys"><kbd>←</kbd><kbd>→</kbd> jump between sections</p>
@@ -419,6 +419,11 @@ tests/</pre>
     </footer>
 
     <script>
+      import { dotField } from "../scripts/dots";
+      document.querySelectorAll<HTMLCanvasElement>("canvas[data-dots]").forEach((c) =>
+        dotField(c, c.dataset.dots === "word" ? { gap: 9, mode: "word", text: "howtovibe" } : { gap: 22, mode: "field" }),
+      );
+
       // Agent session: reveal lines one by one, then loop. Reduced motion shows everything at once.
       const body = document.querySelector<HTMLElement>("[data-session]");
       if (body && !matchMedia("(prefers-reduced-motion: reduce)").matches) {

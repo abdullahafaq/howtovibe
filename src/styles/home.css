@@ -80,7 +80,7 @@
 .textlink:hover .hv-icon { transform: translateX(3px); }
 
 /* ---------- Hero ---------- */
-.hero { position: relative; overflow: hidden; padding-block: clamp(3rem, 7vw, 6.5rem) clamp(3rem, 6vw, 5rem); }
+.hero { position: relative; overflow: hidden; isolation: isolate; padding-block: clamp(3rem, 7vw, 6.5rem) clamp(3rem, 6vw, 5rem); }
 .hero__bg {
   position: absolute;
   inset: 0;
@@ -368,19 +368,6 @@ a.pipe__card:hover { border-color: var(--sl-color-gray-4); }
 .foot__h { font-size: 0.82rem; font-weight: 650; color: var(--sl-color-white); margin-bottom: 0.3rem !important; }
 .foot__cols a { font-size: 0.93rem; text-decoration: none; color: var(--sl-color-gray-3); width: fit-content; }
 .foot__cols a:hover { color: var(--sl-color-white); }
-.foot__word {
-  margin: clamp(3rem, 6vw, 4.5rem) 0 -0.12em !important;
-  font-size: clamp(4rem, 17vw, 15rem);
-  line-height: 0.9;
-  font-weight: 800;
-  letter-spacing: -0.06em;
-  text-align: center;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--sl-color-white) 16%, transparent), transparent 85%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  user-select: none;
-}
 .foot__bottom {
   position: relative;
   display: flex;
@@ -402,3 +389,13 @@ a.pipe__card:hover { border-color: var(--sl-color-gray-4); }
   .marquee__track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }
   .marquee__track li[aria-hidden] { display: none; }
 }
+
+/* ---------- Dot effects ---------- */
+.hero__dots { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+.hero__grid { position: relative; }
+.foot__word {
+  position: relative;
+  margin: clamp(2.5rem, 5vw, 4rem) calc(-1 * var(--pad)) 0;
+  height: clamp(9rem, 22vw, 20rem);
+}
+.foot__word canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
