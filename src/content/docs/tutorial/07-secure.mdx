@@ -13,7 +13,7 @@ import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="a clean vibepatrol scan, a CI check that runs it on every pull request, and a manual checklist worked through once." time="About 1 hour" need="Node.js 20 or newer" />
+<Glance outcome="a clean vibepatrol scan, a CI check that runs it on every pull request, and a manual checklist worked through once." time="About 1 hour" need="Node.js 20 or newer" install="vibepatrol, run with npx (nothing stays installed)" />
 
 Working code is not safe code. <Logo name="vibepatrol" /> is the scanner used here. The usual failures are boring: a secret in a committed file, a table with RLS left off, a private key exposed through a `NEXT_PUBLIC_` variable. See [The big ten](/howtovibe/security/the-big-ten/) and [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
 
@@ -140,7 +140,7 @@ First look for `vibepatrol` in `.github/workflows/ci.yml`. groundwork may alread
      scan:
        runs-on: ubuntu-latest
        steps:
-         - uses: actions/checkout@v4
+         - uses: actions/checkout@v7
          - uses: abdullahafaq/vibepatrol@v0
            with:
              fail-on: high
@@ -196,7 +196,3 @@ Treat its list as leads, not truth. Reviewing is also where prompt injection sho
 - You know the first thing to do if a key leaks: rotate it.
 
 </Checklist>
-
-## Next
-
-[Step 8: deploy StudyBuddy](/howtovibe/tutorial/08-deploy/)

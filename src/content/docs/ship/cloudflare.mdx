@@ -13,7 +13,7 @@ import Good from "../../../components/Good.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="your app is live on a workers.dev address with its secrets set safely." time="About 15 minutes" need="a free Cloudflare account and Node.js" />
+<Glance outcome="your app is live on a workers.dev address with its secrets set safely." time="About 15 minutes" need="a free Cloudflare account and Node.js" install="a Cloudflare project from npm create, and wrangler, run with npx" />
 
 <Logo name="cloudflare" /> runs your code on servers all over the world and also handles domains and DNS. It suits static sites and small server code. The mistake to avoid: putting a secret in your config file, where it is plain text and ends up in git.
 
@@ -108,7 +108,3 @@ If you chose Supabase for your data, you may not need these. See [Supabase](/how
 </Checklist>
 
 New words are in the [glossary](/howtovibe/reference/glossary/).
-
-## Next
-
-[Vercel](/howtovibe/ship/vercel/)

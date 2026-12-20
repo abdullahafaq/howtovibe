@@ -98,7 +98,7 @@ Stop, don't push harder:
 
 <Steps>
 
-1. **Revert** to the last good commit with `git restore .`.
+1. **Revert.** Throw away the uncommitted changes with `git restore .`. If a bad commit already landed, undo it with `git revert HEAD`, which adds a new commit that undoes the last one.
 2. **Start a fresh session.** Anthropic's advice: corrected the same thing twice? Clear and write one better prompt ([source](https://code.claude.com/docs/en/best-practices)).
 3. **Write a new prompt** with what you learned.
 
@@ -132,7 +132,7 @@ Press `Esc` to stop the agent when it drifts. Type `/clear` for a fresh session,
 </TabItem>
 <TabItem label="Other agents">
 
-Stop the run with the stop button or `Ctrl+C` in a terminal, then open a new chat, thread or session. We didn't verify a rewind command for the others, so check each tool's docs from [Pick your tools](/howtovibe/agents/pick-your-tools/).
+Stop the run with the stop button or `Ctrl+C` in a terminal, then open a new chat, thread or session. Each tool has its own way to rewind, so check its docs from [Pick your tools](/howtovibe/agents/pick-your-tools/).
 
 </TabItem>
 </Tabs>
@@ -161,7 +161,3 @@ Stop the run with the stop button or `Ctrl+C` in a terminal, then open a new cha
 </Checklist>
 
 More prompts are in the [prompt library](/howtovibe/prompting/prompt-library/). Revert, branch and diff are in the [glossary](/howtovibe/reference/glossary/).
-
-## Next
-
-[Prompt library](/howtovibe/prompting/prompt-library/)

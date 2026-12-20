@@ -1,14 +1,12 @@
 // Content checks for howtovibe. Zero dependencies. Run with `npm run check`.
 // Fails on: em dashes, broken internal links, missing frontmatter, missing
-// "## Next" on chapter pages, and secret-shaped strings.
+// "## Next" sections (the Next card does that), and secret-shaped strings.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DOCS = join(ROOT, "src/content/docs");
 const BASE = "/howtovibe";
-// Sections whose pages are a sequence and must end by pointing to the next one.
-const CHAPTERS = new Set(["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial"]);
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -57,8 +55,8 @@ for (const file of [...pages, ...extra]) {
   if (!/^title:/m.test(front)) errors.push(`${rel}  missing frontmatter title`);
   if (!/^description:/m.test(front)) errors.push(`${rel}  missing frontmatter description`);
 
-  const section = relative(DOCS, file).split("/")[0];
-  if (CHAPTERS.has(section) && !/^## Next\b/m.test(text)) errors.push(`${rel}  missing "## Next" section`);
+  // The Next card under each lesson comes from the sidebar order, so pages don't repeat it.
+  if (/^## Next\b/m.test(text)) errors.push(`${rel}  has a "## Next" section; the Next card already links onward`);
 
   // Strip fenced code so example links in code don't count.
   const prose = text.replace(/```[\s\S]*?```/g, "");

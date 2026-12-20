@@ -13,7 +13,7 @@ import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
 import { Steps } from "@astrojs/starlight/components";
 
-<Glance outcome="a short list of rules to check before you install anything for your agent." time="About 10 minutes" />
+<Glance outcome="a short list of rules to check before you install anything for your agent." time="About 10 minutes" install="SkillSpector, with uv tool install" />
 
 Skills, plugins and MCP servers can run commands, read files and send data out. Installing one is installing software. Anthropic's plugin repo says it does not control what plugins include, so you must trust them ([source](https://github.com/anthropics/claude-plugins-official)). Anthropic also says it does not security-audit MCP servers ([source](https://code.claude.com/docs/en/security)).
 
@@ -115,7 +115,3 @@ Auto-approve ("YOLO") modes run commands without asking. Simon Willison lists th
 - Auto-approve is off, or you are in a sandbox.
 
 </Checklist>
-
-## Next
-
-[The big ten security checks](/howtovibe/security/the-big-ten/)

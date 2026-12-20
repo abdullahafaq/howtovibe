@@ -5,6 +5,9 @@ import { brand } from "./icons";
 
 export const SITE = "https://abdullahafaq.github.io/howtovibe";
 
+/** The day this build ran, shown as "Course last updated". */
+export const UPDATED = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
 const ORDER = ["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial", "toolkit", "reference"];
 
 /** All course pages in reading order (sidebar group, then sidebar order). */
@@ -66,7 +69,7 @@ function prose(text: string): string {
 }
 
 /** The page body as Markdown, with a title and source line on top. */
-export function toMarkdown(entry: CollectionEntry<"docs">): string {
+export function toMarkdown(entry: CollectionEntry<"docs">, next?: CollectionEntry<"docs">): string {
   const body = (entry.body ?? "")
     // Keep fenced code and inline code untouched; clean everything between.
     .split(/(```[\s\S]*?```)/g)
@@ -80,5 +83,6 @@ export function toMarkdown(entry: CollectionEntry<"docs">): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   const head = [`# ${entry.data.title}`, "", entry.data.description ? `> ${entry.data.description}` : "", "", `Source: ${pageUrl(entry.id)}`];
-  return `${head.join("\n")}\n\n${body}\n`;
+  const tail = next ? `\n\nNext: [${next.data.title}](${mdUrl(next.id)})` : "";
+  return `${head.join("\n")}\n\n${body}${tail}\n`;
 }

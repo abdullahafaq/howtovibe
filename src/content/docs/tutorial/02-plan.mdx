@@ -12,7 +12,7 @@ import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
-<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and Claude Code (or an agent that can read groundwork's Markdown)" />
+<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and Claude Code (or an agent that can read groundwork's Markdown)" install="the groundwork plugin, inside Claude Code" />
 
 A spec says **what**. You also need **how**: screens, data, who may see what, what can go wrong, and the build order. [groundwork](/howtovibe/toolkit/groundwork/) interviews you and writes all of it as Markdown in your repo. That written plan is the memory the agent does not have between sessions. See [Why plan](/howtovibe/plan/why-plan/) and [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
 
@@ -73,7 +73,7 @@ than one university. The full spec is in SPEC.md, please read it first.
 | Question | Pick |
 |---|---|
 | Explain level | **Beginner** (jargon explained, "why pros do this" notes) |
-| Mode | **Express** (it writes each assumption down). Pick **Guided** to approve every document. |
+| Mode | **Express** (it makes assumptions and lists them under "Assumptions to check"). Pick **Guided** if you want it to stop after each phase so you can approve, change or skip. |
 
 It will also ask what it cannot guess: which university and pods (make something up, like "six pods in the main library"), which licence (MIT is a fine default), and whether it may run the Next.js generator. Say **no** to the generator for now; step 3 does that on purpose.
 
@@ -94,7 +94,7 @@ groundwork asks before it installs packages, runs `git init` or creates GitHub i
   ]}
 />
 
-It stops for your approval after each phase. Phase 6 (scaffold) is [step 3](/howtovibe/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run `/groundwork` again and it resumes.
+In Guided mode it stops for your approval after each phase. In Express mode it keeps going and lists its assumptions for you to check. Phase 6 (scaffold) is [step 3](/howtovibe/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run `/groundwork` again and it resumes.
 
 Do phases 1 to 5 now. At the scaffold phase you can continue or stop and come back.
 
@@ -132,11 +132,10 @@ studybuddy/
     ├── architecture/ARCHITECTURE.md
     ├── architecture/adr/
     ├── security/THREAT-MODEL.md
-    ├── infra/INFRA.md
-    └── roadmap/ROADMAP.md
+    └── infra/INFRA.md
 ```
 
-The first roadmap tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
+The repo files come from phase 6 in [step 3](/howtovibe/tutorial/03-scaffold/), and `docs/roadmap/ROADMAP.md` is written by phase 7 (`/groundwork-plan`). When the roadmap exists, the first tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
 
 <Checklist id="tutorial-plan" title="Done when">
 
@@ -148,7 +147,3 @@ The first roadmap tasks should be "deploy a skeleton", "create the Supabase proj
 - You ticked or corrected every item under "Assumptions to check".
 
 </Checklist>
-
-## Next
-
-[Step 3: scaffold the app](/howtovibe/tutorial/03-scaffold/)

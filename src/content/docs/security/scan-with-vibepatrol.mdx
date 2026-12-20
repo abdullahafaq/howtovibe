@@ -11,7 +11,7 @@ import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="a clean vibepatrol scan, and a GitHub Action that runs it on every push." time="About 10 minutes" need="Node.js 20 or newer" />
+<Glance outcome="a clean vibepatrol scan, and a GitHub Action that runs it on every push." time="About 10 minutes" need="Node.js 20 or newer" install="vibepatrol, run with npx (nothing stays installed)" />
 
 <Logo name="vibepatrol" /> vibepatrol is a free command-line tool that checks an AI-built app for the mistakes that leak keys, data and money. It runs on your computer, needs no account and sends nothing anywhere. More in the [toolkit page](/howtovibe/toolkit/vibepatrol/).
 
@@ -134,7 +134,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: abdullahafaq/vibepatrol@v0
         with:
           fail-on: high
@@ -157,7 +157,3 @@ Results show in your repo's **Security** tab and on pull requests. The upload wo
 </Checklist>
 
 More in the [vibepatrol rules](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/RULES.md) and [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md). New words are in the [glossary](/howtovibe/reference/glossary/).
-
-## Next
-
-[I leaked a key](/howtovibe/security/i-leaked-a-key/)

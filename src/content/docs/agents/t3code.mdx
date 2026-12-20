@@ -2,7 +2,7 @@
 title: T3 Code
 description: Run Claude Code, Codex, OpenCode and other agents from one app, step by step.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
@@ -10,7 +10,7 @@ import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="T3 Code is installed, shows your agent as ready, and you've run one task in a thread." time="About 20 minutes" need="at least one coding agent installed and signed in" />
+<Glance outcome="T3 Code is installed, shows your agent as ready, and you've run one task in a thread." time="About 20 minutes" need="at least one coding agent installed and signed in" install="the T3 Code desktop app" />
 
 <Logo name="t3code" /> ([source on GitHub](https://github.com/pingdotgg/t3code)) is a free app that sits on top of the agents you already have, like <Logo name="claude" label="Claude Code" /> and <Logo name="codex" />. One window with threads (conversations), and you can switch models and agents inside it. It doesn't replace them. It drives them.
 
@@ -117,7 +117,3 @@ You can reach T3 Code from your phone over your local network, Tailscale or T3 C
 - You ran one small task in its own thread and reviewed the diff.
 
 </Checklist>
-
-## Next
-
-[Orchestration](/howtovibe/agents/orchestration/)

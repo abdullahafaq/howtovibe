@@ -1,6 +1,6 @@
 // An index of the course for AI agents, following the llms.txt proposal (https://llmstxt.org).
 import type { APIRoute } from "astro";
-import { pages, mdUrl, SITE } from "../lib/markdown";
+import { pages, mdUrl, SITE, UPDATED } from "../lib/markdown";
 import { sections } from "../lib/sections";
 
 export const GET: APIRoute = async () => {
@@ -9,6 +9,8 @@ export const GET: APIRoute = async () => {
     "# howtovibe",
     "",
     "> A free course on vibe coding the proper way: plan, structure, prompt, secure and ship apps with AI coding agents, like an engineer.",
+    "",
+    `Course last updated: ${UPDATED}.`,
     "",
     `Each link below is the plain Markdown of one lesson. Read them in this order. Everything in one file: ${SITE}/llms-full.txt`,
     "",

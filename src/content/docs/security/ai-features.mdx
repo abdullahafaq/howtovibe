@@ -54,6 +54,8 @@ import Anthropic from "@anthropic-ai/sdk";
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 export async function POST(req: Request) {
+  // This only shows where the key goes. A real app also needs a sign-in
+  // check (see Auth) and a rate limit (see section 3) before this line.
   const { prompt } = await req.json();
   // the model name is a placeholder: use a current one from the provider's docs
   const reply = await client.messages.create({
@@ -68,7 +70,7 @@ export async function POST(req: Request) {
 </Good>
 </Compare>
 
-Two small limits in that route: `max_tokens` caps the answer length, and `.slice(0, 2000)` caps the question length. Both keep one request cheap.
+Two small limits in that route: `max_tokens` caps the answer length, and `.slice(0, 2000)` caps the question length. Both keep one request cheap. The example is only about the key: before you use it for real, add the sign-in check and rate limit from the next two sections.
 
 ## 2. Only signed-in users
 
@@ -133,7 +135,3 @@ Add this to your [AGENTS.md](/howtovibe/structure/agents-md/).
 </Checklist>
 
 New words are in the [glossary](/howtovibe/reference/glossary/).
-
-## Next
-
-[Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/)

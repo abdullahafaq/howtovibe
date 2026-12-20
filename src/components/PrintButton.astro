@@ -1,0 +1,10 @@
+---
+// A button that opens the browser's print dialog, for pages meant to be printed.
+import Icon from "./Icon.astro";
+interface Props { label?: string }
+const { label = "Print this checklist" } = Astro.props;
+---
+<button type="button" class="hv-print not-content" data-print><Icon name="printer" />{label}</button>
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-print]").forEach((b) => b.addEventListener("click", () => window.print()));
+</script>

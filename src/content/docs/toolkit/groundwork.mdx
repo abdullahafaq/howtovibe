@@ -13,7 +13,7 @@ import Tool from "../../../components/Tool.astro";
 import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
-<Glance outcome="a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo for your idea." time="Varies: Express is quick, Guided takes longer" need="Claude Code and a new folder" />
+<Glance outcome="a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo for your idea." time="Varies: Express is quick, Guided takes longer" need="Claude Code and a new folder" install="the groundwork plugin, inside Claude Code" />
 
 groundwork starts your project the way a senior engineer would. It asks plain-English questions one at a time, writes the documents a professional team writes before building, sets up the repo, and leaves rules behind so every future AI session sticks to the plan.
 
@@ -61,10 +61,9 @@ Most beginner projects die because nobody decided what the thing was, which stac
     { icon: "shield-check", label: "Security", note: "Threat model" },
     { icon: "server", label: "Infra", note: "Hosting, CI, backups, costs" },
     { icon: "folder-cog", label: "Scaffold", note: "Repo, CI, AGENTS.md" },
+    { icon: "map", label: "Plan", note: "Roadmap (/groundwork-plan)" },
   ]}
 />
-
-Phase 7, `/groundwork-plan`, then writes the roadmap.
 
 ## The ten skills
 
@@ -139,7 +138,3 @@ Read them, especially the "not in v1" list and the threat model, and fix what's 
 - `docs/HANDBOOK.md` shows where you are.
 
 </Checklist>
-
-## Next
-
-[vibepatrol](/howtovibe/toolkit/vibepatrol/)

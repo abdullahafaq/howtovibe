@@ -15,7 +15,7 @@ Where each agent keeps its rules, MCP servers and skills. Facts checked against 
 |---|---|---|---|
 | [Claude Code](https://code.claude.com/docs/en/overview) | `CLAUDE.md` (reads `AGENTS.md` only if there is no `CLAUDE.md`) | `claude mcp add --transport http <name> <url>` ([docs](https://code.claude.com/docs/en/mcp)) | `.claude/skills/<name>/SKILL.md` and `~/.claude/skills/` |
 | [Codex](https://learn.chatgpt.com/docs) | `AGENTS.md` and `~/.codex/AGENTS.md` | `codex mcp add <name> -- <command>` ([docs](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)) | `.agents/skills/` and `~/.agents/skills/` |
-| [Cursor (now Grok Build)](https://docs.grok.com/build) | `.cursor/rules/*.mdc` and `AGENTS.md` | `.cursor/mcp.json` or `~/.cursor/mcp.json` ([docs](https://docs.grok.com/build/agents-window/mcp)) | `.agents/skills/` and `.cursor/skills/` |
+| [Grok Build (formerly Cursor)](https://docs.grok.com/build/overview) | `.cursor/rules/*.mdc` and `AGENTS.md` | `.cursor/mcp.json` or `~/.cursor/mcp.json` ([docs](https://docs.grok.com/build/agents-window/mcp)) | `.agents/skills/` and `.cursor/skills/` |
 | [Gemini CLI](https://geminicli.com/docs) | `GEMINI.md` (`AGENTS.md` needs a setting) | `gemini mcp add <name> <command-or-url>` ([docs](https://geminicli.com/docs/tools/mcp-server/)) | `.gemini/skills/` and `.agents/skills/` |
 | [Antigravity](https://antigravity.google/docs) | `AGENTS.md` or `GEMINI.md`, and `.agents/rules/` | `agy mcp add ...` ([docs](https://antigravity.google/docs/mcp)) | `.agents/skills/<name>/SKILL.md` |
 | [Copilot](https://docs.github.com/en/copilot) | `.github/copilot-instructions.md` and `AGENTS.md` | Copilot CLI: `~/.copilot/mcp-config.json` ([docs](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers)) | `.github/skills/`, `.claude/skills/` or `.agents/skills/` |
@@ -24,7 +24,7 @@ Where each agent keeps its rules, MCP servers and skills. Facts checked against 
 
 Notes:
 
-- Cursor's docs now redirect to Grok Build. News sites report the rename, but we have not seen an official announcement.
+- Cursor became Grok Build on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build)). Some file names still use the old name.
 - Gemini CLI: free and Google One users were moved to Antigravity CLI (`agy`). Gemini CLI stays for Code Assist Standard and Enterprise.
 - OpenCode's live docs describe a "v2". Check the version before you copy a command.
 - `.agents/skills/` is read by most of these agents. Putting a skill there is the nearest thing to "install once".
@@ -37,8 +37,10 @@ Install commands (from each agent's docs):
 | Codex | `npm install -g @openai/codex` or `brew install --cask codex` |
 | Gemini CLI | `npm install -g @google/gemini-cli` |
 | Copilot CLI | `npm install -g @github/copilot` (needs Node 22 or newer) |
+| Grok Build | `curl -fsSL https://x.ai/cli/unified/install.sh \| bash` (macOS, Linux) or `irm https://x.ai/cli/unified/install.ps1 \| iex` (Windows PowerShell), then run `grok` |
+| Antigravity | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` (macOS, Linux) or `irm https://antigravity.google/cli/install.ps1 \| iex` (Windows PowerShell), then `agy --version` |
 
-For Cursor, Antigravity, OpenCode and Windsurf, follow the install page on their docs site above. Run any install script only from the official address.
+For OpenCode and Windsurf, follow the install page on their docs site above. Run any install script only from the official address.
 
 ## Terminal
 

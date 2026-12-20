@@ -17,8 +17,7 @@ Before any code, write down what you are building, for whom, and what you are **
 ## Make the folder
 
 ```bash
-mkdir studybuddy
-cd studybuddy
+mkdir -p ~/code/studybuddy && cd ~/code/studybuddy
 ```
 
 ## Click through specstarter
@@ -58,7 +57,7 @@ Labels can shift as specstarter improves. If one is missing, pick the closest.
    ls
    ```
 
-   You should see `SPEC.md`. Use whatever your download is called.
+   On Windows with WSL, your Downloads folder is under `/mnt/c`, so use `mv /mnt/c/Users/<you>/Downloads/StudyBuddy*.md ./SPEC.md` (swap in your Windows user name). You can also move and rename the file with your file manager. You should see `SPEC.md`. Use whatever your download is called.
 
 4. **Read it.** Five minutes, top to bottom. If something is wrong, go back to the site. Your answers are saved in the browser.
 
@@ -93,7 +92,3 @@ studybuddy/
 - You could explain to a friend what StudyBuddy v1 does and does not do.
 
 </Checklist>
-
-## Next
-
-[Step 2: plan it with groundwork](/howtovibe/tutorial/02-plan/)

@@ -53,7 +53,7 @@ Docs: [Claude Code skills](https://code.claude.com/docs/en/skills).
 Docs: [Codex skills](https://learn.chatgpt.com/docs/build-skills).
 
 </TabItem>
-<TabItem label="Cursor / Grok Build">
+<TabItem label="Grok Build (formerly Cursor)">
 
 - Project: `.agents/skills/` or `.cursor/skills/`. It also loads `.claude/skills` and `.codex/skills`.
 - `name` must match the folder name. A built-in `/create-skill` helps you write one.
@@ -105,7 +105,7 @@ Very popular does not mean audited. Read a skill before you install it ([Install
 <Tool name="github" label="mattpocock/skills" for="Small and readable" href="https://github.com/mattpocock/skills">Skills like `grill-me` (the agent interviews you before coding) and `tdd`. Good for learning to write your own.</Tool>
 <Tool name="github" label="garrytan/gstack" for="A founder workflow" href="https://github.com/garrytan/gstack">By Garry Tan. Slash commands like `/review`, `/qa` and `/gstack-ship`. Needs Git and Bun. Its setup edits `~/.claude/settings.json`, so read the README first.</Tool>
 <Tool name="codex" label="openai/skills" for="Codex catalog (deprecated)" href="https://github.com/openai/skills">The repo says it is deprecated. Inside Codex, `$skill-installer` is the live path.</Tool>
-<Tool name="github" label="pstack" for="Use with care" href="https://flaviocopes.com/pstack/">Made by Lauren Tan. Copies and ports exist under other names, and one unrelated project shares the name. Find the original repo and read every skill first.</Tool>
+<Tool name="github" label="pstack" for="A plugin of skills" href="https://github.com/cursor/plugins/tree/main/pstack">By Lauren Tan, for Grok Build (formerly Cursor) and Claude Code. In Claude Code: `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. Read the skills before you install.</Tool>
 </Tools>
 
 ## Write your own
@@ -141,7 +141,3 @@ Start with the thing you explain to the agent more than twice.
 - You wrote one small skill of your own.
 
 </Checklist>
-
-## Next
-
-[Plugins and marketplaces](/howtovibe/extend/plugins/)

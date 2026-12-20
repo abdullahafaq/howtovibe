@@ -21,7 +21,8 @@ export type BrandKey = keyof typeof brands;
 export const brands = {
   claude: { name: "Claude Code", si: "siClaude", url: "https://code.claude.com/docs" },
   codex: { name: "Codex", ui: "square-terminal", url: "https://developers.openai.com/codex" },
-  cursor: { name: "Cursor", si: "siCursor", url: "https://cursor.com" },
+  // Cursor became Grok Build on 30 Nov 2026 (https://grok.com/news/cursor-is-now-grok-build). Same app, same mark.
+  cursor: { name: "Grok Build", si: "siCursor", url: "https://grok.com/product/build" },
   copilot: { name: "GitHub Copilot", si: "siGithubcopilot", url: "https://github.com/features/copilot" },
   gemini: { name: "Gemini CLI", si: "siGooglegemini", url: "https://github.com/google-gemini/gemini-cli" },
   antigravity: { name: "Antigravity", ui: "orbit", url: "https://antigravity.google" },

@@ -2,12 +2,16 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { sections } from "./src/lib/sections.ts";
+import { satteri } from "@astrojs/markdown-satteri";
+import { glossaryPlugin } from "./src/lib/glossary-links.mjs";
 
 export default defineConfig({
   site: "https://abdullahafaq.github.io",
   base: "/howtovibe",
   // Put CSS inside each page, so a page cached from an older deploy never loses its styles.
   build: { inlineStylesheets: "always" },
+  // Link the first use of each glossary term on a page.
+  markdown: { processor: satteri({ hastPlugins: [glossaryPlugin] }) },
   integrations: [
     starlight({
       title: "howtovibe",

@@ -364,10 +364,13 @@ starlight-toc a[aria-current="true"] { color: var(--sl-color-accent) !important;
 /* ---------- Compare ---------- */
 .hv-compare {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 0.9rem;
   margin: 1.5rem 0;
 }
+/* Code in a side card scrolls sideways instead of breaking mid-word. */
+.hv-side__body .expressive-code pre { overflow-x: auto; }
+.hv-side__body .expressive-code .ec-line .code { white-space: pre !important; overflow-wrap: normal !important; word-break: normal !important; }
 .hv-side {
   margin: 0 !important;
   border-radius: var(--hv-radius);
@@ -764,3 +767,29 @@ site-search button[data-close-modal] { color: var(--sl-color-gray-3) !important;
 site-search .pagefind-ui__result-inner > .pagefind-ui__result-title { padding-inline-start: 2.75rem !important; }
 site-search .pagefind-ui__result-nested { padding-inline-start: 2.75rem !important; }
 site-search .pagefind-ui__result-inner > .pagefind-ui__result-title::before { inset-inline-start: 0.9rem !important; }
+
+/* ---------- Glossary term links ---------- */
+.sl-markdown-content a.hv-term { color: inherit; text-decoration: underline dotted; text-decoration-color: var(--sl-color-gray-4); text-underline-offset: 0.2em; cursor: help; }
+.sl-markdown-content a.hv-term:hover { color: var(--sl-color-text-accent); text-decoration-color: currentColor; }
+.sl-markdown-content tr:target { background: color-mix(in oklab, var(--sl-color-accent) 14%, transparent); }
+
+/* ---------- Print button and print layout ---------- */
+.hv-print {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  padding: 0.5rem 0.9rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--sl-color-hairline); background: var(--hv-surface);
+  color: var(--sl-color-white); font: inherit; font-weight: 600; font-size: 0.92rem;
+}
+.hv-print:hover { border-color: var(--sl-color-gray-4); }
+@media print {
+  header.header, nav.sidebar, .sidebar-pane, .right-sidebar-container, mobile-starlight-toc, starlight-toc,
+  .pagination-links, .hv-keys, .hv-print, .hv-prompt, footer, .hv-title__md, .hv-title__time { display: none !important; }
+  .main-frame { padding: 0 !important; }
+  body, .page { background: #fff !important; color: #000 !important; }
+  .sl-markdown-content a { color: #000 !important; }
+  .hv-check { break-inside: avoid; border: 1px solid #999 !important; background: none !important; }
+}
+
+.hv-glance__install { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.6rem 0 0 !important; font-size: 0.92rem; color: var(--sl-color-gray-2); }
+.hv-glance__install .hv-icon { width: 1rem; height: 1rem; margin-top: 0.2rem; flex: none; }
+.hv-title__stage { margin: 0.9rem 0 0; padding: 0.55rem 0.85rem; border-radius: 10px; font-size: 0.95rem; color: var(--sl-color-gray-2); background: color-mix(in oklab, var(--hue, var(--sl-color-accent)) 10%, transparent); max-width: 60ch; }

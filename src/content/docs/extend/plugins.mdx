@@ -11,7 +11,7 @@ import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="you can install a plugin in your agent and see what it added." time="About 10 minutes" need="any coding agent" />
+<Glance outcome="you can install a plugin in your agent and see what it added." time="About 10 minutes" need="any coding agent" install="one plugin, such as commit-commands, in your coding agent" />
 
 A plugin is a package. Instead of copying a skill here and a config file there, you install one thing and get the lot. A marketplace is a catalogue of plugins, often just a GitHub repo.
 
@@ -50,7 +50,7 @@ Run `codex`, then type `/plugins`. Install in the marketplace tabs, press Space 
 Docs: [Codex plugins](https://learn.chatgpt.com/docs/plugins).
 
 </TabItem>
-<TabItem label="Cursor / Grok Build">
+<TabItem label="Grok Build (formerly Cursor)">
 
 Marketplace entries have an "Add to Grok Build" button. A community directory is at [cursor.directory](https://cursor.directory). To add your own, use Customize, then From GitHub Repository (the repo needs `.cursor-plugin/marketplace.json`).
 
@@ -120,7 +120,3 @@ Windsurf (now Devin Desktop) has its own `devin plugins` commands. See [its plug
 - You know how to uninstall it.
 
 </Checklist>
-
-## Next
-
-[MCP servers](/howtovibe/extend/mcp/)

@@ -11,7 +11,7 @@ import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="a runnable, empty StudyBuddy app on GitHub where lint, types, tests and build all pass and CI is green." time="About 1 hour" need="the docs from step 2" />
+<Glance outcome="a runnable, empty StudyBuddy app on GitHub where lint, types, tests and build all pass and CI is green." time="About 1 hour" need="the docs from step 2" install="a Next.js app from create-next-app, run with npx, and its npm packages" />
 
 You get a real, empty app with the safety rails already in place: lint, type checks, a test, CI and a rules file for your agent. Agents copy whatever is there, so a healthy first commit matters. See [Folder structure](/howtovibe/structure/folder-structure/) and [Tests and checks](/howtovibe/structure/tests-and-checks/).
 
@@ -57,7 +57,7 @@ studybuddy/
 ├── README.md  LICENSE  .gitignore  .env.example
 ├── package.json
 ├── src/app/                  the pages
-├── docs/                     your plan from step 2
+├── docs/                     your plan from step 2, plus roadmap/ROADMAP.md
 └── .github/workflows/ci.yml  checks on every pull request
 ```
 
@@ -78,6 +78,16 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000). A starter page means it works. Stop it with `Ctrl+C`.
+
+## Write the roadmap
+
+The last groundwork phase writes the build order. If `docs/roadmap/ROADMAP.md` does not exist yet, run it now:
+
+```text
+/groundwork-plan
+```
+
+Step 4 uses its first task.
 
 ## Read the rules file
 
@@ -170,7 +180,3 @@ and you have listed every file you moved or deleted.
 - You can name what each top-level folder is for.
 
 </Checklist>
-
-## Next
-
-[Step 4: your first feature, with the build loop](/howtovibe/tutorial/04-build-loop/)

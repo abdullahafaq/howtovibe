@@ -2,6 +2,18 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.0 (2026-12-21)
+
+- Fixes from a full review: git undo advice, the seven-stage diagrams, AGENTS.md length, and several tutorial steps (folders, WSL paths, push and merge in round 1, groundwork modes).
+- Cursor's rename to Grok Build is now stated with the official announcement, and Grok Build and Antigravity have real install commands.
+- Research-note hedges replaced with links to official sources. Karpathy links go to his own blog and talk; pstack links its own repo.
+- "Which agent should I start with?" on Pick your tools.
+- Glossary terms are linked the first time they appear in a lesson, with the definition on hover. Thirteen new glossary terms.
+- Each lesson's Next link appears once (the card under the page), and the footer shows when the course was last updated.
+- A "This stage" line on each chapter's first lesson, and a "You'll install" line where a lesson installs something.
+- The launch checklist can be printed.
+- Side-by-side code cards stack sooner and never break code mid-word. CI examples use checkout and setup-node v7 and Node 26.
+
 ## 0.4.0 (2026-12-21)
 
 - New lesson, "Learn with your agent": hand the course to your AI agent and let it teach you.

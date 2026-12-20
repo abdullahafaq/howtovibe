@@ -12,7 +12,7 @@ import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
-<Glance outcome="students sign in with an emailed link, see real pods from the database, and book and cancel with every rule enforced server-side." time="2 to 3 hours" need="the local Supabase and migrations from step 5" />
+<Glance outcome="students sign in with an emailed link, see real pods from the database, and book and cancel with every rule enforced server-side." time="2 to 3 hours" need="the local Supabase and migrations from step 5" install="supabase-js, @supabase/ssr and zod, with npm" />
 
 Students type their university email, get a link, click it and are signed in. No passwords. The key lesson is where "are you signed in?" is checked: **on the server, every time**, not just in the page you see. Hiding a page from the menu is not security, and browser-only checks can be skipped. Read [Auth](/howtovibe/security/auth/) for background. Never roll your own login. The login uses <Logo name="supabase" /> Auth with the <Logo name="nextjs" /> App Router ([Supabase guide for Next.js](https://supabase.com/docs/guides/auth/server-side/nextjs)).
 
@@ -75,7 +75,7 @@ By default a magic link only works in the browser that asked for it. Students of
 
 1. **Create `supabase/templates/magic_link.html`:**
 
-   ```html
+   ```html wrap=false
    <h2>Sign in to StudyBuddy</h2>
    <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Sign in</a></p>
    <p>If you did not ask for this, ignore this email.</p>
@@ -297,7 +297,3 @@ For the double booking race, ask your agent for a small script that fires two in
 - Every change went through its own branch and pull request, and CI is green.
 
 </Checklist>
-
-## Next
-
-[Step 7: scan it and add the scan to CI](/howtovibe/tutorial/07-secure/)

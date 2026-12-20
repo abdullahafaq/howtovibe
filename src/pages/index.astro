@@ -21,7 +21,7 @@ const agents = [
   { key: "codex", cmd: "npm install -g @openai/codex", run: "codex", href: "agents/pick-your-tools/" },
   { key: "copilot", cmd: "npm install -g @github/copilot", run: "copilot", href: "agents/pick-your-tools/" },
   { key: "opencode", cmd: "curl -fsSL https://opencode.ai/v2/install | bash", run: "opencode", href: "agents/pick-your-tools/" },
-  { key: "cursor", cmd: "Download the app from cursor.com", run: "Open your project folder, then open the agent panel", href: "agents/pick-your-tools/", app: true },
+  { key: "cursor", cmd: "curl -fsSL https://x.ai/cli/unified/install.sh | bash", run: "grok", href: "agents/pick-your-tools/" },
   { key: "t3code", cmd: "npx t3@latest", run: "Pick an agent, then open your repo", href: "agents/t3code/", app: false },
 ].map((a) => ({ ...a, ...brand(a.key) }));
 
@@ -157,7 +157,7 @@ const routes = [
               <div class="tile__text">
                 <span class="tile__k"><Fragment set:html={ui("map")} /> Plan · {count("plan")} lessons</span>
                 <h3>Write down what you're building first.</h3>
-                <p>A one-page spec stops the agent guessing big. You'll write one in minutes.</p>
+                <p>A one-page spec stops the agent from guessing big. You'll write one in minutes.</p>
               </div>
               <div class="viz viz--doc" aria-hidden="true">
                 <p class="doc__h">SPEC.md</p>
@@ -191,7 +191,7 @@ tests/</pre>
               <div class="tile__text">
                 <span class="tile__k"><Fragment set:html={ui("bot")} /> Agents and models · {count("agents")} lessons</span>
                 <h3>Pick the right agent, then run a few at once.</h3>
-                <p>Skills, plugins and MCP servers for every major agent, and when not to use one.</p>
+                <p>Which agent and model to start with, how to run a few side by side, and what it costs.</p>
               </div>
               <div class="viz viz--lanes" aria-hidden="true">
                 <p><span set:html={brand("claude").svg} /> Build the booking form <i style="--w:82%"></i></p>

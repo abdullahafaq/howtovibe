@@ -20,7 +20,7 @@ You don't need to invent a workflow. Engineers who use agents every day have wri
 
 Andrej Karpathy named "vibe coding" in a February 2025 post: you give in to the vibes and forget the code exists. We only saw that wording quoted in news reports, because the original post wouldn't load for us. Martin Fowler defines it more plainly: you don't look at the generated code ([Fowler](https://martinfowler.com/bliki/VibeCoding.html)).
 
-Kent Beck prefers "augmented coding": the same quality bar as hand-written code, with tests and a watch on complexity ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)). Karpathy has also talked about keeping AI "on a leash" and an "autonomy slider" ([Latent Space summary](https://www.latent.space/p/s3)). We only found summaries of that talk, so treat the exact wording as secondhand.
+Kent Beck prefers "augmented coding": the same quality bar as hand-written code, with tests and a watch on complexity ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)). Andrej Karpathy, who coined "vibe coding", wrote about it on [his blog](https://karpathy.bearblog.dev/vibe-coding-menugen/). In his talk [Software Is Changing (Again)](https://www.youtube.com/watch?v=LCEmiRjPEtQ) he describes an "autonomy slider" and keeping the AI on a leash with small diffs you can check.
 
 <Compare>
 <Bad title="Vibe coding">
@@ -52,7 +52,7 @@ You read the diff, run the checks and keep steps small. Needed for anything real
 
 ### 1. Plan first
 
-Ask the agent to read and propose a plan before it edits anything. If the result is wrong, fix the plan and rerun, don't patch the output. Cursor and Anthropic both say this ([Cursor](https://cursor.com/blog/agent-best-practices), [Anthropic](https://code.claude.com/docs/en/best-practices)).
+Ask the agent to read and propose a plan before it edits anything. If the result is wrong, fix the plan and rerun, don't patch the output. Grok Build (formerly Cursor) and Anthropic both say this ([Grok Build](https://cursor.com/blog/agent-best-practices), [Anthropic](https://code.claude.com/docs/en/best-practices)).
 
 ### 2. Spec, then plan, then execute
 
@@ -64,11 +64,11 @@ One change, test it, then the next. Osmani says big requests produce a jumbled m
 
 ### 4. Give the agent a way to check itself
 
-Tests, lint, a script or a screenshot. Cursor: "Agents perform best when they have a clear target to iterate against" ([source](https://cursor.com/blog/agent-best-practices)). Simon Willison says the same ([source](https://simonwillison.net/2025/Oct/7/vibe-engineering/)).
+Tests, lint, a script or a screenshot. Grok Build (formerly Cursor): "Agents perform best when they have a clear target to iterate against" ([source](https://cursor.com/blog/agent-best-practices)). Simon Willison says the same ([source](https://simonwillison.net/2025/Oct/7/vibe-engineering/)).
 
 ### 5. Tests first, with agents
 
-Have the agent write tests from expected inputs and outputs, confirm they fail, and commit them. Then it writes the code without touching the tests ([Cursor](https://cursor.com/blog/agent-best-practices)). Beck also warns about agents that delete or disable tests to get a pass ([source](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)).
+Have the agent write tests from expected inputs and outputs, confirm they fail, and commit them. Then it writes the code without touching the tests ([Grok Build](https://cursor.com/blog/agent-best-practices)). Beck also warns about agents that delete or disable tests to get a pass ([source](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)).
 
 ### 6. Commit as save points
 
@@ -96,7 +96,7 @@ Mitchell Hashimoto: when the agent errs, fix its setup, don't just retry. Improv
 
 ### 12. Turn the autonomy slider up slowly
 
-Start with the agent asking before each edit. Give it more freedom only as your checks get stronger. This is Karpathy's slider idea (secondhand, see above), and it matches Willison and Beck.
+Start with the agent asking before each edit. Give it more freedom only as your checks get stronger. This is Karpathy's slider idea (see above), and it matches Willison and Beck.
 
 :::tip[Pick two]
 Don't try all twelve this week. Start with habits 1 and 4: plan first, and give it something to check against.
@@ -113,7 +113,3 @@ Don't try all twelve this week. Start with habits 1 and 4: plan first, and give 
 - The agent asks before editing, until you trust your checks.
 
 </Checklist>
-
-## Next
-
-[Models](/howtovibe/agents/models/)

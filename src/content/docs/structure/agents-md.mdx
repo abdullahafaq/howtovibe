@@ -56,7 +56,7 @@ groundwork writes this for you, and specstarter can export an `AGENTS.md` (the "
 
 ## What goes in it
 
-Keep it short, around 150 lines at most. Agents read it every session, so every line should earn its place. Direct instructions ("Do X", "Never Y") are followed best.
+Keep it short: aim for under about 60 lines. It loads into every session and costs context each time, so every line should earn its place. Move detail into linked docs, skills or per-folder `AGENTS.md` files and point to them. Direct instructions ("Do X", "Never Y") are followed best.
 
 | Section | What to put there | Without it |
 | --- | --- | --- |
@@ -140,10 +140,6 @@ Add short cards in each important folder: the [repo map](/howtovibe/structure/re
 - If you use Claude Code, `CLAUDE.md` imports it with `@AGENTS.md`. Other agents read `AGENTS.md` directly.
 - Every command in it runs when you try it.
 - It says what's out of scope and lists the security rules.
-- It's under about 150 lines.
+- It's under about 60 lines, with detail moved into linked docs.
 
 </Checklist>
-
-## Next
-
-[The repo map](/howtovibe/structure/repo-map/)

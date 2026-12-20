@@ -1,6 +1,6 @@
 ---
 title: Launch checklist
-description: The pre-launch list to run before real users sign up.
+description: The printable pre-launch list to run before real users sign up, with links to every security page.
 sidebar:
   order: 5
 ---
@@ -8,12 +8,15 @@ sidebar:
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
+import PrintButton from "../../../components/PrintButton.astro";
 
 <Glance outcome="every launch risk ticked off or written down with a reason." time="About 1 to 2 hours" need="a deployed app" />
 
 This is the list a careful engineer runs before telling real people "it's live". Each item links to the page that explains it. It works with any agent. For a weekend project shown to three friends you can skip plenty, but tick **Security** and **Money** before anyone else signs up.
 
-Go top to bottom, tick what's true, fix what isn't. Anything you skip, write down in your README or `docs/HANDBOOK.md` with a reason. A known gap is fine. A forgotten one isn't. Ticks save in your browser.
+Go top to bottom, tick what's true, fix what isn't. Anything you skip, write down in your README or `docs/HANDBOOK.md` with a reason. A known gap is fine. A forgotten one isn't. Ticks save in your browser, or print it and tick with a pen on launch day.
+
+<PrintButton />
 
 <Prompt title="Audit this repo against the list">
 
@@ -144,7 +147,3 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 Every box in **Security** and **Money** is ticked, every other unticked box has a written reason, and you'd be comfortable if a stranger tried to break your app tomorrow.
 
 The tutorial ends by running this list on a real app.
-
-## Next
-
-[Build one app, start to finish](/howtovibe/tutorial/overview/)

@@ -12,9 +12,21 @@ import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="you have one coding agent installed, signed in and printing a version number." time="About 15 minutes" need="Node, git and a terminal" />
+<Glance outcome="you have one coding agent installed, signed in and printing a version number." time="About 15 minutes" need="Node, git and a terminal" install="one coding agent CLI, such as Claude Code or Codex" />
 
 There are lots of AI coding tools and they change every few months. You need one you understand well, plus a rough idea of what the others are for. Everything here is as of December 2026. Check each official page before you install.
+
+## Which agent should I start with?
+
+**Start with Claude Code.** The prompts in this course are written and tested with it, so you get the least friction while you learn the habits. It runs in a terminal and also has a VS Code extension and a desktop app.
+
+Pick something else if:
+
+- You prefer an editor window to a terminal: <Logo name="cursor" /> (formerly Cursor), <Logo name="antigravity" /> or Copilot in VS Code.
+- You already pay for ChatGPT: <Logo name="codex" />, which signs in with your ChatGPT account.
+- You want free or open source: <Logo name="opencode" />, or Copilot if you are a student and qualify for the free plan.
+
+The habits in this course work in all of them, so a wrong first pick costs you little.
 
 ## Two kinds of tool
 
@@ -27,7 +39,7 @@ There are lots of AI coding tools and they change every few months. You need one
 <Tools cols={3}>
 <Tool name="claude" for="Terminal agent by Anthropic" href="https://code.claude.com/docs/en/overview">Also in VS Code, JetBrains, a desktop app and the web.</Tool>
 <Tool name="codex" for="Agent by OpenAI" href="https://github.com/openai/codex">CLI, desktop app and IDE extension. Sign in with ChatGPT.</Tool>
-<Tool name="cursor" label="Cursor (Grok Build)" for="Editor with an agent" href="https://docs.grok.com/build">Cursor's docs now redirect to Grok Build. Same app idea, new name.</Tool>
+<Tool name="cursor" for="Editor with an agent" href="https://docs.grok.com/build/overview">Formerly Cursor. Same app idea, new name.</Tool>
 <Tool name="copilot" for="By GitHub" href="https://docs.github.com/en/copilot">CLI, VS Code agent mode and a cloud agent. Many students get it free.</Tool>
 <Tool name="antigravity" for="By Google" href="https://antigravity.google/docs">IDE, app and the <code>agy</code> CLI. It replaced Gemini CLI for free users.</Tool>
 <Tool name="opencode" for="Open source terminal agent" href="https://opencode.ai/docs/">Works with many model providers.</Tool>
@@ -35,7 +47,7 @@ There are lots of AI coding tools and they change every few months. You need one
 </Tools>
 
 :::note[Cursor is now Grok Build]
-Cursor's docs now redirect to [Grok Build](https://docs.grok.com/build). News sites report the rename happened on 30 November 2026, but we haven't found an official announcement, so treat the date as reported, not confirmed. Its rules files are still called `.cursor/rules`.
+Cursor became Grok Build on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build)). The [docs](https://docs.grok.com/build/overview) are at their new home. Some file names, such as `.cursor/rules`, still use the old name.
 :::
 
 Gemini CLI still exists, but free and Google One users were moved to Antigravity's `agy` CLI. Gemini CLI remains for Code Assist Standard and Enterprise ([README](https://github.com/google-gemini/gemini-cli)). Lovable ([lovable.dev](https://lovable.dev)) and Bolt ([bolt.new](https://bolt.new)) are the other big app builders. <Logo name="v0" /> is the one from Vercel.
@@ -83,9 +95,17 @@ codex --version
 ```
 
 </TabItem>
-<TabItem label="Cursor / Grok Build">
+<TabItem label="Grok Build (formerly Cursor)">
 
-We didn't verify an install command for this one. Follow the [Grok Build docs](https://docs.grok.com/build) for the current download and sign-in steps.
+```bash
+# macOS, Linux
+curl -fsSL https://x.ai/cli/unified/install.sh | bash
+
+# Windows PowerShell
+irm https://x.ai/cli/unified/install.ps1 | iex
+```
+
+Then run `grok` to start. Prefer a desktop app? Download it from [grok.com/product/download](https://grok.com/product/download). Source: [Grok Build docs](https://docs.grok.com/build/overview).
 
 </TabItem>
 <TabItem label="Copilot">
@@ -104,7 +124,17 @@ Type `/login` inside it to sign in. Source: [Install Copilot CLI](https://docs.g
 </TabItem>
 <TabItem label="Antigravity">
 
-Google ships an installer for macOS, Linux and Windows. We couldn't confirm the exact command text, so copy it from the [Antigravity docs](https://antigravity.google/docs). Afterwards, check it worked:
+Download the desktop app from [antigravity.google/download](https://antigravity.google/download), or install the `agy` command line tool:
+
+```bash
+# macOS, Linux
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+
+# Windows PowerShell
+irm https://antigravity.google/cli/install.ps1 | iex
+```
+
+Afterwards, check it worked. Source: [Antigravity getting started](https://antigravity.google/docs/getting-started).
 
 ```bash
 agy --version
@@ -139,13 +169,13 @@ T3 Code is not an agent itself. Install an agent first, then see [T3 Code](/howt
 If a command fails, open the tool's official page and copy the current one. Never run an install command from a random blog or a stranger's message.
 :::
 
-## Which should I start with?
+## Which fits me?
 
 | You are... | Start with |
 | --- | --- |
 | Brand new, want something on screen today | An app builder, then export to GitHub early |
 | Ready to build a real app and learn properly | Claude Code or Codex in a terminal |
-| Prefer an editor to a terminal | Cursor (Grok Build), Antigravity or Copilot in VS Code |
+| Prefer an editor to a terminal | Grok Build, Antigravity or Copilot in VS Code |
 | Already paying for Copilot | Copilot, then add a terminal agent |
 | Want to try many models | OpenCode, or [T3 Code](/howtovibe/agents/t3code/) |
 
@@ -160,7 +190,3 @@ Next, see how experienced engineers use these tools: [How engineers actually wor
 - You know why an app builder's code should move to git early.
 
 </Checklist>
-
-## Next
-
-[How engineers actually work with agents](/howtovibe/agents/how-engineers-work/)

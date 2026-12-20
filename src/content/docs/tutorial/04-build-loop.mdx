@@ -72,6 +72,21 @@ Asking an agent for "the whole booking feature" gets you 40 files you cannot rev
    git commit -m "feat: add health check endpoint"
    ```
 
+8. **Push and open a pull request.** A **pull request**, or PR, is a request to merge your branch ([GitHub docs](https://docs.github.com/en/pull-requests)).
+
+   ```bash
+   git push -u origin m0-1-health-check
+   gh pr create --fill
+   ```
+
+9. **Merge it once CI is green**, with a normal merge commit, then update local main. See [Git workflow](/howtovibe/structure/git-workflow/).
+
+   ```bash
+   gh pr merge --merge
+   git switch main
+   git pull
+   ```
+
 </Steps>
 
 <Prompt title="Plan the health check">
@@ -147,7 +162,7 @@ What to look for in the diff:
    git push -u origin m1-pods-page
    ```
 
-6. **Open the pull request** GitHub offers (a **pull request**, or PR, is a request to merge your branch; [GitHub docs](https://docs.github.com/en/pull-requests)). When CI is green, merge with a normal **merge commit**. Push and merge `m0-1-health-check` the same way first. See [Git workflow](/howtovibe/structure/git-workflow/).
+6. **Open the pull request** GitHub offers (a **pull request**, or PR, is a request to merge your branch; [GitHub docs](https://docs.github.com/en/pull-requests)). When CI is green, merge with a normal **merge commit**. You already did this for the health check in round 1. See [Git workflow](/howtovibe/structure/git-workflow/).
 
 7. **Update local main.**
 
@@ -206,7 +221,7 @@ by default. Remove it and confirm the page still works. Change nothing else.
 </Prompt>
 
 :::tip[If the agent goes in circles]
-Asked twice or three times for the same fix? Stop. Revert with `git restore .` or `git switch main`, start a fresh session (Claude Code: `/clear`), and describe the problem again with the exact error. Anthropic gives the same advice ([source](https://code.claude.com/docs/en/best-practices)). See [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+Asked twice or three times for the same fix? Stop. Throw away the uncommitted changes with `git restore .` (or `git switch main` to leave the branch), and if a bad commit already landed, undo it with `git revert HEAD`. Then start a fresh session (Claude Code: `/clear`), and describe the problem again with the exact error. Anthropic gives the same advice ([source](https://code.claude.com/docs/en/best-practices)). See [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
 :::
 
 <Checklist id="tutorial-build-loop" title="Done when">
@@ -220,7 +235,3 @@ Asked twice or three times for the same fix? Stop. Revert with `git restore .` o
 - You can write the four parts of a prompt (goal, context, constraints, done when) from memory.
 
 </Checklist>
-
-## Next
-
-[Step 5: the database, with migrations and access rules](/howtovibe/tutorial/05-database/)

@@ -1,9 +1,10 @@
 ---
 // Starlight's previous/next links, plus arrow-key navigation and a small hint.
 import Default from "@astrojs/starlight/components/Pagination.astro";
+import { UPDATED } from "../lib/markdown";
 ---
 <Default />
-<p class="hv-keys not-content" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> move between lessons · <kbd>/</kbd> search</p>
+<p class="hv-keys not-content"><span aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> move between lessons · <kbd>/</kbd> search · </span>Course last updated {UPDATED}</p>
 <script>
   const typing = (el: Element | null) =>
     !!el && (el.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']") || !!el.closest("dialog[open]"));

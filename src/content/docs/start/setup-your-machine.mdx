@@ -12,9 +12,9 @@ import Tools from "../../../components/Tools.astro";
 import Tool from "../../../components/Tool.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="node, npm, git and gh all work in your terminal, and you have an editor and a projects folder." time="20 to 40 minutes, mostly waiting for downloads" need="a computer you can install software on" />
+<Glance outcome="node, npm, git and gh all work in your terminal, and you have an editor and a projects folder." time="20 to 40 minutes, mostly waiting for downloads" need="a computer you can install software on" install="git, Node.js LTS (with nvm), the GitHub CLI (gh) and an editor" />
 
-Browser tools like Lovable and Bolt need nothing installed. To work the proper way (code in git, on your machine, with an agent like <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" /> or <Logo name="cursor" label="Cursor (now Grok Build)" />) you need a few basics. You set them up once.
+Browser tools like Lovable and Bolt need nothing installed. To work the proper way (code in git, on your machine, with an agent like <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" /> or <Logo name="cursor" /> (formerly Cursor)) you need a few basics. You set them up once.
 
 ## What you're installing
 
@@ -203,14 +203,14 @@ You'll mostly let the AI edit code, but you still need to read and review it. Wh
 On Windows, install the **WSL** extension, then type `code .` in Ubuntu to open the current folder.
 
 </Tool>
-<Tool name="cursor" for="Editor with an AI agent" href="https://cursor.com">
+<Tool name="cursor" for="Editor with an AI agent" href="https://docs.grok.com/build/overview">
 
-Based on VS Code, so the same extensions work. Its docs now redirect to Grok Build (docs.grok.com/build). The rename date is reported in news, not confirmed by us.
+Based on VS Code, so the same extensions work. Cursor became Grok Build on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build), [docs](https://docs.grok.com/build/overview)). Download the desktop app from [grok.com/product/download](https://grok.com/product/download), or install the CLI: `curl -fsSL https://x.ai/cli/unified/install.sh | bash` on macOS or Linux (in Ubuntu on Windows), then run `grok`.
 
 </Tool>
 <Tool name="antigravity" for="Google's agent editor">
 
-Has an editor and an `agy` command line tool. Free Gemini CLI users were moved to it.
+Has an editor and an `agy` command line tool. Free Gemini CLI users were moved to it. Get the app from [antigravity.google/download](https://antigravity.google/download), or install the CLI with `curl -fsSL https://antigravity.google/cli/install.sh | bash` (macOS, Linux, Ubuntu on Windows), then check with `agy --version`. Docs: [getting started](https://antigravity.google/docs/getting-started).
 
 </Tool>
 </Tools>
@@ -235,7 +235,3 @@ cd ~/code
 - You have a `~/code` folder.
 
 </Checklist>
-
-## Next
-
-[Terminal and git basics](/howtovibe/start/terminal-and-git-basics/)

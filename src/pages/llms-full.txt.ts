@@ -4,6 +4,6 @@ import { pages, toMarkdown } from "../lib/markdown";
 
 export const GET: APIRoute = async () => {
   const list = await pages();
-  const body = list.map(toMarkdown).join("\n---\n\n");
+  const body = list.map((e) => toMarkdown(e)).join("\n---\n\n");
   return new Response(`# howtovibe: the full course\n\n${body}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 };
