@@ -12,47 +12,24 @@ import Checklist from "../../../components/Checklist.astro";
 import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
-<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and Claude Code (or an agent that can read groundwork's Markdown)" install="the groundwork plugin, inside Claude Code" />
+<Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and a coding agent" install="the groundwork plugin, in your agent" />
 
 A spec says **what**. You also need **how**: screens, data, who may see what, what can go wrong, and the build order. [groundwork](/howtovibe/toolkit/groundwork/) interviews you and writes all of it as Markdown in your repo. That written plan is the memory the agent does not have between sessions. See [Why plan](/howtovibe/plan/why-plan/) and [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
 
 ## Install groundwork
 
-groundwork is a plugin for <Logo name="claude" /> ([plugin docs](https://code.claude.com/docs/en/plugins/install.md)). A **plugin** is a bundle of skills and commands you install into an agent (see [skills, plugins and MCP](/howtovibe/extend/overview/)).
+groundwork is a bundle of skills for any coding agent. A **plugin** is a bundle of skills and commands you install into an agent (see [skills, plugins and MCP](/howtovibe/extend/overview/)). Open your agent in your project folder (`cd studybuddy`, then start it), then install groundwork for that agent:
 
-<Steps>
+groundwork installs in Claude Code, Codex, Grok Build, Copilot CLI, Antigravity, Gemini CLI and most other agents. Follow the steps for your agent in [Plan with groundwork](/howtovibe/plan/plan-with-groundwork/#install), then come back here. In Claude Code, for example:
 
-1. **Start Claude Code in your folder.**
+```text
+/plugin marketplace add abdullahafaq/groundwork
+/plugin install groundwork@groundwork
+```
 
-   ```bash
-   cd studybuddy
-   claude
-   ```
+Full steps are in groundwork's [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md). Restart your agent after installing so it sees the new skills.
 
-2. **Install the plugin** (run this inside Claude Code):
-
-   ```text
-   /plugin install groundwork --marketplace abdullahafaq/groundwork
-   ```
-
-   If that form is not accepted, use the two-step form from the groundwork README:
-
-   ```text
-   /plugin marketplace add abdullahafaq/groundwork
-   /plugin install groundwork@groundwork
-   ```
-
-3. **Run it.**
-
-   ```text
-   /groundwork
-   ```
-
-</Steps>
-
-:::note[Not using Claude Code?]
-groundwork is plain Markdown in the open Agent Skills format. See [Works with other agents](https://github.com/abdullahafaq/groundwork#works-with-other-agents). The rest of this step assumes Claude Code.
-:::
+Then start it by saying "I have an app idea, help me start it properly", or run the `groundwork` skill from your agent's skill picker. In Claude Code that is `/groundwork:groundwork`.
 
 ## Answer its questions
 
@@ -72,6 +49,8 @@ than one university. The full spec is in SPEC.md, please read it first.
 
 | Question | Pick |
 |---|---|
+| Depth | **Full**. StudyBuddy has real students' data, so you want every phase, including infra. (Standard skips infra and Quick is for throwaway experiments.) |
+| Depth | **Full**. StudyBuddy holds real students' data, so you want every phase, including infra. Standard skips infra, and Quick is for throwaway experiments. |
 | Explain level | **Beginner** (jargon explained, "why pros do this" notes) |
 | Mode | **Express** (it makes assumptions and lists them under "Assumptions to check"). Pick **Guided** if you want it to stop after each phase so you can approve, change or skip. |
 
@@ -94,7 +73,7 @@ groundwork asks before it installs packages, runs `git init` or creates GitHub i
   ]}
 />
 
-In Guided mode it stops for your approval after each phase. In Express mode it keeps going and lists its assumptions for you to check. Phase 6 (scaffold) is [step 3](/howtovibe/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run `/groundwork` again and it resumes.
+In Guided mode it stops for your approval after each phase. In Express mode it keeps going and lists its assumptions for you to check. Phase 6 (scaffold) is [step 3](/howtovibe/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run groundwork again in the same folder and it resumes.
 
 Do phases 1 to 5 now. At the scaffold phase you can continue or stop and come back.
 
@@ -117,7 +96,7 @@ Do not read everything. Spend 30 minutes on these:
 </Steps>
 
 :::tip[Get a second opinion]
-Run `/groundwork-review` and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. That is a fresh **subagent** (a helper agent with a clean context), which Anthropic recommends for review ([source](https://code.claude.com/docs/en/best-practices)). See [Orchestration](/howtovibe/agents/orchestration/).
+Run the `groundwork-review` skill and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. That is a fresh **subagent** (a helper agent with a clean context), which Anthropic recommends for review ([source](https://code.claude.com/docs/en/best-practices)). See [Orchestration](/howtovibe/agents/orchestration/).
 :::
 
 You should now have:
@@ -135,7 +114,7 @@ studybuddy/
     └── infra/INFRA.md
 ```
 
-The repo files come from phase 6 in [step 3](/howtovibe/tutorial/03-scaffold/), and `docs/roadmap/ROADMAP.md` is written by phase 7 (`/groundwork-plan`). When the roadmap exists, the first tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
+The repo files come from phase 6 in [step 3](/howtovibe/tutorial/03-scaffold/), and `docs/roadmap/ROADMAP.md` is written by phase 7 (`groundwork-plan`). The roadmap has milestones (M0 is the walking skeleton, M1 is the MVP) and tasks numbered M0.1, M0.2, M1.1 and so on, each with a Goal, Context, Constraints and Done when. The first tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
 
 <Checklist id="tutorial-plan" title="Done when">
 

@@ -1,20 +1,20 @@
 ---
 title: Plan with groundwork
-description: Install groundwork in Claude Code and get a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo.
+description: Install groundwork in any coding agent and get a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo.
 sidebar:
   order: 5
 ---
 
-import { Steps, FileTree } from "@astrojs/starlight/components";
+import { Steps, FileTree, Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Prompt from "../../../components/Prompt.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
 import Logo from "../../../components/Logo.astro";
 
-<Glance outcome="your project has a docs folder with a full plan, a set-up repo and a first task to hand your agent." time="30 to 60 minutes of answering questions" need="Claude Code installed and signed in, and an empty project folder" install="the groundwork plugin, inside Claude Code" />
+<Glance outcome="your project has a docs folder with a full plan, a set-up repo and a first task to hand your agent." time="30 to 60 minutes of answering questions" need="a coding agent installed and signed in, and an empty project folder" install="the groundwork plugin, in your agent" />
 
-[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a <Logo name="claude" label="Claude Code" /> plugin that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
+[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a plugin for any coding agent that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
 
 It stops at a healthy, empty-but-runnable project and a plan. It never writes your app's features.
 
@@ -22,50 +22,103 @@ It stops at a healthy, empty-but-runnable project and a plan. It never writes yo
 
 Without a plan, the AI forgets what you agreed, a key ends up in the frontend, nobody wrote down what the MVP (the smallest version worth shipping) was, and there are no tests or backups. That's a day-zero problem, and groundwork runs day zero with you. See [why plan](/howtovibe/plan/why-plan/).
 
-groundwork is plain Markdown skills in the open [Agent Skills](https://agentskills.io) format, so Codex and other agents can use it too. This page covers Claude Code, where the plugin install is documented. For other agents, install it as a skill using that agent's skills folder (for example `.agents/skills/` in Codex, Copilot, Antigravity and OpenCode). See [skills, plugins and MCP](/howtovibe/extend/skills/) and the [groundwork README](https://github.com/abdullahafaq/groundwork). If you haven't set up yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
+groundwork is a bundle of ten skills in the open [Agent Skills](https://agentskills.io) format, packaged for <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, Grok Build, Copilot CLI, Antigravity, Gemini CLI, OpenCode and more. If you haven't set up yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
 
 ## Install
 
-In Claude Code, run:
+Pick your agent:
 
-```text
-/plugin install groundwork --marketplace abdullahafaq/groundwork
-```
-
-Or add the marketplace first, then install from it:
+<Tabs>
+<TabItem label="Claude Code">
 
 ```text
 /plugin marketplace add abdullahafaq/groundwork
 /plugin install groundwork@groundwork
 ```
 
+</TabItem>
+<TabItem label="Codex">
+
+```bash
+codex plugin marketplace add abdullahafaq/groundwork
+```
+
+Then open `/plugins` in Codex and install groundwork.
+
+</TabItem>
+<TabItem label="Grok Build">
+
+Open **Customize**, then **Plugins**, and add `https://github.com/abdullahafaq/groundwork`.
+
+</TabItem>
+<TabItem label="Copilot CLI">
+
+```bash
+copilot plugin marketplace add abdullahafaq/groundwork
+copilot plugin install groundwork@groundwork
+```
+
+</TabItem>
+<TabItem label="Antigravity">
+
+```bash
+agy plugin install https://github.com/abdullahafaq/groundwork
+```
+
+If the skills do not show up, copy them into `.agents/skills/` instead. The [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md) has the steps.
+
+</TabItem>
+<TabItem label="Gemini CLI">
+
+```bash
+gemini extensions install https://github.com/abdullahafaq/groundwork
+```
+
+</TabItem>
+<TabItem label="Other agents">
+
+Works with OpenCode and many more (needs Node 22.20 or newer):
+
+```bash
+npx skills add abdullahafaq/groundwork
+```
+
+</TabItem>
+</Tabs>
+
+The full steps, plus update and uninstall, are in groundwork's [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md). If your agent behaves differently, restart it once after installing, then open an issue on the groundwork repo.
+
 ## Run it
 
 <Steps>
 
-1. **Start in a new folder.** Open a terminal in an empty project folder and run `claude`.
+1. **Start in a new folder.** Open a terminal in an empty project folder and start your agent (for example `claude`).
 
-2. **Run the command.**
+2. **Start groundwork.** In your agent, say:
 
    ```text
-   /groundwork
+   I have an app idea, help me start it properly
    ```
 
-3. **Say what you're building.** The first question is always the same: what is it and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course."
+   You can also run the `groundwork` skill from your agent's skill picker. In Claude Code, skills carry the plugin name, so type `/groundwork:groundwork`.
 
-4. **Pick an explain level.** **Beginner** explains every term (PRD, ADR, RLS, CI) the first time. **Experienced** skips that.
+3. **Say what you're building.** The first question is always the same: what is it and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course." If you already have a `SPEC.md` from [specstarter](/howtovibe/plan/write-a-spec/), groundwork imports it instead of asking again.
 
-5. **Pick a mode.** **Guided** (the default) stops after every phase and asks: approve, change or skip? **Express** makes reasonable assumptions, asks only what it can't work out, and lists them under "Assumptions to check" in each document.
+4. **Pick a depth.** **Quick** (about 10 minutes) writes a short PRD, a stack decision, the repo skeleton with `AGENTS.md`, and a roadmap. It skips design, security and infra docs, but the security rules still go into `AGENTS.md` and CI. **Standard** (about 30 minutes) adds the design, a stack decision, the threat model and the scaffold. It skips infra, and spend caps and backups become roadmap tasks. **Full** (about 60 minutes) runs all seven phases.
 
-6. **Answer the questions.** If you don't know, say so. It suggests a default and explains why.
+5. **Pick a mode.** **Guided** stops after every phase and asks: approve, change or skip? **Express** asks only what it can't work out, keeps going, lists every assumption, and shows one combined summary at the end. It still asks before installs, `git init` and overwriting files.
+
+6. **Pick an explain level.** **Beginner** explains every term (PRD, ADR, RLS, CI) the first time. **Experienced** skips that.
+
+7. **Answer the questions.** If you don't know, say so. It suggests a default and explains why.
 
 </Steps>
 
-Progress is saved in `docs/HANDBOOK.md`. If you close the chat halfway, run `/groundwork` again and it picks up where you left off.
+Progress is saved in `docs/HANDBOOK.md`. If you close the chat halfway, run groundwork again in the same folder and it picks up where you left off.
 
 ## The seven phases
 
-Each phase reads the ones before it, so the stack matches the design, every threat has a fix, and every roadmap task points back to a feature in the PRD.
+The skill names above are the short form. In Claude Code, add the plugin name, like `/groundwork:groundwork-brief`; in other agents, use the skill picker or ask in plain words. Each phase reads the ones before it, so the stack matches the design, every threat has a fix, and every roadmap task points back to a feature in the PRD.
 
 <Flow
   label="groundwork phases"
@@ -87,8 +140,8 @@ Each phase reads the ones before it, so the stack matches the design, every thre
 | 3. Stack | `/groundwork-stack` | A boring, proven stack, with reasons recorded |
 | 4. Security | `/groundwork-security` | A beginner-friendly threat model with a fix for each risk |
 | 5. Infra | `/groundwork-infra` | Environments, hosting, CI/CD, backups, monitoring, spend caps, costs at 0, 100 and 10,000 users |
-| 6. Scaffold | `/groundwork-scaffold` | README, CI, lint, tests, templates, `AGENTS.md` |
-| 7. Plan | `/groundwork-plan` | Milestones and the first 10 to 20 small tasks with acceptance criteria |
+| 6. Scaffold | `/groundwork-scaffold` | README, CI, lint, tests, templates, `AGENTS.md` (under 60 lines) and `CLAUDE.md` |
+| 7. Plan | `/groundwork-plan` | Milestones (M0 walking skeleton, M1 MVP) and small tasks like M0.1 and M1.3, each in the prompt shape |
 
 A **PRD** says what you're building and for whom. An **ADR** is a short note on one decision. A **threat model** lists what could go wrong and the fix for each. More in [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
 
@@ -98,8 +151,8 @@ Everything is plain Markdown you can read, edit and commit.
 
 <FileTree>
 
-- AGENTS.md rules any AI agent follows in this repo
-- CLAUDE.md points Claude Code at AGENTS.md
+- AGENTS.md rules any AI agent follows in this repo, under 60 lines
+- CLAUDE.md is @AGENTS.md plus Claude-only notes
 - README.md
 - LICENSE
 - CONTRIBUTING.md
@@ -130,16 +183,16 @@ groundwork asks before it installs packages, runs `git init` or creates GitHub i
 
 ## Run one skill alone
 
-Each phase is its own skill. On an existing project, run just one: `/groundwork-security` for a threat model, or `/groundwork-review` for a sceptical staff-engineer review of any repo's docs and setup, with gaps ranked by severity. You can also ask in plain words ("write a threat model for this app"). If another plugin uses the same name, use the long form, like `/groundwork:groundwork-brief`.
+Each phase is its own skill. On an existing project, run just one: `groundwork-security` for a threat model, or `groundwork-review` for a sceptical staff-engineer review of any repo's docs and setup, with gaps ranked by severity. You can also ask in plain words ("write a threat model for this app"). In Claude Code, use the long form, like `/groundwork:groundwork-security`.
 
 ## What happens next
 
-When it finishes you get a summary of every file it made, the first roadmap task, and a prompt like this:
+Roadmap tasks are small and numbered by milestone: M0 is the walking skeleton, M1 is the MVP, so the tasks run M0.1, M0.2, M1.1, M1.3 and so on. Each one has a Goal, Context, Constraints and Done when, and is meant for one session. When groundwork finishes you get a summary of every file it made, the first task, and a prompt like this:
 
 <Prompt title="Start the build loop">
 
 ```text
-Read AGENTS.md and docs/HANDBOOK.md, then do task M0.1 from docs/roadmap/ROADMAP.md.
+Read AGENTS.md, then do task M0.1 from docs/roadmap/ROADMAP.md.
 ```
 
 </Prompt>
@@ -152,9 +205,10 @@ Use specstarter for small projects and quick experiments. Use groundwork when th
 
 <Checklist id="plan-plan-with-groundwork" title="Check yourself">
 
-- `/groundwork` runs in Claude Code.
+- groundwork is installed and starts in your agent.
 - You have a `docs/` folder with a PRD, design, architecture, threat model, infra plan and roadmap.
 - You read the PRD's "not in v1" list and agree with it.
 - The repo has an `AGENTS.md` with real commands, not placeholders.
+- You chose a depth and a mode on purpose.
 
 </Checklist>

@@ -2,6 +2,11 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.2 (2026-12-21)
+
+- The groundwork lessons match groundwork 0.2.0: install tabs for each agent, Quick, Standard and Full depths, Guided and Express modes, the specstarter import, prompt-shaped roadmap tasks and the new start prompt.
+- groundwork is no longer described as Claude Code only.
+
 ## 0.5.1 (2026-12-21)
 
 - The specstarter lessons match specstarter 0.2.0: the new steps, add-your-own, the Build plan and the "Do T1" workflow, with real excerpts.

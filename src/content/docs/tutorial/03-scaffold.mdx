@@ -19,13 +19,7 @@ You get a real, empty app with the safety rails already in place: lint, type che
 
 <Steps>
 
-1. **Restart groundwork** if you stopped before phase 6. In Claude Code (the plugin's home):
-
-   ```text
-   /groundwork
-   ```
-
-   It resumes at the scaffold phase and asks whether it may run the Next.js generator and install packages. Say yes.
+1. **Restart groundwork** if you stopped before phase 6. Say "I have an app idea" again, or run the `groundwork` skill (in Claude Code, `/groundwork:groundwork`). Run it in the same folder. It resumes at the scaffold phase and asks whether it may run the Next.js generator and install packages. Say yes.
 
 2. **Know what it runs.** Behind the scenes this is the official generator, which you can also run yourself:
 
@@ -83,19 +77,15 @@ Open [http://localhost:3000](http://localhost:3000). A starter page means it wor
 
 The last groundwork phase writes the build order. If `docs/roadmap/ROADMAP.md` does not exist yet, run it now:
 
-```text
-/groundwork-plan
-```
-
-Step 4 uses its first task.
+Run the `groundwork-plan` skill (in Claude Code, `/groundwork:groundwork-plan`). Step 4 uses its first task.
 
 ## Read the rules file
 
-Open `AGENTS.md`, the first thing every agent reads here (nearly every agent reads it: Codex, Grok Build, Copilot, Gemini and more. Claude Code reads `CLAUDE.md`, which groundwork also writes. See [agents.md](https://agents.md)) ([AGENTS.md](/howtovibe/structure/agents-md/) explains why). Check it says:
+Open `AGENTS.md`, the first thing every agent reads here (nearly every agent reads it: Codex, Grok Build, Copilot, Gemini and more. Claude Code reads `CLAUDE.md`, which holds `@AGENTS.md` plus any Claude-only notes. See [agents.md](https://agents.md)) ([AGENTS.md](/howtovibe/structure/agents-md/) explains why). It should be under 60 lines. Check it says:
 
 | Part | What it should say |
 |---|---|
-| Read first | `docs/HANDBOOK.md`, the PRD's "Not in v1", the architecture, the roadmap |
+| Read first | The PRD and its "Not in v1" list, the architecture and ADRs, the roadmap |
 | Commands | install, run, test, lint, typecheck, build and the vibepatrol scan |
 | Stack | Next.js App Router, Supabase, Tailwind, Zod |
 | Security rules | No hardcoded secrets. Only `NEXT_PUBLIC_` variables reach the browser. The Supabase secret key is used in one place at most. Every new table gets RLS, policies and tests in the same migration. |
@@ -103,13 +93,7 @@ Open `AGENTS.md`, the first thing every agent reads here (nearly every agent rea
 
 ## Add the folder map
 
-In Claude Code (or ask any other agent to follow the groundwork map skill):
-
-```text
-/groundwork-map
-```
-
-This adds a short `AGENTS.md` card inside the main folders, a map in the root `AGENTS.md`, and `docs/playbooks/` with recipes such as "add a page" or "add a table". Cards stop the agent reading the whole repo for every task. See [Repo map](/howtovibe/structure/repo-map/).
+Run the `groundwork-map` skill (in Claude Code, `/groundwork:groundwork-map`) or ask your agent to "add folder cards to this repo". This adds a short `AGENTS.md` card inside the main folders, a map in the root `AGENTS.md`, and `docs/playbooks/` with recipes such as "add a page" or "add a table". Cards stop the agent reading the whole repo for every task. See [Repo map](/howtovibe/structure/repo-map/).
 
 ## Put it on <Logo name="github" />
 
@@ -158,7 +142,7 @@ If something is out of place after running the generator yourself, use this:
 Goal: the StudyBuddy project matches the folder map in docs/architecture/ARCHITECTURE.md
 and passes lint, typecheck, tests and build.
 
-Context: read AGENTS.md and docs/HANDBOOK.md first. The Next.js app may be in a
+Context: read AGENTS.md first, then docs/architecture/ARCHITECTURE.md. The Next.js app may be in a
 subfolder; the repo root should hold package.json, src/, docs/ and AGENTS.md.
 
 Constraints: do not add packages. Do not change anything in docs/. Do not

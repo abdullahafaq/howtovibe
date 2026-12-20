@@ -1,11 +1,11 @@
 ---
 title: groundwork
-description: A Claude Code plugin that interviews you and writes the docs and repo setup a real project starts with.
+description: A set of ten skills for any coding agent that interviews you and writes the docs and repo setup a real project starts with.
 sidebar:
   order: 3
 ---
 
-import { Steps } from "@astrojs/starlight/components";
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../components/Glance.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Tools from "../../../components/Tools.astro";
@@ -13,44 +13,84 @@ import Tool from "../../../components/Tool.astro";
 import Logo from "../../../components/Logo.astro";
 import Flow from "../../../components/Flow.astro";
 
-<Glance outcome="a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo for your idea." time="Varies: Express is quick, Guided takes longer" need="Claude Code and a new folder" install="the groundwork plugin, inside Claude Code" />
+<Glance outcome="a PRD, design, architecture, threat model, infra plan, roadmap and a set-up repo for your idea." time="Varies: Express is quick, Guided takes longer" need="a coding agent and a new folder" install="the groundwork plugin, in your agent" />
 
 groundwork starts your project the way a senior engineer would. It asks plain-English questions one at a time, writes the documents a professional team writes before building, sets up the repo, and leaves rules behind so every future AI session sticks to the plan.
 
 <Tools>
-<Tool name="groundwork" for="Source" href="https://github.com/abdullahafaq/groundwork">MIT licence, free. It runs inside your agent, so it uses your normal Claude Code usage.</Tool>
-<Tool name="claude" for="Works with" href="https://code.claude.com/docs">Claude Code as a plugin. The skills are plain Markdown in the open [Agent Skills](https://agentskills.io) format, so <Logo name="codex" /> and other agents can use them too. See [OTHER-AGENTS.md](https://github.com/abdullahafaq/groundwork/blob/main/docs/OTHER-AGENTS.md) and the [skills section](/howtovibe/reference/cheatsheet/) of the cheatsheet for where each agent keeps skills.</Tool>
+<Tool name="groundwork" for="Source" href="https://github.com/abdullahafaq/groundwork">MIT licence, free. It runs inside your agent, so it uses your normal agent usage.</Tool>
+<Tool name="groundwork" for="Works with" href="https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md">Any agent. It is packaged for <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, Grok Build, Copilot CLI, Antigravity and Gemini CLI, and `npx skills` covers OpenCode and many more. The skills are plain Markdown in the open [Agent Skills](https://agentskills.io) format.</Tool>
 </Tools>
 
 Most beginner projects die because nobody decided what the thing was, which stack it used or what done looked like, so the AI kept guessing. groundwork runs that "day zero" with you. In Beginner mode it explains every term (PRD, ADR, RLS, CI) the first time it appears. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) for the full walkthrough.
 
 ## Install
 
-<Steps>
+Pick your agent, install, then start it in a new folder.
 
-1. **Install the plugin** in Claude Code (a **plugin** bundles skills and commands; see [plugin docs](https://code.claude.com/docs/en/plugins/install.md)):
+<Tabs>
+<TabItem label="Claude Code">
 
-   ```text
-   /plugin install groundwork --marketplace abdullahafaq/groundwork
-   ```
+```text
+/plugin marketplace add abdullahafaq/groundwork
+/plugin install groundwork@groundwork
+```
 
-   Or add the marketplace first, then install from it:
+</TabItem>
+<TabItem label="Codex">
 
-   ```text
-   /plugin marketplace add abdullahafaq/groundwork
-   /plugin install groundwork@groundwork
-   ```
-2. **Start it** in a new folder for your idea:
+```bash
+codex plugin marketplace add abdullahafaq/groundwork
+```
 
-   ```text
-   /groundwork
-   ```
+Then open `/plugins` in Codex and install groundwork.
 
-</Steps>
+</TabItem>
+<TabItem label="Grok Build">
+
+Open **Customize**, then **Plugins**, and add `https://github.com/abdullahafaq/groundwork`.
+
+</TabItem>
+<TabItem label="Copilot CLI">
+
+```bash
+copilot plugin marketplace add abdullahafaq/groundwork
+copilot plugin install groundwork@groundwork
+```
+
+</TabItem>
+<TabItem label="Antigravity">
+
+```bash
+agy plugin install https://github.com/abdullahafaq/groundwork
+```
+
+If the skills do not show up, copy them into `.agents/skills/` instead. The [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md) has the steps.
+
+</TabItem>
+<TabItem label="Gemini CLI">
+
+```bash
+gemini extensions install https://github.com/abdullahafaq/groundwork
+```
+
+</TabItem>
+<TabItem label="Other agents">
+
+Works with OpenCode and many more (needs Node 22.20 or newer):
+
+```bash
+npx skills add abdullahafaq/groundwork
+```
+
+</TabItem>
+</Tabs>
+
+Start it by saying "I have an app idea, help me start it properly", or run the `groundwork` skill from your agent's skill picker. In Claude Code the skill is `/groundwork:groundwork`. Details, update and uninstall steps are in the [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md), which also says which routes have not been tested end to end yet. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) for the walkthrough.
 
 ## The seven phases
 
-`/groundwork` runs these in order, with an approval gate after each.
+groundwork runs these in order. In Guided mode there is an approval gate after each.
 
 <Flow
   label="groundwork phases"
@@ -77,28 +117,31 @@ Every phase is also its own skill, so you can run one alone.
 | `/groundwork-stack` | Picks a boring, proven stack on purpose, with reasons. | `docs/architecture/ARCHITECTURE.md`, ADRs |
 | `/groundwork-security` | A beginner-friendly threat model and baseline checklist. | `docs/security/THREAT-MODEL.md` |
 | `/groundwork-infra` | Environments, hosting, CI/CD, backups, monitoring, costs at 0, 100 and 10,000 users. | `docs/infra/INFRA.md` |
-| `/groundwork-scaffold` | Sets up the repo: README, CI, lint, tests, templates, `AGENTS.md`. | repo files, `AGENTS.md`, `CLAUDE.md` |
-| `/groundwork-plan` | Milestones and the first 10 to 20 small tasks with acceptance criteria. | `docs/roadmap/ROADMAP.md` |
+| `/groundwork-scaffold` | Sets up the repo: README, CI, lint, tests, templates, an `AGENTS.md` under 60 lines. | repo files, `AGENTS.md`, `CLAUDE.md` |
+| `/groundwork-plan` | Milestones (M0, M1 and on) and small prompt-shaped tasks like M0.1. | `docs/roadmap/ROADMAP.md` |
 | `/groundwork-map` | Folder cards, a Map in the root `AGENTS.md`, playbooks, then checks a fresh agent can find its way. | `<folder>/AGENTS.md`, `docs/playbooks/` |
 | `/groundwork-review` | Reviews your docs and repo like a sceptical staff engineer and ranks gaps. | a review in the chat |
 
-If another plugin uses a name, use the full form, like `/groundwork:groundwork-brief`. You can also ask in plain words ("do a threat model for this repo").
+The names above are the short form. In Claude Code, skills carry the plugin name, like `/groundwork:groundwork-brief`. In other agents, use the skill picker. You can also ask in plain words ("do a threat model for this repo").
 
 ## How a run goes
 
 | Choice | Options |
 | --- | --- |
+| Depth | **Quick** (about 10 minutes): short PRD, stack decision, repo skeleton with `AGENTS.md`, roadmap. Design, security and infra docs are skipped, but the security rules still go into `AGENTS.md` and CI. **Standard** (about 30 minutes): brief, design, stack, security, scaffold and plan. Infra is skipped, and spend caps and backups become roadmap tasks. **Full** (about 60 minutes): all seven phases. |
+| Mode | **Guided** stops after each phase to approve, change or skip. **Express** asks only what it must, lists its assumptions, and shows one combined summary at the end. It still asks before installs, `git init` and overwriting files. |
 | Explain level | **Beginner** explains every term. **Experienced** skips that. |
-| Mode | **Guided** (default) stops after each phase to approve, change or skip. **Express** makes assumptions, asks only what it must, and lists them under "Assumptions to check". |
+
+If you already have a `SPEC.md` from [specstarter](/howtovibe/plan/write-a-spec/), the brief phase imports it instead of asking again.
 
 Each phase reads the ones before it, so the stack matches the design, every threat has a fix and every roadmap task points back to a PRD feature. Progress lives in `docs/HANDBOOK.md`, so you can close the chat and resume later.
 
-It stops at a healthy, empty-but-runnable project and a plan. It does not write your features. Before it installs packages, runs `git init` or creates GitHub issues, it asks. It never pushes.
+It stops at a healthy, empty-but-runnable project and a plan. It does not write your features. Before it installs packages, runs `git init` or creates GitHub issues, it asks. It never commits or pushes.
 
 ## What you get
 
 ```text
-AGENTS.md, CLAUDE.md, README.md, LICENSE, CONTRIBUTING.md, SECURITY.md
+AGENTS.md (under 60 lines), CLAUDE.md (@AGENTS.md plus Claude-only notes), README.md, LICENSE, CONTRIBUTING.md, SECURITY.md
 .env.example, .gitignore, .editorconfig, lint, format and test config
 .github/workflows/ci.yml        install, lint, typecheck, test, build, vibepatrol
 .github/dependabot.yml          weekly dependency updates
@@ -108,8 +151,10 @@ docs/design/DESIGN.md
 docs/architecture/ARCHITECTURE.md and adr/
 docs/security/THREAT-MODEL.md
 docs/infra/INFRA.md
-docs/roadmap/ROADMAP.md
+docs/roadmap/ROADMAP.md         milestones M0, M1 and tasks like M0.1
 ```
+
+The first task comes as a prompt: "Read AGENTS.md, then do task M0.1 from docs/roadmap/ROADMAP.md."
 
 There's a worked example, [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), the same app the [tutorial](/howtovibe/tutorial/overview/) builds.
 
@@ -124,7 +169,6 @@ Read them, especially the "not in v1" list and the threat model, and fix what's 
 :::
 
 - It only works well if you answer honestly. Vague answers give vague documents.
-- It's a Claude Code plugin first. Other agents need a few manual steps (see `docs/OTHER-AGENTS.md` in the repo).
 
 **specstarter or groundwork?** Use [specstarter](/howtovibe/toolkit/specstarter/) for a small project or quick experiment. Use groundwork when the project matters, lasts more than a few weeks, or has other people on it. The [toolkit overview](/howtovibe/toolkit/overview/) compares all three.
 
@@ -132,8 +176,8 @@ Read them, especially the "not in v1" list and the threat model, and fix what's 
 
 <Checklist id="toolkit-groundwork" title="Before you move on">
 
-- The plugin is installed and `/groundwork` runs in a fresh folder.
-- You've picked an explain level and a mode.
+- groundwork is installed and starts in a fresh folder.
+- You've picked a depth, a mode and an explain level.
 - You've read the PRD's "not in v1" list and the threat model.
 - `docs/HANDBOOK.md` shows where you are.
 
