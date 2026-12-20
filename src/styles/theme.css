@@ -684,52 +684,75 @@ header.header { backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filt
 @media (hover: none) { .hv-keys { display: none; } }
 
 /* ---------- Search: a centred, Spotlight-style panel ---------- */
+site-search {
+  --pagefind-ui-border: var(--sl-color-hairline);
+  --pagefind-ui-border-radius: 12px;
+  --pagefind-ui-border-width: 1px;
+}
+@media (min-width: 50rem) {
+  site-search dialog {
+    margin: 14vh auto auto !important;
+    width: min(40rem, calc(100vw - 2rem)) !important;
+    height: max-content !important;
+    min-height: 0 !important;
+    max-height: min(68vh, 38rem) !important;
+  }
+}
 site-search dialog {
-  margin: 12vh auto auto !important;
-  inset-inline: 0 !important;
-  width: min(42rem, calc(100vw - 2rem)) !important;
-  max-width: none !important;
-  height: auto !important;
-  max-height: min(70vh, 40rem) !important;
-  border-radius: 20px !important;
-  border: 1px solid color-mix(in oklab, var(--sl-color-white) 12%, transparent) !important;
-  background: color-mix(in oklab, var(--hv-surface) 82%, transparent) !important;
-  backdrop-filter: saturate(1.6) blur(24px);
-  -webkit-backdrop-filter: saturate(1.6) blur(24px);
-  box-shadow: 0 30px 90px -20px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.05);
+  border-radius: 22px !important;
+  border: 1px solid var(--sl-color-hairline) !important;
+  background: var(--hv-surface) !important;
+  box-shadow: 0 40px 100px -30px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 0 0 / 0.04) !important;
   overflow: hidden;
 }
 site-search dialog::backdrop {
-  background: color-mix(in oklab, var(--sl-color-black) 45%, transparent) !important;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgb(10 10 10 / 0.45) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
-site-search .dialog-frame { padding: 0.9rem !important; }
+:root[data-theme="light"] site-search dialog::backdrop { background: rgb(40 36 30 / 0.25) !important; }
+site-search .dialog-frame { padding: 0.75rem 0.75rem 0.5rem !important; }
 site-search .pagefind-ui__search-input {
-  height: 3.2rem !important;
+  height: 3.1rem !important;
   border-radius: 14px !important;
-  border: 0 !important;
+  border: 1px solid var(--sl-color-hairline) !important;
   background: var(--hv-surface-2) !important;
-  font-size: 1.15rem !important;
+  font-size: 1.1rem !important;
   font-weight: 500 !important;
   color: var(--sl-color-white) !important;
+  outline: none !important;
 }
-site-search .pagefind-ui__search-input:focus { outline: 2px solid color-mix(in oklab, var(--sl-color-accent) 70%, transparent) !important; outline-offset: 0; }
-site-search .pagefind-ui__form::before { background-color: var(--sl-color-gray-3) !important; }
-site-search .pagefind-ui__message { font-size: 0.85rem !important; color: var(--sl-color-gray-3) !important; padding-inline: 0.4rem !important; }
+site-search .pagefind-ui__search-input:focus { border-color: color-mix(in oklab, var(--sl-color-accent) 55%, var(--sl-color-hairline)) !important; box-shadow: 0 0 0 3px color-mix(in oklab, var(--sl-color-accent) 18%, transparent); }
+site-search .pagefind-ui__message { font-size: 0.82rem !important; font-weight: 600 !important; color: var(--sl-color-gray-3) !important; padding: 0.4rem 0.5rem 0.2rem !important; }
+site-search .pagefind-ui__results-area { margin-top: 0.4rem !important; }
 site-search .pagefind-ui__result {
+  border: 1px solid var(--sl-color-hairline) !important;
+  border-radius: 14px !important;
+  margin: 0.5rem 0 !important;
+  padding: 0 !important;
+  background: var(--hv-surface-2) !important;
+  overflow: hidden;
+}
+site-search .pagefind-ui__result-inner { padding: 0 !important; }
+site-search .pagefind-ui__result-inner > .pagefind-ui__result-title,
+site-search .pagefind-ui__result-nested {
+  margin: 0 !important;
+  padding: 0.7rem 0.9rem !important;
   border: 0 !important;
-  border-radius: 12px !important;
-  margin: 0.25rem 0 !important;
+  border-radius: 0 !important;
   background: transparent !important;
 }
-site-search .pagefind-ui__result-nested, site-search .pagefind-ui__result-inner > .pagefind-ui__result-title {
-  border-radius: 10px !important;
-  background: transparent !important;
-}
-site-search .pagefind-ui__result-link { color: var(--sl-color-white) !important; font-weight: 600 !important; }
-site-search .pagefind-ui__result-nested:hover, site-search .pagefind-ui__result-inner:hover { background: var(--hv-surface-2) !important; }
-site-search .pagefind-ui__result-excerpt { font-size: 0.88rem !important; color: var(--sl-color-gray-3) !important; }
-site-search mark { background: var(--sl-color-accent-low) !important; color: var(--sl-color-accent-high) !important; border-radius: 3px; }
+site-search .pagefind-ui__result-nested { border-top: 1px solid var(--sl-color-hairline) !important; }
+site-search .pagefind-ui__result-nested::before { display: none !important; }
+site-search .pagefind-ui__result-title:hover, site-search .pagefind-ui__result-nested:hover { background: color-mix(in oklab, var(--sl-color-accent) 8%, transparent) !important; }
+site-search .pagefind-ui__result-link { color: var(--sl-color-white) !important; font-weight: 650 !important; font-size: 1rem !important; outline-offset: 2px; }
+site-search .pagefind-ui__result-link:focus-visible { outline: 2px solid var(--sl-color-accent) !important; border-radius: 6px; }
+site-search .pagefind-ui__result-excerpt { font-size: 0.88rem !important; line-height: 1.5 !important; color: var(--sl-color-gray-2) !important; margin-top: 0.2rem !important; }
+site-search mark { background: var(--sl-color-accent-low) !important; color: var(--sl-color-accent-high) !important; border-radius: 4px; padding: 0 0.15em; }
 :root[data-theme="light"] site-search mark { color: var(--sl-color-accent) !important; }
+site-search .pagefind-ui__button { border-radius: 12px !important; background: var(--hv-surface-2) !important; border: 1px solid var(--sl-color-hairline) !important; }
 site-search button[data-close-modal] { color: var(--sl-color-gray-3) !important; }
+
+site-search .pagefind-ui__result-inner > .pagefind-ui__result-title { padding-inline-start: 2.75rem !important; }
+site-search .pagefind-ui__result-nested { padding-inline-start: 2.75rem !important; }
+site-search .pagefind-ui__result-inner > .pagefind-ui__result-title::before { inset-inline-start: 0.9rem !important; }

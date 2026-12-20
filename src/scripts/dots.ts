@@ -17,12 +17,24 @@ const mix = (t: number) => {
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
 };
 
+// Original mini agents, drawn as dot pixel art. "#" = body, "o" = eye.
+const SPRITES = [
+  ["..#.#..", ".#####.", "##o#o##", "#######", ".#...#."],
+  [".###.", "#####", "#o#o#", "#####", "#.#.#"],
+  ["..#..", ".###.", "#o#o#", ".###.", "#...#"],
+  ["#....", "##...", "#o#..", "####.", "#.##."],
+];
+
+type Critter = { x: number; dir: number; speed: number; phase: number; sprite: string[]; color: number[] };
+
 export function dotField(canvas: HTMLCanvasElement, opts: Opts) {
   const ctx = canvas.getContext("2d")!;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let w = 0, h = 0, dpr = 1, cols = 0, rows = 0;
   let mask: Uint8Array | null = null;
-  let mx = -9999, my = -9999, raf = 0, visible = true, t0 = performance.now();
+  let tops: number[] = [];
+  let critters: Critter[] = [];
+  let mx = -9999, my = -9999, raf = 0, visible = true, t0 = performance.now(), last = performance.now();
 
   const light = () => document.documentElement.dataset.theme === "light";
 
@@ -32,16 +44,75 @@ export function dotField(canvas: HTMLCanvasElement, opts: Opts) {
     off.width = cols; off.height = rows;
     const o = off.getContext("2d")!;
     o.fillStyle = "#000";
-    let size = rows * 0.95;
+    let size = rows * 0.78;
     o.font = `800 ${size}px Figtree, system-ui, sans-serif`;
     const tw = o.measureText(opts.text).width;
     if (tw > cols * 0.96) { size *= (cols * 0.96) / tw; o.font = `800 ${size}px Figtree, system-ui, sans-serif`; }
     o.textAlign = "center";
     o.textBaseline = "middle";
-    o.fillText(opts.text, cols / 2, rows * 0.54);
+    o.fillText(opts.text, cols / 2, rows * 0.62);
     const data = o.getImageData(0, 0, cols, rows).data;
     mask = new Uint8Array(cols * rows);
     for (let i = 0; i < cols * rows; i++) mask[i] = data[i * 4 + 3] > 110 ? 1 : 0;
+    // Surface of the letters: the first filled row in each column (-1 for gaps).
+    tops = Array.from({ length: cols }, (_, x) => {
+      for (let y = 0; y < rows; y++) if (mask![y * cols + x]) return y;
+      return -1;
+    });
+    const filled = tops.map((v, i) => (v >= 0 ? i : -1)).filter((i) => i >= 0);
+    const first = filled[0] ?? 0, last = filled[filled.length - 1] ?? cols - 1;
+    critters = SPRITES.map((sprite, i) => ({
+      x: first + ((last - first) * (i + 0.5)) / SPRITES.length,
+      dir: i % 2 ? -1 : 1,
+      speed: 2.2 + i * 0.55,
+      phase: i * 1.7,
+      sprite,
+      color: RGB[i % RGB.length],
+    }));
+    (critters as any).first = first;
+    (critters as any).last = last;
+  }
+
+  // Height of the letter surface at a column, bridging gaps between letters.
+  function surface(x: number) {
+    const c = Math.max(0, Math.min(cols - 1, Math.round(x)));
+    if (tops[c] >= 0) return tops[c];
+    let l = c, r = c;
+    while (l > 0 && tops[l] < 0) l--;
+    while (r < cols - 1 && tops[r] < 0) r++;
+    const tl = tops[l] >= 0 ? tops[l] : tops[r], tr = tops[r] >= 0 ? tops[r] : tops[l];
+    const f = r === l ? 0 : (c - l) / (r - l);
+    return tl + (tr - tl) * f - Math.sin(f * Math.PI) * 4; // arc over the gap
+  }
+
+  function drawCritters(t: number, dt: number) {
+    if (!critters.length) return;
+    const g = opts.gap;
+    const first = (critters as any).first as number, last = (critters as any).last as number;
+    for (const c of critters) {
+      const w = c.sprite[0].length;
+      if (!reduce) {
+        c.x += c.dir * c.speed * dt;
+        if (c.x < first + 1) { c.x = first + 1; c.dir = 1; }
+        if (c.x > last - w) { c.x = last - w; c.dir = -1; }
+      }
+      const cx = (c.x + w / 2) * g;
+      const baseRow = surface(c.x + w / 2);
+      const near = Math.max(0, 1 - Math.hypot(cx - mx, baseRow * g - my) / 140);
+      const hop = reduce ? 0 : Math.abs(Math.sin(t * 3.2 + c.phase)) * (1.6 + near * 4);
+      const topRow = baseRow - c.sprite.length - hop;
+      c.sprite.forEach((line, sy) => {
+        for (let sx = 0; sx < line.length; sx++) {
+          const ch = line[c.dir < 0 ? line.length - 1 - sx : sx];
+          if (ch === ".") continue;
+          const px = (c.x + sx) * g + g / 2, py = (topRow + sy) * g + g / 2;
+          ctx.fillStyle = ch === "o" ? (light() ? "#161514" : "#f6f5f2") : `rgb(${c.color[0]},${c.color[1]},${c.color[2]})`;
+          ctx.beginPath();
+          ctx.arc(px, py, g * 0.42, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
   }
 
   function resize() {
@@ -90,6 +161,9 @@ export function dotField(canvas: HTMLCanvasElement, opts: Opts) {
         ctx.fill();
       }
     }
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (opts.mode === "word") drawCritters(t, dt);
     if (!reduce && visible) raf = requestAnimationFrame(frame);
   }
 
