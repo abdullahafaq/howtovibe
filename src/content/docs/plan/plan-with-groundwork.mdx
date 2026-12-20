@@ -104,7 +104,7 @@ The full steps, plus update and uninstall, are in groundwork's [install guide](h
 
 3. **Say what you're building.** The first question is always the same: what is it and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course." If you already have a `SPEC.md` from [specstarter](/howtovibe/plan/write-a-spec/), groundwork imports it instead of asking again.
 
-4. **Pick a depth.** **Quick** (about 10 minutes) writes a short PRD, a stack decision, the repo skeleton with `AGENTS.md`, and a roadmap. It skips design, security and infra docs, but the security rules still go into `AGENTS.md` and CI. **Standard** (about 30 minutes) adds the design, a stack decision, the threat model and the scaffold. It skips infra, and spend caps and backups become roadmap tasks. **Full** (about 60 minutes) runs all seven phases.
+4. **Pick a depth.** **Quick** (about 10 minutes) writes a short PRD, a stack decision, the repo skeleton with `AGENTS.md`, and a roadmap. It skips design, security and infra docs, but the security rules still go into `AGENTS.md` and CI. **Standard** (about 30 minutes) runs brief, design, stack, security, scaffold and plan. It skips infra, and spend caps and backups become roadmap tasks. **Full** (about 60 minutes) runs all seven phases.
 
 5. **Pick a mode.** **Guided** stops after every phase and asks: approve, change or skip? **Express** asks only what it can't work out, keeps going, lists every assumption, and shows one combined summary at the end. It still asks before installs, `git init` and overwriting files.
 
@@ -118,7 +118,7 @@ Progress is saved in `docs/HANDBOOK.md`. If you close the chat halfway, run grou
 
 ## The seven phases
 
-The skill names above are the short form. In Claude Code, add the plugin name, like `/groundwork:groundwork-brief`; in other agents, use the skill picker or ask in plain words. Each phase reads the ones before it, so the stack matches the design, every threat has a fix, and every roadmap task points back to a feature in the PRD.
+The skill names below are the short form. In Claude Code, add the plugin name, like `/groundwork:groundwork-brief`; in other agents, use the skill picker or ask in plain words. Each phase reads the ones before it, so the stack matches the design, every threat has a fix, and every roadmap task points back to a feature in the PRD.
 
 <Flow
   label="groundwork phases"
@@ -179,7 +179,7 @@ Everything is plain Markdown you can read, edit and commit.
 
 </FileTree>
 
-groundwork asks before it installs packages, runs `git init` or creates GitHub issues, and it never pushes.
+groundwork asks before it installs packages, runs `git init` or creates GitHub issues, and it never commits or pushes.
 
 ## Run one skill alone
 
