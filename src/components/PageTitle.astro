@@ -31,6 +31,7 @@ const minutes = Math.max(2, Math.round(words / 220));
       <span>{chapter.label}</span>
       {position > 0 && <span class="hv-title__pos">Lesson {position} of {siblings.length}</span>}
       <span class="hv-title__time" set:html={`${ui("clock")}<span>${minutes} min read</span>`} />
+      <a class="hv-title__md" href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}/${route.id}.md`} title="This lesson as plain Markdown, for your AI agent" set:html={`${ui("file-text")}<span>Markdown</span>`} />
     </p>
     <h1 id={PAGE_TITLE_ID}>{title}</h1>
     {description && <p class="hv-title__lede">{description}</p>}

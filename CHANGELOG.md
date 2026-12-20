@@ -2,6 +2,12 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.4.0 (2026-12-21)
+
+- New lesson, "Learn with your agent": hand the course to your AI agent and let it teach you.
+- The course is readable by agents: `/llms.txt` (index), `/llms-full.txt` (everything) and every lesson as Markdown at its address plus `.md`.
+- Each lesson has a "Markdown" link next to its reading time.
+
 ## 0.3.1 (2026-12-20)
 
 - Soft glowing edges on cards and a faint aurora background across the site.

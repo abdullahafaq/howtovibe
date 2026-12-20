@@ -284,6 +284,14 @@ starlight-toc a[aria-current="true"] { color: var(--sl-color-accent) !important;
 .hv-title__pos, .hv-title__time { color: var(--sl-color-gray-3); font-weight: 500; }
 .hv-title__pos::before { content: "·"; margin-inline-end: 0.75rem; }
 .hv-title__time { display: inline-flex; align-items: center; gap: 0.35rem; margin-inline-start: auto; }
+.hv-title__md {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  padding: 0.15rem 0.55rem; border-radius: 999px;
+  border: 1px solid var(--sl-color-hairline);
+  color: var(--sl-color-gray-3); font-weight: 500; text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+.hv-title__md:hover, .hv-title__md:focus-visible { color: var(--sl-color-white); border-color: var(--sl-color-gray-4); }
 .hv-title h1 {
   margin: 0;
   font-size: var(--sl-text-h1);

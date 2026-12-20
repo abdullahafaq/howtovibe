@@ -1,0 +1,104 @@
+---
+title: Learn with your agent
+description: Too lazy to read it all? Hand the course to your AI agent and let it teach you, one lesson at a time.
+sidebar:
+  order: 6
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Logo from "../../../components/Logo.astro";
+
+<Glance outcome="your coding agent has read this course and is teaching you through it, at your pace." time="About 5 minutes to set up" need="an agent installed (see Set up your machine)" />
+
+You don't have to read this course on your own. The agent you will build with can read it too. Point it at the course and it can walk you through each lesson, answer your questions, quiz you, and explain any command before you run it.
+
+It works with <Logo name="claude" />, <Logo name="codex" />, <Logo name="cursor" />, <Logo name="copilot" />, <Logo name="gemini" />, <Logo name="opencode" /> and chat apps like <Logo name="chatgpt" />. Anything that can read a web page or a file.
+
+## The version made for agents
+
+Every page here also exists as plain text, without the menus and styling, so an agent can read it cleanly. This follows the [llms.txt](https://llmstxt.org) proposal.
+
+| Address | What it is |
+| --- | --- |
+| [`/howtovibe/llms.txt`](https://abdullahafaq.github.io/howtovibe/llms.txt) | The index: every lesson in order, with one line on each. Start here. |
+| [`/howtovibe/llms-full.txt`](https://abdullahafaq.github.io/howtovibe/llms-full.txt) | The whole course in one file. |
+| Any lesson address ending in `.md` | One lesson. This page is [`/howtovibe/start/learn-with-your-agent.md`](https://abdullahafaq.github.io/howtovibe/start/learn-with-your-agent.md). |
+
+## Set it up
+
+<Steps>
+
+1. Make a folder for learning and open your agent there.
+
+   ```bash
+   mkdir -p ~/code/learn && cd ~/code/learn
+   ```
+
+   Then start your agent in that folder (for example `claude` or `codex`).
+
+2. Paste the prompt below. It tells the agent where the course is and how to teach it.
+
+3. Answer its first question honestly. It will ask what you already know and what you want to build, and skip or slow down from there.
+
+</Steps>
+
+<Prompt title="Make your agent your tutor">
+
+```md
+Read https://abdullahafaq.github.io/howtovibe/llms.txt. It is a course on building apps with AI coding agents, and each link is one lesson in plain Markdown.
+
+Be my tutor for this course:
+- First ask what I already know and what I want to build.
+- Teach one lesson at a time, in order. Fetch the lesson, explain it in plain words, then stop and wait for me.
+- When a lesson has commands, let me type them myself. Explain each one before I run it.
+- End each lesson with the "Check yourself" list as questions, and only move on when I can answer them.
+- If you are not sure about something, say so and point me to the lesson's own sources. Don't make things up.
+
+Keep a file called PROGRESS.md in this folder with the lessons I have finished, so we can pick up in a new session.
+```
+
+</Prompt>
+
+The `PROGRESS.md` file matters. Agents forget everything between sessions (the [How agents read your project](/howtovibe/prompting/how-agents-read/) lesson explains why), so the file is how it knows where you stopped. Next time, say "Read PROGRESS.md and continue the course".
+
+## If your agent can't read web pages
+
+Download the course and point the agent at the file instead.
+
+```bash
+curl -o howtovibe.md https://abdullahafaq.github.io/howtovibe/llms-full.txt
+```
+
+Then use the same prompt, but start with "Read howtovibe.md" instead of the web address. In a chat app, upload the file.
+
+## Ask about one lesson
+
+You don't have to take the whole course this way. When one page confuses you, give the agent just that page.
+
+<Prompt title="Explain one lesson">
+
+```md
+Read https://abdullahafaq.github.io/howtovibe/<chapter>/<lesson>.md and explain it to me like I have never coded. Then give me one small exercise to try in this folder.
+```
+
+</Prompt>
+
+:::caution[It is still an AI]
+Your tutor can be wrong, and it can sound sure when it is. If what it says disagrees with the lesson, trust the lesson and its linked sources, and tell it so. Never let it run a command you don't understand: ask what the command does first. That habit is most of what this course teaches.
+:::
+
+<Checklist id="start-learn-with-your-agent" title="Check yourself">
+
+- You know where `llms.txt` and `llms-full.txt` are.
+- Your agent has read the course and asked what you want to build.
+- You have a `PROGRESS.md` in your learning folder.
+- You know to ask what a command does before running it.
+
+</Checklist>
+
+## Next
+
+[Why plan before you build](/howtovibe/plan/why-plan/)
