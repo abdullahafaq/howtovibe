@@ -7,7 +7,7 @@ body:
     attributes:
       label: Which page?
       description: Paste the address.
-      placeholder: https://abdullahafaq.github.io/howtovibe/security/secrets/
+      placeholder: https://howtovibe.iabd.dev/security/secrets/
     validations:
       required: true
   - type: dropdown
