@@ -21,9 +21,9 @@ I built these three for this course. You don't need them to follow along, but th
 howtovibe teaches the method. Three small, free, open-source tools by the same author do the boring parts for you. Each covers a different stage and works on its own. None is required: everything they do, this course also shows you by hand. They fit the habit Harper Reed describes: spec first, then plan, then code ([source](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)). All three work with any agent, and groundwork installs in Claude Code, Codex, Grok Build, Copilot CLI, Antigravity, Gemini CLI and more.
 
 <Tools cols={3}>
-<Tool name="specstarter" for="Spec, in the browser" href="/howtovibe/toolkit/specstarter/">Six short steps turn your idea into a build spec with a task-by-task plan. No AI, all templates.</Tool>
-<Tool name="groundwork" for="Plan and set up" href="/howtovibe/toolkit/groundwork/">Ten skills for any coding agent. It interviews you and writes the kickoff docs and repo setup. Runs inside your agent.</Tool>
-<Tool name="vibepatrol" for="Check" href="/howtovibe/toolkit/vibepatrol/">`npx vibepatrol` and a GitHub Action scan your code for leaked keys and open databases. Runs offline, no AI.</Tool>
+<Tool name="specstarter" for="Spec, in the browser" href="/toolkit/specstarter/">Six short steps turn your idea into a build spec with a task-by-task plan. No AI, all templates.</Tool>
+<Tool name="groundwork" for="Plan and set up" href="/toolkit/groundwork/">Ten skills for any coding agent. It interviews you and writes the kickoff docs and repo setup. Runs inside your agent.</Tool>
+<Tool name="vibepatrol" for="Check" href="/toolkit/vibepatrol/">`npx vibepatrol` and a GitHub Action scan your code for leaked keys and open databases. Runs offline, no AI.</Tool>
 </Tools>
 
 ## One pipeline
@@ -32,15 +32,15 @@ howtovibe teaches the method. Three small, free, open-source tools by the same a
   label="Idea to launch"
   items={[
     { icon: "lightbulb", label: "Idea", note: "What you want to build" },
-    { logo: "specstarter", label: "specstarter", note: "Spec prompt in 2 minutes", href: "/howtovibe/toolkit/specstarter/" },
-    { logo: "groundwork", label: "groundwork", note: "PRD, design, threat model, repo with CI", href: "/howtovibe/toolkit/groundwork/" },
+    { logo: "specstarter", label: "specstarter", note: "Spec prompt in 2 minutes", href: "/toolkit/specstarter/" },
+    { logo: "groundwork", label: "groundwork", note: "PRD, design, threat model, repo with CI", href: "/toolkit/groundwork/" },
     { icon: "hammer", label: "Build", note: "You and your agent, one small task at a time" },
-    { logo: "vibepatrol", label: "vibepatrol", note: "Scan before every deploy and on every push", href: "/howtovibe/toolkit/vibepatrol/" },
-    { icon: "rocket", label: "Ship", note: "Deploy, monitor, back up, keep updated", href: "/howtovibe/ship/where-to-host/" },
+    { logo: "vibepatrol", label: "vibepatrol", note: "Scan before every deploy and on every push", href: "/toolkit/vibepatrol/" },
+    { icon: "rocket", label: "Ship", note: "Deploy, monitor, back up, keep updated", href: "/ship/where-to-host/" },
   ]}
 />
 
-The course lines up with it: [Plan](/howtovibe/plan/why-plan/) and [Structure](/howtovibe/structure/folder-structure/) cover specstarter and groundwork, [Prompting](/howtovibe/prompting/how-agents-read/) and [Agents](/howtovibe/agents/pick-your-tools/) cover the build, [Security](/howtovibe/security/the-big-ten/) covers vibepatrol (and much it can't), and [Ship](/howtovibe/ship/where-to-host/) and [After launch](/howtovibe/after-launch/monitoring/) cover the rest. [The path](/howtovibe/start/the-path/) walks through it all.
+The course lines up with it: [Plan](/plan/why-plan/) and [Structure](/structure/folder-structure/) cover specstarter and groundwork, [Prompting](/prompting/how-agents-read/) and [Agents](/agents/pick-your-tools/) cover the build, [Security](/security/the-big-ten/) covers vibepatrol (and much it can't), and [Ship](/ship/where-to-host/) and [After launch](/after-launch/monitoring/) cover the rest. [The path](/start/the-path/) walks through it all.
 
 ## Which should I use?
 
@@ -80,11 +80,11 @@ One **plans** security, the other **checks** it. A good plan doesn't stop your a
 
 ## What they don't do
 
-- Write your app's features. That's you and your agent. See [Small steps](/howtovibe/prompting/small-steps/).
-- Deploy for you. See [Ship it](/howtovibe/ship/where-to-host/).
-- Check dependencies for known vulnerabilities. Use Dependabot and `npm audit` ([Keep it updated](/howtovibe/after-launch/keep-it-updated/)).
+- Write your app's features. That's you and your agent. See [Small steps](/prompting/small-steps/).
+- Deploy for you. See [Ship it](/ship/where-to-host/).
+- Check dependencies for known vulnerabilities. Use Dependabot and `npm audit` ([Keep it updated](/after-launch/keep-it-updated/)).
 
-The tutorial uses all three on one app, StudyBuddy: [specstarter](/howtovibe/tutorial/01-spec/), then [groundwork](/howtovibe/tutorial/02-plan/), then building, then [vibepatrol](/howtovibe/tutorial/07-secure/).
+The tutorial uses all three on one app, StudyBuddy: [specstarter](/tutorial/01-spec/), then [groundwork](/tutorial/02-plan/), then building, then [vibepatrol](/tutorial/07-secure/).
 
 ## Check yourself
 

@@ -60,7 +60,7 @@ Part of [the root AGENTS.md](../../AGENTS.md). Schema, migrations and access rul
 npm test -- src/db
 ```
 
-Which agents read a card in a subfolder? Codex walks from the repo root down to your current folder and reads one `AGENTS.md` per level, and Copilot and Grok Build use the nearest file ([Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Copilot](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)). For Claude Code, put a one-line `CLAUDE.md` containing `@AGENTS.md` in each folder. See [rules files](/howtovibe/extend/rules-files/). Not every folder needs a card: only those with a job and rules of their own. Aim for 3 to 10 in total.
+Which agents read a card in a subfolder? Codex walks from the repo root down to your current folder and reads one `AGENTS.md` per level, and Copilot and Grok Build use the nearest file ([Codex](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Copilot](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)). For Claude Code, put a one-line `CLAUDE.md` containing `@AGENTS.md` in each folder. See [rules files](/extend/rules-files/). Not every folder needs a card: only those with a job and rules of their own. Aim for 3 to 10 in total.
 
 ## The root map
 
@@ -112,7 +112,7 @@ Write two to four playbooks for jobs your project really repeats. If a step take
 
 ## Build it with /groundwork-map
 
-If you installed [groundwork](/howtovibe/plan/plan-with-groundwork/), one skill does all of this. It runs after `groundwork-scaffold`, or on any existing repo.
+If you installed [groundwork](/plan/plan-with-groundwork/), one skill does all of this. It runs after `groundwork-scaffold`, or on any existing repo.
 
 <Steps>
 

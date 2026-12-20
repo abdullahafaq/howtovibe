@@ -18,7 +18,7 @@ import Logo from "../../../components/Logo.astro";
 
 - One place for all your agents, on desktop, in a browser and on your phone.
 - Switch model mid-thread, or hand a task to another agent.
-- Optional git worktree per thread (a separate copy of your project on its own branch, see [Orchestration](/howtovibe/agents/orchestration/)).
+- Optional git worktree per thread (a separate copy of your project on its own branch, see [Orchestration](/agents/orchestration/)).
 - Review the diff, then commit, push and open a pull request with buttons.
 - It uses your existing plans and sign-ins, so T3 Code adds no model bill.
 
@@ -28,7 +28,7 @@ At the time of writing (December 2026) the README lists Claude Code, Codex, Open
 
 <Steps>
 
-1. **Sign in to one agent first.** T3 Code needs at least one installed and signed in. Pick from [Pick your tools](/howtovibe/agents/pick-your-tools/), then run one of these:
+1. **Sign in to one agent first.** T3 Code needs at least one installed and signed in. Pick from [Pick your tools](/agents/pick-your-tools/), then run one of these:
 
    ```bash
    claude auth login     # Claude Code
@@ -44,7 +44,7 @@ At the time of writing (December 2026) the README lists Claude Code, Codex, Open
 
 4. **Add a project.** Choose your project folder, ideally a git repo with a clean `git status`.
 
-5. **Start a thread.** Pick an agent and model, then write your prompt with the [prompt shape](/howtovibe/prompting/the-prompt-shape/). Start in a plan or approval mode so it asks before editing (see the [permission modes doc](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md)).
+5. **Start a thread.** Pick an agent and model, then write your prompt with the [prompt shape](/prompting/the-prompt-shape/). Start in a plan or approval mode so it asks before editing (see the [permission modes doc](https://github.com/pingdotgg/t3code/blob/main/docs/user/permission-modes.md)).
 
 6. **Review and commit.** Read the diff, run your checks, then commit.
 

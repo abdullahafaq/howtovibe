@@ -4,7 +4,7 @@ Thanks for wanting to help. Most useful contributions are small: a clearer sente
 
 ## House style
 
-- **Plain words.** Write for a smart first-year student. Explain every term the first time, then link the [glossary](https://abdullahafaq.github.io/howtovibe/reference/glossary/).
+- **Plain words.** Write for a smart first-year student. Explain every term the first time, then link the [glossary](https://howtovibe.iabd.dev/reference/glossary/).
 - **British spelling** (colour, organise, behaviour, licence) and **no em dashes**. Use a colon, comma, full stop or brackets.
 - **No hype.** No "seamless", "supercharge", "game-changer" and friends.
 - **Every page answers three things:** what it is, why it matters (what goes wrong without it) and how to do it, with commands that work when pasted.
@@ -33,7 +33,7 @@ Open the address it prints (usually `http://localhost:4321/howtovibe/`). Pages r
 | `astro.config.mjs` | Site settings and the sidebar order of sections. |
 | `scripts/check.mjs` | The content checker. |
 
-Each page needs `title`, `description` and `sidebar.order` in its frontmatter. Internal links are absolute and include the base: `/howtovibe/security/secrets/`.
+Each page needs `title`, `description` and `sidebar.order` in its frontmatter. Internal links are absolute and include the base: `/security/secrets/`.
 
 ## Before you open a pull request
 

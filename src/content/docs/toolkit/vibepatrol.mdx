@@ -71,7 +71,7 @@ Each finding shows a severity, a rule ID, the file and line, the masked line of 
 | medium | Risky. Often fine in development, but shouldn't reach production as is. |
 | low | Hygiene. Not a hole alone, but it makes the bad ones more likely. |
 
-Fix critical ones first. If a real key was ever committed or shipped, **rotate it** (make a new one, kill the old one) before anything else. Deleting the file doesn't help. See [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+Fix critical ones first. If a real key was ever committed or shipped, **rotate it** (make a new one, kill the old one) before anything else. Deleting the file doesn't help. See [I leaked a key](/security/i-leaked-a-key/).
 
 ## The 18 rules
 
@@ -98,7 +98,7 @@ IDs `VP001` to `VP018` are stable, so you can use them in scripts and CI. List t
 | VP017 | high | Supabase policy that lets everyone in (`USING (true)`) |
 | VP018 | medium | ORM table without Row Level Security (Drizzle and Prisma) |
 
-Some rules change severity: VP008 rises to high when cookies are allowed too, and VP003 and VP014 drop to high when the file isn't committed yet. Findings inside documentation and example files are lowered to medium, because they are usually samples and not live keys. The ideas behind the rules: [the big ten](/howtovibe/security/the-big-ten/), [secrets](/howtovibe/security/secrets/) and [Supabase RLS](/howtovibe/security/supabase-rls/).
+Some rules change severity: VP008 rises to high when cookies are allowed too, and VP003 and VP014 drop to high when the file isn't committed yet. Findings inside documentation and example files are lowered to medium, because they are usually samples and not live keys. The ideas behind the rules: [the big ten](/security/the-big-ten/), [secrets](/security/secrets/) and [Supabase RLS](/security/supabase-rls/).
 
 ## Honest results
 
@@ -187,7 +187,7 @@ Silencing a real secret doesn't make it safe. If a key was ever committed, rotat
 
 </Steps>
 
-The version is pinned (`@v0.2.2`) because a pinned version can't change under you. The action fails the job on anything high or worse, fails if a file was skipped, and uploads a SARIF report, so findings show in your repo's **Security** tab and inline on pull requests. That upload works on public repos, and on private repos with GitHub Code Security on. Elsewhere it's skipped with a warning and the check still runs. Set `sarif: false` to turn it off, or `fail-on-skipped: false` to only warn about skipped files. `npx vibepatrol init` also prints how to add a local pre-commit hook. See vibepatrol's [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md) and the course's [CI chapter](/howtovibe/ship/ci/).
+The version is pinned (`@v0.2.2`) because a pinned version can't change under you. The action fails the job on anything high or worse, fails if a file was skipped, and uploads a SARIF report, so findings show in your repo's **Security** tab and inline on pull requests. That upload works on public repos, and on private repos with GitHub Code Security on. Elsewhere it's skipped with a warning and the check still runs. Set `sarif: false` to turn it off, or `fail-on-skipped: false` to only warn about skipped files. `npx vibepatrol init` also prints how to add a local pre-commit hook. See vibepatrol's [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md) and the course's [CI chapter](/ship/ci/).
 
 ## Use it from an AI agent
 
@@ -267,9 +267,9 @@ vibepatrol is the friendly first check. It works alongside the specialist tools 
 
 In the course:
 
-- **Check:** run it before every deploy. See [scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
-- **Structure:** put `npx vibepatrol` in your [`AGENTS.md`](/howtovibe/structure/agents-md/) commands and your [checks](/howtovibe/structure/tests-and-checks/).
-- **Plan:** [groundwork](/howtovibe/toolkit/groundwork/) adds it to its CI file. Pin the version there too: `npx --yes vibepatrol@0.2.2 --fail-on high`.
+- **Check:** run it before every deploy. See [scan with vibepatrol](/security/scan-with-vibepatrol/).
+- **Structure:** put `npx vibepatrol` in your [`AGENTS.md`](/structure/agents-md/) commands and your [checks](/structure/tests-and-checks/).
+- **Plan:** [groundwork](/toolkit/groundwork/) adds it to its CI file. Pin the version there too: `npx --yes vibepatrol@0.2.2 --fail-on high`.
 
 ## Check yourself
 

@@ -13,9 +13,9 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a clean vibepatrol scan, and a GitHub Action that runs it on every push." time="About 10 minutes" need="Node.js 20 or newer" install="vibepatrol, run with npx (nothing stays installed)" />
 
-<Logo name="vibepatrol" /> vibepatrol is a free command-line tool that checks an AI-built app for the mistakes that leak keys, data and money. It runs on your computer, needs no account and sends nothing anywhere. More in the [toolkit page](/howtovibe/toolkit/vibepatrol/).
+<Logo name="vibepatrol" /> vibepatrol is a free command-line tool that checks an AI-built app for the mistakes that leak keys, data and money. It runs on your computer, needs no account and sends nothing anywhere. More in the [toolkit page](/toolkit/vibepatrol/).
 
-A scan takes seconds and catches the common cases before you ship: a key in the browser bundle, a table with no [RLS](/howtovibe/security/supabase-rls/), a database password in a connection string.
+A scan takes seconds and catches the common cases before you ship: a key in the browser bundle, a table with no [RLS](/security/supabase-rls/), a database password in a connection string.
 
 ## Run it
 
@@ -71,21 +71,21 @@ npx vibepatrol rules
 
 | Rule | What it means | Learn more |
 |---|---|---|
-| VP001, VP002 | A secret in code, or behind a public prefix like `NEXT_PUBLIC_` | [Secrets](/howtovibe/security/secrets/) |
-| VP003, VP011 | `.env` not ignored, or a thin `.gitignore` | [Secrets](/howtovibe/security/secrets/) |
-| VP004 | An AI SDK called from the browser | [AI features](/howtovibe/security/ai-features/) |
-| VP005, VP006 | Table without RLS (or RLS turned off in a later migration), or service role key in browser code | [Supabase RLS](/howtovibe/security/supabase-rls/) |
-| VP017, VP018 | A Supabase policy with `USING (true)`, or an ORM table that never gets RLS | [Supabase RLS](/howtovibe/security/supabase-rls/) |
-| VP015, VP016 | A database password in a connection string, or a hardcoded password in a variable | [Secrets](/howtovibe/security/secrets/) |
-| VP014 | A private key or credentials file in the project | [I leaked a key](/howtovibe/security/i-leaked-a-key/) |
+| VP001, VP002 | A secret in code, or behind a public prefix like `NEXT_PUBLIC_` | [Secrets](/security/secrets/) |
+| VP003, VP011 | `.env` not ignored, or a thin `.gitignore` | [Secrets](/security/secrets/) |
+| VP004 | An AI SDK called from the browser | [AI features](/security/ai-features/) |
+| VP005, VP006 | Table without RLS (or RLS turned off in a later migration), or service role key in browser code | [Supabase RLS](/security/supabase-rls/) |
+| VP017, VP018 | A Supabase policy with `USING (true)`, or an ORM table that never gets RLS | [Supabase RLS](/security/supabase-rls/) |
+| VP015, VP016 | A database password in a connection string, or a hardcoded password in a variable | [Secrets](/security/secrets/) |
+| VP014 | A private key or credentials file in the project | [I leaked a key](/security/i-leaked-a-key/) |
 
-The rest (VP007 to VP010, VP012 and VP013) cover open Firebase rules, open CORS, SQL built from strings, code that renders untrusted input, weak auth secrets and debug mode. The [full list is on the toolkit page](/howtovibe/toolkit/vibepatrol/).
+The rest (VP007 to VP010, VP012 and VP013) cover open Firebase rules, open CORS, SQL built from strings, code that renders untrusted input, weak auth secrets and debug mode. The [full list is on the toolkit page](/toolkit/vibepatrol/).
 
 ## Fix a finding
 
 <Steps>
 
-1. **Secret? Rotate first.** For VP001, VP002, VP003, VP006, VP014, VP015 or VP016, treat it as leaked. Go to [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+1. **Secret? Rotate first.** For VP001, VP002, VP003, VP006, VP014, VP015 or VP016, treat it as leaked. Go to [I leaked a key](/security/i-leaked-a-key/).
 
 2. **Read the Fix line**, or ask your agent: "Fix VP005 in supabase/migrations. Show me the diff before you change anything."
 
@@ -95,7 +95,7 @@ The rest (VP007 to VP010, VP012 and VP013) cover open Firebase rules, open CORS,
    npx vibepatrol
    ```
 
-4. **Commit the fix.** See [Git workflow](/howtovibe/structure/git-workflow/).
+4. **Commit the fix.** See [Git workflow](/structure/git-workflow/).
 
 </Steps>
 
@@ -117,13 +117,13 @@ vibepatrol never says "clean" if it couldn't read a file. Files that are too lar
 
 ## Let your agent run it
 
-Give the agent a way to check its own work: tell it to run the scan and fix what it finds. Add this line to your rules file ([AGENTS.md, CLAUDE.md or your agent's equivalent](/howtovibe/extend/rules-files/)):
+Give the agent a way to check its own work: tell it to run the scan and fix what it finds. Add this line to your rules file ([AGENTS.md, CLAUDE.md or your agent's equivalent](/extend/rules-files/)):
 
 ```md
 Before saying a task is finished, run `npx vibepatrol` and fix any critical or high finding.
 ```
 
-For the best result, install the vibepatrol skill, so the agent knows when to scan and how to fix what it finds without printing or committing a secret. The install commands for Claude Code, Codex, Copilot CLI and Gemini CLI are on the [vibepatrol toolkit page](/howtovibe/toolkit/vibepatrol/#use-it-from-an-ai-agent).
+For the best result, install the vibepatrol skill, so the agent knows when to scan and how to fix what it finds without printing or committing a secret. The install commands for Claude Code, Codex, Copilot CLI and Gemini CLI are on the [vibepatrol toolkit page](/toolkit/vibepatrol/#use-it-from-an-ai-agent).
 
 Any agent that can run shell commands, such as <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="copilot" label="Copilot CLI" /> or <Logo name="opencode" label="OpenCode" />, can do this. Read the diff of its fix before you commit.
 
@@ -162,7 +162,7 @@ npx vibepatrol init
 
 It writes `.github/workflows/vibepatrol.yml` and prints how to add a pre-commit hook. It never overwrites an existing file. Commit the new file and you are done.
 
-Or write the workflow yourself. It is the same job you will meet on the [CI page](/howtovibe/ship/ci/):
+Or write the workflow yourself. It is the same job you will meet on the [CI page](/ship/ci/):
 
 ```yaml
 name: vibepatrol
@@ -203,4 +203,4 @@ Results show in your repo's **Security** tab and on pull requests. The upload wo
 
 </Checklist>
 
-More in the [vibepatrol rules](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/RULES.md) and [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md). New words are in the [glossary](/howtovibe/reference/glossary/).
+More in the [vibepatrol rules](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/RULES.md) and [CI guide](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md). New words are in the [glossary](/reference/glossary/).

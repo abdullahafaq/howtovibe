@@ -14,15 +14,15 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="your project has a docs folder with a full plan, a set-up repo and a first task to hand your agent." time="30 to 60 minutes of answering questions" need="a coding agent installed and signed in, and an empty project folder" install="the groundwork plugin, in your agent" />
 
-[specstarter](/howtovibe/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a plugin for any coding agent that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
+[specstarter](/plan/write-a-spec/) gives you a spec in two minutes. <Logo name="groundwork" /> is the full version: a plugin for any coding agent that interviews you one question at a time and writes the documents a professional team would write before the first line of code. It then sets up the repo so every later AI session follows the same rules.
 
 It stops at a healthy, empty-but-runnable project and a plan. It never writes your app's features.
 
 ## Why bother
 
-Without a plan, the AI forgets what you agreed, a key ends up in the frontend, nobody wrote down what the MVP (the smallest version worth shipping) was, and there are no tests or backups. That's a day-zero problem, and groundwork runs day zero with you. See [why plan](/howtovibe/plan/why-plan/).
+Without a plan, the AI forgets what you agreed, a key ends up in the frontend, nobody wrote down what the MVP (the smallest version worth shipping) was, and there are no tests or backups. That's a day-zero problem, and groundwork runs day zero with you. See [why plan](/plan/why-plan/).
 
-groundwork is a bundle of ten skills in the open [Agent Skills](https://agentskills.io) format, packaged for <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, Grok Build, Copilot CLI, Antigravity, Gemini CLI, OpenCode and more. If you haven't set up yet, start with [set up your machine](/howtovibe/start/setup-your-machine/).
+groundwork is a bundle of ten skills in the open [Agent Skills](https://agentskills.io) format, packaged for <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, Grok Build, Copilot CLI, Antigravity, Gemini CLI, OpenCode and more. If you haven't set up yet, start with [set up your machine](/start/setup-your-machine/).
 
 ## Install
 
@@ -102,7 +102,7 @@ The full steps, plus update and uninstall, are in groundwork's [install guide](h
 
    You can also run the `groundwork` skill from your agent's skill picker. In Claude Code, skills carry the plugin name, so type `/groundwork:groundwork`.
 
-3. **Say what you're building.** The first question is always the same: what is it and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course." If you already have a `SPEC.md` from [specstarter](/howtovibe/plan/write-a-spec/), groundwork imports it instead of asking again.
+3. **Say what you're building.** The first question is always the same: what is it and who is it for? Talk like you would to a friend: "An app where uni students book a study room slot and find people from the same course." If you already have a `SPEC.md` from [specstarter](/plan/write-a-spec/), groundwork imports it instead of asking again.
 
 4. **Pick a depth.** **Quick** (about 10 minutes) writes a short PRD, a stack decision, the repo skeleton with `AGENTS.md`, and a roadmap. It skips design, security and infra docs, but the security rules still go into `AGENTS.md` and CI. **Standard** (about 30 minutes) runs brief, design, stack, security, scaffold and plan. It skips infra, and spend caps and backups become roadmap tasks. **Full** (about 60 minutes) runs all seven phases.
 
@@ -143,7 +143,7 @@ The skill names below are the short form. In Claude Code, add the plugin name, l
 | 6. Scaffold | `/groundwork-scaffold` | README, CI, lint, tests, templates, `AGENTS.md` (under 60 lines) and `CLAUDE.md` |
 | 7. Plan | `/groundwork-plan` | Milestones (M0 walking skeleton, M1 MVP) and small tasks like M0.1 and M1.3, each in the prompt shape |
 
-A **PRD** says what you're building and for whom. An **ADR** is a short note on one decision. A **threat model** lists what could go wrong and the fix for each. More in [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
+A **PRD** says what you're building and for whom. An **ADR** is a short note on one decision. A **threat model** lists what could go wrong and the fix for each. More in [PRD, design and architecture](/plan/prd-design-architecture/).
 
 ## What lands in your project
 
@@ -197,10 +197,10 @@ Read AGENTS.md, then do task M0.1 from docs/roadmap/ROADMAP.md.
 
 </Prompt>
 
-Paste it into your agent and you're in the build loop, with a plan. This is the spec, plan, then one task at a time loop that [Harper Reed](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/) and others use. Want to see output first? The groundwork repo has a complete StudyBuddy run in [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), and the [tutorial](/howtovibe/tutorial/overview/) builds the same app step by step.
+Paste it into your agent and you're in the build loop, with a plan. This is the spec, plan, then one task at a time loop that [Harper Reed](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/) and others use. Want to see output first? The groundwork repo has a complete StudyBuddy run in [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), and the [tutorial](/tutorial/overview/) builds the same app step by step.
 
 :::note[specstarter or groundwork?]
-Use specstarter for small projects and quick experiments. Use groundwork when the project matters, will last more than a few weeks, or other people will work on it. The [toolkit overview](/howtovibe/toolkit/overview/) compares them.
+Use specstarter for small projects and quick experiments. Use groundwork when the project matters, will last more than a few weeks, or other people will work on it. The [toolkit overview](/toolkit/overview/) compares them.
 :::
 
 <Checklist id="plan-plan-with-groundwork" title="Check yourself">

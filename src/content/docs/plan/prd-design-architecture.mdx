@@ -15,7 +15,7 @@ import Logo from "../../../components/Logo.astro";
 
 Professional teams write a small set of documents before building. The names sound corporate, but each is short and answers one question. The examples below use one made-up app: **a study group app where students on a module make groups and post study sessions others can join**.
 
-You don't need all of these for every project. [Why plan](/howtovibe/plan/why-plan/) says how much you need, and [groundwork](/howtovibe/plan/plan-with-groundwork/) will write the lot for you.
+You don't need all of these for every project. [Why plan](/plan/why-plan/) says how much you need, and [groundwork](/plan/plan-with-groundwork/) will write the lot for you.
 
 ## The set at a glance
 
@@ -101,7 +101,7 @@ The architecture says **which tools you use, how the parts talk, and why**. For 
 | Database and sign-in | Supabase | Managed Postgres with sign-in built in |
 | Hosting | Vercel | Deploys from GitHub, free to start |
 
-[Pick a stack](/howtovibe/plan/pick-a-stack/) helps you fill in this table.
+[Pick a stack](/plan/pick-a-stack/) helps you fill in this table.
 
 </TabItem>
 <TabItem label="ADR">
@@ -132,7 +132,7 @@ A threat model is a **list of what could go wrong, and what stops each thing**. 
 | Someone spams thousands of fake sessions | Medium | Rate limit: 10 sessions per user per day |
 | The database key leaks to GitHub | Medium | Keys only in environment variables; `.env` in `.gitignore` |
 
-**Row Level Security (RLS)** is a database feature that checks, row by row, whether the current user may see or change it. See [Supabase RLS](/howtovibe/security/supabase-rls/).
+**Row Level Security (RLS)** is a database feature that checks, row by row, whether the current user may see or change it. See [Supabase RLS](/security/supabase-rls/).
 
 </TabItem>
 <TabItem label="Roadmap">
@@ -149,7 +149,7 @@ The roadmap splits work into **milestones** and **small tasks** with finish line
 - [ ] M1.1 Create a group. Done when: it appears in the list after refresh.
 ```
 
-Small tasks with a "done when" line are what you hand to a coding agent, one at a time. See [small steps](/howtovibe/prompting/small-steps/).
+Small tasks with a "done when" line are what you hand to a coding agent, one at a time. See [small steps](/prompting/small-steps/).
 
 </TabItem>
 </Tabs>
@@ -168,7 +168,7 @@ docs/
   roadmap/ROADMAP.md
 ```
 
-Your `AGENTS.md` then points the AI at them, so any agent (<Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" /> (formerly Cursor) and others) starts from the same decisions. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+Your `AGENTS.md` then points the AI at them, so any agent (<Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" /> (formerly Cursor) and others) starts from the same decisions. See [AGENTS.md and CLAUDE.md](/structure/agents-md/).
 
 Plans also help review. Simon Willison notes that code [built from your own specification is less effort to review](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/).
 

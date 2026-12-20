@@ -14,13 +14,13 @@ import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="a docs folder with the PRD, design, architecture, threat model, infra plan and roadmap for StudyBuddy." time="1 to 2 hours" need="your SPEC.md from step 1 and a coding agent" install="the groundwork plugin, in your agent" />
 
-A spec says **what**. You also need **how**: screens, data, who may see what, what can go wrong, and the build order. [groundwork](/howtovibe/toolkit/groundwork/) interviews you and writes all of it as Markdown in your repo. That written plan is the memory the agent does not have between sessions. See [Why plan](/howtovibe/plan/why-plan/) and [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
+A spec says **what**. You also need **how**: screens, data, who may see what, what can go wrong, and the build order. [groundwork](/toolkit/groundwork/) interviews you and writes all of it as Markdown in your repo. That written plan is the memory the agent does not have between sessions. See [Why plan](/plan/why-plan/) and [PRD, design and architecture](/plan/prd-design-architecture/).
 
 ## Install groundwork
 
-groundwork is a bundle of skills for any coding agent. A **plugin** is a bundle of skills and commands you install into an agent (see [skills, plugins and MCP](/howtovibe/extend/overview/)). Open your agent in your project folder (`cd studybuddy`, then start it), then install groundwork for that agent:
+groundwork is a bundle of skills for any coding agent. A **plugin** is a bundle of skills and commands you install into an agent (see [skills, plugins and MCP](/extend/overview/)). Open your agent in your project folder (`cd studybuddy`, then start it), then install groundwork for that agent:
 
-groundwork installs in Claude Code, Codex, Grok Build, Copilot CLI, Antigravity, Gemini CLI and most other agents. Follow the steps for your agent in [Plan with groundwork](/howtovibe/plan/plan-with-groundwork/#install), then come back here. In Claude Code, for example:
+groundwork installs in Claude Code, Codex, Grok Build, Copilot CLI, Antigravity, Gemini CLI and most other agents. Follow the steps for your agent in [Plan with groundwork](/plan/plan-with-groundwork/#install), then come back here. In Claude Code, for example:
 
 ```text
 /plugin marketplace add abdullahafaq/groundwork
@@ -72,7 +72,7 @@ groundwork asks before it installs packages, runs `git init` or creates GitHub i
   ]}
 />
 
-In Guided mode it stops for your approval after each phase. In Express mode it keeps going and lists its assumptions for you to check. Phase 6 (scaffold) is [step 3](/howtovibe/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run groundwork again in the same folder and it resumes.
+In Guided mode it stops for your approval after each phase. In Express mode it keeps going and lists its assumptions for you to check. Phase 6 (scaffold) is [step 3](/tutorial/03-scaffold/) and phase 7 writes `docs/roadmap/ROADMAP.md`. Progress lives in `docs/HANDBOOK.md`, so if you close the chat, run groundwork again in the same folder and it resumes.
 
 Do phases 1 to 5 now. At the scaffold phase you can continue or stop and come back.
 
@@ -95,7 +95,7 @@ Do not read everything. Spend 30 minutes on these:
 </Steps>
 
 :::tip[Get a second opinion]
-Run the `groundwork-review` skill and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. That is a fresh **subagent** (a helper agent with a clean context), which Anthropic recommends for review ([source](https://code.claude.com/docs/en/best-practices)). See [Orchestration](/howtovibe/agents/orchestration/).
+Run the `groundwork-review` skill and ask it to check the plan against your spec. A reviewer that did not write the plan finds different gaps. That is a fresh **subagent** (a helper agent with a clean context), which Anthropic recommends for review ([source](https://code.claude.com/docs/en/best-practices)). See [Orchestration](/agents/orchestration/).
 :::
 
 You should now have:
@@ -113,7 +113,7 @@ studybuddy/
     └── infra/INFRA.md
 ```
 
-The repo files come from phase 6 in [step 3](/howtovibe/tutorial/03-scaffold/), and `docs/roadmap/ROADMAP.md` is written by phase 7 (`groundwork-plan`). The roadmap has milestones (M0 is the walking skeleton, M1 is the MVP) and tasks numbered M0.1, M0.2, M1.1 and so on, each with a Goal, Context, Constraints and Done when. The first tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
+The repo files come from phase 6 in [step 3](/tutorial/03-scaffold/), and `docs/roadmap/ROADMAP.md` is written by phase 7 (`groundwork-plan`). The roadmap has milestones (M0 is the walking skeleton, M1 is the MVP) and tasks numbered M0.1, M0.2, M1.1 and so on, each with a Goal, Context, Constraints and Done when. The first tasks should be "deploy a skeleton", "create the Supabase projects", "schema migration", "access rules migration" and "magic link sign-in". Steps 3 to 8 follow that order.
 
 <Checklist id="tutorial-plan" title="Done when">
 

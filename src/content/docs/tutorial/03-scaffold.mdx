@@ -13,7 +13,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a runnable, empty StudyBuddy app on GitHub where lint, types, tests and build all pass and CI is green." time="About 1 hour" need="the docs from step 2" install="a Next.js app from create-next-app, run with npx, and its npm packages" />
 
-You get a real, empty app with the safety rails already in place: lint, type checks, a test, CI and a rules file for your agent. Agents copy whatever is there, so a healthy first commit matters. See [Folder structure](/howtovibe/structure/folder-structure/) and [Tests and checks](/howtovibe/structure/tests-and-checks/).
+You get a real, empty app with the safety rails already in place: lint, type checks, a test, CI and a rules file for your agent. Agents copy whatever is there, so a healthy first commit matters. See [Folder structure](/structure/folder-structure/) and [Tests and checks](/structure/tests-and-checks/).
 
 ## Scaffold it
 
@@ -81,7 +81,7 @@ Run the `groundwork-plan` skill (in Claude Code, `/groundwork:groundwork-plan`).
 
 ## Read the rules file
 
-Open `AGENTS.md`, the first thing every agent reads here (nearly every agent reads it: Codex, Grok Build, Copilot, Gemini and more. Claude Code reads `CLAUDE.md`, which holds `@AGENTS.md` plus any Claude-only notes. See [agents.md](https://agents.md)) ([AGENTS.md](/howtovibe/structure/agents-md/) explains why). It should be under 60 lines. Check it says:
+Open `AGENTS.md`, the first thing every agent reads here (nearly every agent reads it: Codex, Grok Build, Copilot, Gemini and more. Claude Code reads `CLAUDE.md`, which holds `@AGENTS.md` plus any Claude-only notes. See [agents.md](https://agents.md)) ([AGENTS.md](/structure/agents-md/) explains why). It should be under 60 lines. Check it says:
 
 | Part | What it should say |
 |---|---|
@@ -93,7 +93,7 @@ Open `AGENTS.md`, the first thing every agent reads here (nearly every agent rea
 
 ## Add the folder map
 
-Run the `groundwork-map` skill (in Claude Code, `/groundwork:groundwork-map`) or ask your agent to "add folder cards to this repo". This adds a short `AGENTS.md` card inside the main folders, a map in the root `AGENTS.md`, and `docs/playbooks/` with recipes such as "add a page" or "add a table". Cards stop the agent reading the whole repo for every task. See [Repo map](/howtovibe/structure/repo-map/).
+Run the `groundwork-map` skill (in Claude Code, `/groundwork:groundwork-map`) or ask your agent to "add folder cards to this repo". This adds a short `AGENTS.md` card inside the main folders, a map in the root `AGENTS.md`, and `docs/playbooks/` with recipes such as "add a page" or "add a table". Cards stop the agent reading the whole repo for every task. See [Repo map](/structure/repo-map/).
 
 ## Put it on <Logo name="github" />
 
@@ -129,7 +129,7 @@ Run the `groundwork-map` skill (in Claude Code, `/groundwork:groundwork-map`) or
 </Steps>
 
 :::tip[Branches from now on]
-From step 4, every change gets its own branch and pull request. See [Git workflow](/howtovibe/structure/git-workflow/).
+From step 4, every change gets its own branch and pull request. See [Git workflow](/structure/git-workflow/).
 :::
 
 ## If you did it by hand

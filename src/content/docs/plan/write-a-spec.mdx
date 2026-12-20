@@ -57,7 +57,7 @@ It says what to build, what to skip, how to work with you and which task comes f
 - **Templates, not AI.** No model, no API key, no account, no server.
 - **Nothing you type leaves your browser.** Answers are saved in the browser so a refresh doesn't lose them.
 - It writes **one spec prompt**, plus a short `AGENTS.md` for your repo that points to it.
-- It doesn't write code or the fuller planning docs. For those, see [groundwork](/howtovibe/plan/plan-with-groundwork/).
+- It doesn't write code or the fuller planning docs. For those, see [groundwork](/plan/plan-with-groundwork/).
 
 ## The layout
 
@@ -79,7 +79,7 @@ Open [abdullahafaq.github.io/specstarter](https://abdullahafaq.github.io/specsta
 
 4. **Data.** The same pattern: **Add your own** (a name and what it stores), the AI suggestion prompt, then the suggested list. Naming your data up front means the database is designed once, not five times.
 
-5. **Stack.** Choose **Pick for me**, **Choose my own** (five parts, one at a time) or a preset such as Next.js + Supabase or an Astro static site. Not sure? Read [pick a stack](/howtovibe/plan/pick-a-stack/), or take the default.
+5. **Stack.** Choose **Pick for me**, **Choose my own** (five parts, one at a time) or a preset such as Next.js + Supabase or an Astro static site. Not sure? Read [pick a stack](/plan/pick-a-stack/), or take the default.
 
 6. **Not now.** **Add your own** (a name and a short note), then tick what you're leaving out of the first version: payments, admin dashboard, real-time chat, social login. This list saves more time than any other step.
 
@@ -134,7 +134,7 @@ When we've covered enough, write the result to SPEC.md.
 
 </Prompt>
 
-Then plan, then build one small step at a time, running the tests after each. The [next pages](/howtovibe/plan/prd-design-architecture/) cover the plan.
+Then plan, then build one small step at a time, running the tests after each. The [next pages](/plan/prd-design-architecture/) cover the plan.
 
 ## What's in the spec
 
@@ -154,7 +154,7 @@ Empty sections are left out. To write one by hand, use these headings. The reaso
 
 ### How to work
 
-This section turns the spec into a loop the AI repeats for every task: plan the files first, make the smallest change that works, run lint, typecheck, tests and the app, then summarise the diff and stop so you can review and commit. It also keeps a `TODO.md`, does one task per session, and stops after the same error twice instead of looping. It is the [small steps](/howtovibe/prompting/small-steps/) lesson, written into the prompt.
+This section turns the spec into a loop the AI repeats for every task: plan the files first, make the smallest change that works, run lint, typecheck, tests and the app, then summarise the diff and stop so you can review and commit. It also keeps a `TODO.md`, does one task per session, and stops after the same error twice instead of looping. It is the [small steps](/prompting/small-steps/) lesson, written into the prompt.
 
 ```md
 ## How to work
@@ -169,7 +169,7 @@ This section turns the spec into a loop the AI repeats for every task: plan the 
 
 ### Build plan
 
-The plan is one task per step, and every task ends in a check you can run. That is the goal, context, constraints and "done when" from [the prompt shape](/howtovibe/prompting/the-prompt-shape/), already filled in for each task.
+The plan is one task per step, and every task ends in a check you can run. That is the goal, context, constraints and "done when" from [the prompt shape](/prompting/the-prompt-shape/), already filled in for each task.
 
 ```md
 ## Build plan
@@ -195,9 +195,9 @@ This excerpt is from a real spec for a booking site, with some tasks left out. A
 
 3. **Say "Do T1".** Review what it did, then commit.
 
-4. **Start a fresh session** and say "Do T2". Repeat for each task. Short sessions keep the agent focused. See [small steps](/howtovibe/prompting/small-steps/).
+4. **Start a fresh session** and say "Do T2". Repeat for each task. Short sessions keep the agent focused. See [small steps](/prompting/small-steps/).
 
-5. **Keep the AGENTS.md.** Put the downloaded file (under 60 lines) in your repo root so every session reads the same standing rules. It points to `SPEC.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+5. **Keep the AGENTS.md.** Put the downloaded file (under 60 lines) in your repo root so every session reads the same standing rules. It points to `SPEC.md`. See [AGENTS.md and CLAUDE.md](/structure/agents-md/).
 
 </Steps>
 

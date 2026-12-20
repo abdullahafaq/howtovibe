@@ -2,6 +2,14 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.6.0 (2026-12-21)
+
+- The course moves to its own domain, https://howtovibe.iabd.dev. Old github.io links redirect there.
+- A social card for every lesson, coloured by chapter, and a home card with an agent session and the three tools.
+- A full icon set (SVG, ICO, Apple touch icon, maskable app icons) and a web app manifest.
+- SEO: canonical URLs, Open Graph and Twitter tags, a sitemap, robots.txt, and structured data (Course, LearningResource, BreadcrumbList).
+- `npm run brand` rebuilds the icons and the GitHub social preview from the mark.
+
 ## 0.5.4 (2026-12-21)
 
 - The tutorial's spec rename uses the lowercase file name specstarter saves (`studybuddy*.md`), so it works on Linux.

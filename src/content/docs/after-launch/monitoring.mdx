@@ -47,7 +47,7 @@ It catches crashes in the browser and on the server, groups identical ones, and 
    ```
 
    Other frameworks are in the [Sentry platform docs](https://docs.sentry.io/platforms/).
-3. **Gitignore the token.** The wizard may write an auth token into a file like `.env.sentry-build-plugin`. That's a secret. Check it's in `.gitignore` before you commit (see [Secrets](/howtovibe/security/secrets/)).
+3. **Gitignore the token.** The wizard may write an auth token into a file like `.env.sentry-build-plugin`. That's a secret. Check it's in `.gitignore` before you commit (see [Secrets](/security/secrets/)).
 4. **Trigger a test error.** Deploy, use the example page the wizard adds, and confirm the error shows up in Sentry.
 5. **Check alerts.** In **Alerts**, make sure you get an email for new issues.
 
@@ -61,7 +61,7 @@ Your host's own error views (<Logo name="vercel" /> Observability tab, <Logo nam
 
 ### Let your agent read the errors
 
-Sentry has an official [MCP server](/howtovibe/extend/mcp/) (a plug-in that lets your agent query Sentry). With it, you can ask "what are the top new errors this week, and which file causes the first one?" The remote server is `https://mcp.sentry.dev`.
+Sentry has an official [MCP server](/extend/mcp/) (a plug-in that lets your agent query Sentry). With it, you can ask "what are the top new errors this week, and which file causes the first one?" The remote server is `https://mcp.sentry.dev`.
 
 <Tabs>
 <TabItem label="Claude Code">
@@ -74,7 +74,7 @@ claude plugin install sentry-mcp@sentry-mcp
 </TabItem>
 <TabItem label="Other agents">
 
-Add the remote server `https://mcp.sentry.dev` the way your agent adds MCP servers. The [Sentry MCP repo](https://github.com/getsentry/sentry-mcp) lists each one, and the [cheatsheet](/howtovibe/reference/cheatsheet/) shows where each agent keeps its MCP settings.
+Add the remote server `https://mcp.sentry.dev` the way your agent adds MCP servers. The [Sentry MCP repo](https://github.com/getsentry/sentry-mcp) lists each one, and the [cheatsheet](/reference/cheatsheet/) shows where each agent keeps its MCP settings.
 
 </TabItem>
 </Tabs>
@@ -107,7 +107,7 @@ An **uptime monitor** visits your site every few minutes from outside and emails
 </Steps>
 
 :::tip
-Supabase free projects with very little activity get paused after about a week. A daily health check may help but isn't guaranteed to stop a pause. If people depend on the app, a paid plan is the honest fix. See [Costs](/howtovibe/after-launch/costs/).
+Supabase free projects with very little activity get paused after about a week. A daily health check may help but isn't guaranteed to stop a pause. If people depend on the app, a paid plan is the honest fix. See [Costs](/after-launch/costs/).
 :::
 
 ## Logs
@@ -124,7 +124,7 @@ Logs are what your server prints while it works. When something breaks and Sentr
 - Never log secrets, passwords or full request headers (they hold session cookies).
 - Free plans keep logs briefly. Vercel Hobby keeps runtime logs for one hour and Pro for one day ([Vercel Hobby plan](https://vercel.com/docs/plans/hobby)). Investigate soon, or let Sentry keep the errors.
 
-Write down where each of these lives in your README or `docs/infra/INFRA.md` (created by groundwork's [infra phase](/howtovibe/toolkit/groundwork/)), so future you knows where to look at 2am.
+Write down where each of these lives in your README or `docs/infra/INFRA.md` (created by groundwork's [infra phase](/toolkit/groundwork/)), so future you knows where to look at 2am.
 
 ## Check yourself
 

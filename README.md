@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://abdullahafaq.github.io/howtovibe/">Read the course</a> ·
-  <a href="https://abdullahafaq.github.io/howtovibe/tutorial/overview/">Tutorial</a> ·
+  <a href="https://howtovibe.iabd.dev/">Read the course</a> ·
+  <a href="https://howtovibe.iabd.dev/tutorial/overview/">Tutorial</a> ·
   <a href="#whats-inside">What's inside</a> ·
   <a href="#the-toolkit">The toolkit</a> ·
   <a href="#run-it-locally">Run locally</a> ·
@@ -22,7 +22,7 @@
   <a href="https://github.com/abdullahafaq/howtovibe/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/abdullahafaq/howtovibe/ci.yml?branch=main&style=for-the-badge&label=CI&labelColor=161514&logo=githubactions&logoColor=white"></a>
   <a href="https://github.com/abdullahafaq/howtovibe/actions/workflows/deploy.yml"><img alt="Deploy" src="https://img.shields.io/github/actions/workflow/status/abdullahafaq/howtovibe/deploy.yml?branch=main&style=for-the-badge&label=deploy&labelColor=161514&logo=github&logoColor=white"></a>
   <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-FF7A4D?style=for-the-badge&labelColor=161514"></a>
-  <a href="https://abdullahafaq.github.io/howtovibe/"><img alt="Free, no sign-up" src="https://img.shields.io/badge/free%20%C2%B7%20no%20sign--up-F6F5F2?style=for-the-badge&labelColor=161514"></a>
+  <a href="https://howtovibe.iabd.dev/"><img alt="Free, no sign-up" src="https://img.shields.io/badge/free%20%C2%B7%20no%20sign--up-F6F5F2?style=for-the-badge&labelColor=161514"></a>
 </p>
 
 ---
@@ -37,12 +37,12 @@ Typing "make me an app" into Claude Code, Cursor or Lovable works for a demo. Fo
 
 | What happens | What an engineer does instead | Where the course covers it |
 |---|---|---|
-| The AI builds something different from what you meant | Writes a short spec first | [Plan](https://abdullahafaq.github.io/howtovibe/plan/why-plan/) |
-| The code turns into a maze the agent gets lost in | Keeps folders tidy and gives agents a map | [Structure](https://abdullahafaq.github.io/howtovibe/structure/folder-structure/) |
-| One huge prompt, one huge broken change | Makes small changes and reviews each one | [Prompting](https://abdullahafaq.github.io/howtovibe/prompting/small-steps/) |
-| Your Supabase data is readable by anyone | Turns on Row Level Security and checks it | [Security](https://abdullahafaq.github.io/howtovibe/security/supabase-rls/) |
-| A key leaks and the bill arrives | Keeps secrets on the server and sets spending caps | [Secrets](https://abdullahafaq.github.io/howtovibe/security/secrets/) |
-| "It works on my machine" | Deploys from git, with CI checking every change | [Ship it](https://abdullahafaq.github.io/howtovibe/ship/where-to-host/) |
+| The AI builds something different from what you meant | Writes a short spec first | [Plan](https://howtovibe.iabd.dev/plan/why-plan/) |
+| The code turns into a maze the agent gets lost in | Keeps folders tidy and gives agents a map | [Structure](https://howtovibe.iabd.dev/structure/folder-structure/) |
+| One huge prompt, one huge broken change | Makes small changes and reviews each one | [Prompting](https://howtovibe.iabd.dev/prompting/small-steps/) |
+| Your Supabase data is readable by anyone | Turns on Row Level Security and checks it | [Security](https://howtovibe.iabd.dev/security/supabase-rls/) |
+| A key leaks and the bill arrives | Keeps secrets on the server and sets spending caps | [Secrets](https://howtovibe.iabd.dev/security/secrets/) |
+| "It works on my machine" | Deploys from git, with CI checking every change | [Ship it](https://howtovibe.iabd.dev/ship/where-to-host/) |
 
 ## What's inside
 
@@ -73,11 +73,11 @@ The course teaches the habits. Three small, free tools of mine do the boring par
 
 | Tool | What it does | Get it |
 |---|---|---|
-| [specstarter](https://github.com/abdullahafaq/specstarter) | A web app that turns your idea into a clean spec prompt in six clicks. No AI, no API key. | [Open it](https://abdullahafaq.github.io/specstarter/) |
+| [specstarter](https://github.com/abdullahafaq/specstarter) | A web app that turns your idea into a clear spec with a build plan. No AI, no API key. | [Open it](https://abdullahafaq.github.io/specstarter/) |
 | [groundwork](https://github.com/abdullahafaq/groundwork) | A Claude Code plugin that interviews you and writes the professional kickoff docs, `AGENTS.md` and a repo map. | [Install guide](https://github.com/abdullahafaq/groundwork#install) |
 | [vibepatrol](https://github.com/abdullahafaq/vibepatrol) | A CLI and GitHub Action that scans an AI-built app for leaked keys, open Supabase or Firebase, and AI keys in the browser. | `npx vibepatrol` |
 
-They overlap a little on purpose: specstarter's spec is a good first answer for groundwork's interview, and groundwork plans your security while vibepatrol checks the code actually matches. The [toolkit overview](https://abdullahafaq.github.io/howtovibe/toolkit/overview/) explains when to use which.
+They overlap a little on purpose: specstarter's spec is a good first answer for groundwork's interview, and groundwork plans your security while vibepatrol checks the code actually matches. The [toolkit overview](https://howtovibe.iabd.dev/toolkit/overview/) explains when to use which.
 
 ## Run it locally
 
@@ -90,7 +90,7 @@ npm install
 npm run dev
 ```
 
-Then open `http://localhost:4321/howtovibe/`.
+Then open `http://localhost:4321/`.
 
 | Command | What it does |
 |---|---|

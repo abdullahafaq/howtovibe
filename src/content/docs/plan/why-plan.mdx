@@ -80,7 +80,7 @@ A plan answers these, in writing, before any code:
 8. **What could go wrong** (security, cost), and what stops it?
 9. **What is task 1?**
 
-Questions 1 to 7 are a **spec**: one page, a few minutes. The rest are the **planning docs** professionals write. [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/) explains each.
+Questions 1 to 7 are a **spec**: one page, a few minutes. The rest are the **planning docs** professionals write. [PRD, design and architecture](/plan/prd-design-architecture/) explains each.
 
 :::tip[The most useful question]
 "What are we NOT building?" is the one beginners skip and the one that saves the most time. AI tools overbuild by default, and a written "not in v1" list stops them.
@@ -89,12 +89,12 @@ Questions 1 to 7 are a **spec**: one page, a few minutes. The rest are the **pla
 ## How much do you need?
 
 <Tools cols={3}>
-<Tool name="specstarter" for="Quick experiment" href="/howtovibe/plan/write-a-spec/">
+<Tool name="specstarter" for="Quick experiment" href="/plan/write-a-spec/">
 
-A spec in five minutes. Add [a stack choice](/howtovibe/plan/pick-a-stack/) and a short roadmap for a uni or portfolio project.
+A spec in five minutes. Add [a stack choice](/plan/pick-a-stack/) and a short roadmap for a uni or portfolio project.
 
 </Tool>
-<Tool name="groundwork" for="Real users, real data" href="/howtovibe/plan/plan-with-groundwork/">
+<Tool name="groundwork" for="Real users, real data" href="/plan/plan-with-groundwork/">
 
 The full set: PRD, design, architecture, threat model, infra plan and roadmap.
 
@@ -107,7 +107,7 @@ You can start small and add more later. groundwork can even run a single phase, 
 
 Most agents have a **plan mode** where they read your code and propose a plan before they edit anything. Use it for any task that touches more than one file. Skip it for tiny fixes. If the plan is wrong, fix the plan and run it again, instead of patching the result.
 
-Coding agents read files in your repo. If the plan lives there (in `docs/` and an `AGENTS.md` file), every new session starts from the same decisions instead of guessing again. That's how you stop drift. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/), and [rules files for every agent](/howtovibe/extend/rules-files/).
+Coding agents read files in your repo. If the plan lives there (in `docs/` and an `AGENTS.md` file), every new session starts from the same decisions instead of guessing again. That's how you stop drift. See [AGENTS.md and CLAUDE.md](/structure/agents-md/), and [rules files for every agent](/extend/rules-files/).
 
 Planning is not a 40-page document, it isn't set in stone, and it isn't only for big companies. Change your mind on purpose, in writing, so the AI changes with you.
 

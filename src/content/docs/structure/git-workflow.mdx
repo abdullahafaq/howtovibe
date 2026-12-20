@@ -15,7 +15,7 @@ import Good from "../../../components/Good.astro";
 
 <Glance outcome="you work on branches with small commits, can undo safely, and no secret ever reaches GitHub." need="git set up and a project folder (see terminal and git basics)" />
 
-Git is the undo button for your whole project. With an AI agent changing dozens of files, it's also your safety net: you see exactly what changed, and go back when a change goes wrong. New to the commands? Read [terminal and git basics](/howtovibe/start/terminal-and-git-basics/) first.
+Git is the undo button for your whole project. With an AI agent changing dozens of files, it's also your safety net: you see exactly what changed, and go back when a change goes wrong. New to the commands? Read [terminal and git basics](/start/terminal-and-git-basics/) first.
 
 Without small commits, you ask for a feature, the agent changes 40 files in ten minutes, something breaks, and you have nothing to go back to. With a commit after each small step, you go back one step and try again.
 
@@ -40,7 +40,7 @@ Without small commits, you ask for a feature, the agent changes 40 files in ten 
    git switch -c feat/session-card
    ```
 
-2. **Commit small.** A commit is a saved snapshot with a message. Commit after every small step that works, not at the end of the day, and read `git diff` before you commit. Reviewing is your main job. See [reviewing AI code](/howtovibe/prompting/reviewing-ai-code/).
+2. **Commit small.** A commit is a saved snapshot with a message. Commit after every small step that works, not at the end of the day, and read `git diff` before you commit. Reviewing is your main job. See [reviewing AI code](/prompting/reviewing-ai-code/).
 
    ```bash
    git status
@@ -56,7 +56,7 @@ Without small commits, you ask for a feature, the agent changes 40 files in ten 
    gh pr create --fill
    ```
 
-   If you have [CI](/howtovibe/ship/ci/) (checks on every push), wait for green before merging. Even solo, PRs leave a clear record.
+   If you have [CI](/ship/ci/) (checks on every push), wait for green before merging. Even solo, PRs leave a clear record.
 
 </Steps>
 
@@ -70,7 +70,7 @@ A common message style is **Conventional Commits**: start with `feat:`, `fix:`, 
 
 ## Several agents at once
 
-Running more than one agent on the same folder makes edits collide. Give each its own **git worktree** (a second checkout of the same repo on its own branch), and don't share a database between them. Willison calls this [mentally exhausting](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/), and says review is the limit. Start with one agent. See [orchestration](/howtovibe/agents/orchestration/).
+Running more than one agent on the same folder makes edits collide. Give each its own **git worktree** (a second checkout of the same repo on its own branch), and don't share a database between them. Willison calls this [mentally exhausting](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/), and says review is the limit. Start with one agent. See [orchestration](/agents/orchestration/).
 
 ## Undo safely
 
@@ -81,7 +81,7 @@ Running more than one agent on the same folder makes edits collide. Give each it
 | Undo a commit that's already pushed, safely | `git revert <commit>` |
 | Go back to a clean state, losing uncommitted work | `git restore .` |
 
-`git restore .` and anything with `--hard` delete work you haven't committed. Read the command twice. More in [when it goes wrong](/howtovibe/prompting/when-it-goes-wrong/).
+`git restore .` and anything with `--hard` delete work you haven't committed. Read the command twice. More in [when it goes wrong](/prompting/when-it-goes-wrong/).
 
 ## The .gitignore file
 
@@ -116,7 +116,7 @@ A **secret** is anything that proves you are you: API keys, database passwords, 
 </Bad>
 <Good title="Do">
 
-- Keep secrets in an ignored `.env`. See [secrets](/howtovibe/security/secrets/)
+- Keep secrets in an ignored `.env`. See [secrets](/security/secrets/)
 - Commit a `.env.example` with names and fake values
 - Rotate a leaked key: make a new one and kill the old one
 - Tell the agent in `AGENTS.md` never to hardcode or commit secrets
@@ -124,7 +124,7 @@ A **secret** is anything that proves you are you: API keys, database passwords, 
 </Good>
 </Compare>
 
-Scan before you push: [vibepatrol](/howtovibe/toolkit/vibepatrol/) checks that `.env` is ignored and looks for keys in your code.
+Scan before you push: [vibepatrol](/toolkit/vibepatrol/) checks that `.env` is ignored and looks for keys in your code.
 
 <Checklist id="structure-git-workflow" title="Check yourself">
 

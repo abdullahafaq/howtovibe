@@ -15,7 +15,7 @@ import Flow from "../../../components/Flow.astro";
 
 **CI** (continuous integration) means a robot runs your checks every time you push code. <Logo name="actions" label="GitHub Actions" /> is <Logo name="github" />'s built-in robot. You describe the steps in a file and GitHub runs them for you.
 
-You forget to run the checks, and so does your AI agent. CI doesn't. Anthropic's advice is to give the agent a way to verify its work ([best practices](https://code.claude.com/docs/en/best-practices)), and CI is that check for every push. It catches the broken build or the leaked key before it reaches your live site. It pairs with [Tests and checks](/howtovibe/structure/tests-and-checks/).
+You forget to run the checks, and so does your AI agent. CI doesn't. Anthropic's advice is to give the agent a way to verify its work ([best practices](https://code.claude.com/docs/en/best-practices)), and CI is that check for every push. It catches the broken build or the leaked key before it reaches your live site. It pairs with [Tests and checks](/structure/tests-and-checks/).
 
 <Flow
   label="What runs on each push"
@@ -78,10 +78,10 @@ jobs:
 | `--if-present` | Skip the step if your project has no such script |
 | `abdullahafaq/vibepatrol@v0.2.2` | The vibepatrol action, pinned to a version so it can't change under you. Fails the job on high or worse, and on skipped files, by default |
 
-The action takes `path` (folder to scan, default `.`), `fail-on` (`critical`, `high`, `medium`, `low` or `none`), `fail-on-skipped` (`true` by default, so a scan that couldn't read a file never looks like an all-clear) and `sarif` (`true` or `false`). Findings appear in your repo's Security tab. Uploading works on public repos and on private repos with GitHub Code Security turned on, and is skipped with a warning elsewhere. Set `sarif: false` to skip it. See [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/), or run `npx vibepatrol init` to generate the security workflow.
+The action takes `path` (folder to scan, default `.`), `fail-on` (`critical`, `high`, `medium`, `low` or `none`), `fail-on-skipped` (`true` by default, so a scan that couldn't read a file never looks like an all-clear) and `sarif` (`true` or `false`). Findings appear in your repo's Security tab. Uploading works on public repos and on private repos with GitHub Code Security turned on, and is skipped with a warning elsewhere. Set `sarif: false` to skip it. See [Scan with vibepatrol](/security/scan-with-vibepatrol/), or run `npx vibepatrol init` to generate the security workflow.
 
 :::caution[Never put secrets in the workflow file]
-If a step needs a secret, add it under repo **Settings, Secrets and variables, Actions** and read it as `${{ secrets.NAME }}`. The file is committed, and public in a public repo. Your build also shouldn't need real production keys. See [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+If a step needs a secret, add it under repo **Settings, Secrets and variables, Actions** and read it as `${{ secrets.NAME }}`. The file is committed, and public in a public repo. Your build also shouldn't need real production keys. See [Env vars in production](/ship/env-vars-in-production/).
 :::
 
 ## Make it a gate
@@ -96,7 +96,7 @@ CI only protects you if a red check stops the merge.
 
 </Steps>
 
-Now the flow in [Git workflow](/howtovibe/structure/git-workflow/) has teeth.
+Now the flow in [Git workflow](/structure/git-workflow/) has teeth.
 
 ## When it fails
 
@@ -122,4 +122,4 @@ Official docs: [GitHub Actions](https://docs.github.com/en/actions), [protected 
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

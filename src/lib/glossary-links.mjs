@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 
 const FILE = new URL("../content/docs/reference/glossary.mdx", import.meta.url);
-const HREF = "/howtovibe/reference/glossary/";
+const HREF = "/reference/glossary/";
 const SKIP = new Set(["a", "code", "pre", "kbd", "h1", "h2", "h3", "h4", "h5", "h6", "figcaption", "button", "script", "style", "svg"]);
 
 // Terms too often used as ordinary words to link automatically.

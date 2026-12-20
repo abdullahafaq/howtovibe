@@ -25,29 +25,29 @@ On your laptop, secrets live in `.env.local`. Once your app is live, that file i
   ]}
 />
 
-Your code only reads the names, like `process.env.ANTHROPIC_API_KEY`. (`.env.example` is a file that lists the names with fake values, so nobody has to guess.) Anything with `NEXT_PUBLIC_`, `VITE_` and similar prefixes is copied into browser code, so only put public values there. See [Secrets](/howtovibe/security/secrets/).
+Your code only reads the names, like `process.env.ANTHROPIC_API_KEY`. (`.env.example` is a file that lists the names with fake values, so nobody has to guess.) Anything with `NEXT_PUBLIC_`, `VITE_` and similar prefixes is copied into browser code, so only put public values there. See [Secrets](/security/secrets/).
 
 ## Where to set them
 
 | Host | How |
 |---|---|
-| <Logo name="vercel" /> | Project Settings, Environment Variables. Pick Production, Preview or Development per variable. See [Vercel](/howtovibe/ship/vercel/) |
-| <Logo name="cloudflare" /> | `npx wrangler secret put NAME`, or your Worker's Settings in the dashboard. See [Cloudflare](/howtovibe/ship/cloudflare/) |
+| <Logo name="vercel" /> | Project Settings, Environment Variables. Pick Production, Preview or Development per variable. See [Vercel](/ship/vercel/) |
+| <Logo name="cloudflare" /> | `npx wrangler secret put NAME`, or your Worker's Settings in the dashboard. See [Cloudflare](/ship/cloudflare/) |
 | <Logo name="supabase" /> Edge Functions | Dashboard, or the CLI's `supabase secrets` commands. See the [docs](https://supabase.com/docs/guides/functions/secrets) |
-| <Logo name="actions" /> GitHub Actions | Repo Settings, Secrets and variables, Actions. See [CI](/howtovibe/ship/ci/) |
+| <Logo name="actions" /> GitHub Actions | Repo Settings, Secrets and variables, Actions. See [CI](/ship/ci/) |
 
 ## Keep environments apart
 
-1. **Two Supabase projects**, one for development and previews, one for production. See [Supabase](/howtovibe/ship/supabase/).
+1. **Two Supabase projects**, one for development and previews, one for production. See [Supabase](/ship/supabase/).
 2. **Test keys** for payments and email in Preview. Many providers offer test mode, for example [Stripe test mode](https://docs.stripe.com/test-mode).
-3. **Different AI keys** per environment, each with its own spending alert. See [AI features](/howtovibe/security/ai-features/).
+3. **Different AI keys** per environment, each with its own spending alert. See [AI features](/security/ai-features/).
 4. **Keep `.env.example` up to date**, so everyone, and your agent, knows which names exist.
 
 ## Changing a value
 
 On most hosts a new value only reaches **new** deployments, so redeploy after you change one.
 
-To rotate a key: create the new one at the provider, set it in the host, redeploy, check the app works, then delete the old key. If the old one leaked, revoke it straight away. See [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+To rotate a key: create the new one at the provider, set it in the host, redeploy, check the app works, then delete the old key. If the old one leaked, revoke it straight away. See [I leaked a key](/security/i-leaked-a-key/).
 
 <Checklist id="ship-env-vars-in-production" title="Before launch">
 
@@ -60,4 +60,4 @@ To rotate a key: create the new one at the provider, set it in the host, redeplo
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

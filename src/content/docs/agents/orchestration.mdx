@@ -18,7 +18,7 @@ import Good from "../../../components/Good.astro";
 
 **Orchestration** means getting more than one agent or model to work on your project in a planned way. The rule that keeps it safe: each agent gets its own small task and its own place to work, and you stay the one who reviews and merges.
 
-Get one agent working reliably first ([Pick your tools](/howtovibe/agents/pick-your-tools/), [Small steps](/howtovibe/prompting/small-steps/)). Most beginners never need more than the first two ideas below.
+Get one agent working reliably first ([Pick your tools](/agents/pick-your-tools/), [Small steps](/prompting/small-steps/)). Most beginners never need more than the first two ideas below.
 
 ## Four words, defined
 
@@ -29,7 +29,7 @@ Get one agent working reliably first ([Pick your tools](/howtovibe/agents/pick-y
 | **Git worktree** | A second checkout of your repo in another folder, on its own branch. | Giving each parallel agent its own place to edit |
 | **Background agent** | An agent that runs without you watching, often in a cloud sandbox. | A well-scoped task you will review later |
 
-More on writing your own subagents and hooks: [Subagents and hooks](/howtovibe/extend/subagents-and-hooks/).
+More on writing your own subagents and hooks: [Subagents and hooks](/extend/subagents-and-hooks/).
 
 ## Planner, builder, reviewer
 
@@ -64,7 +64,7 @@ Don't edit files.
 
 </Prompt>
 
-This is the cheapest useful pattern: when the builder says it's done, ask a different model to review the diff ([Models](/howtovibe/agents/models/)). Anthropic's best-practices page says a fresh reviewer helps because it hasn't seen your reasoning ([source](https://code.claude.com/docs/en/best-practices)).
+This is the cheapest useful pattern: when the builder says it's done, ask a different model to review the diff ([Models](/agents/models/)). Anthropic's best-practices page says a fresh reviewer helps because it hasn't seen your reasoning ([source](https://code.claude.com/docs/en/best-practices)).
 
 ## Subagents
 
@@ -114,13 +114,13 @@ git worktree add ../myapp-profile -b profile-page
 git worktree list          # see them
 ```
 
-Open one agent in each folder. When a branch is done, review and merge it as normal ([Git workflow](/howtovibe/structure/git-workflow/)), then clean up:
+Open one agent in each folder. When a branch is done, review and merge it as normal ([Git workflow](/structure/git-workflow/)), then clean up:
 
 ```bash
 git worktree remove ../myapp-search
 ```
 
-Claude Code can do this for you: `claude --worktree feature-name` starts a session in its own worktree. [T3 Code](/howtovibe/agents/t3code/) can give each thread one too.
+Claude Code can do this for you: `claude --worktree feature-name` starts a session in its own worktree. [T3 Code](/agents/t3code/) can give each thread one too.
 
 Pick tasks that touch different files, and avoid shared state like one database. Simon Willison calls running several agents at once mentally exhausting, and says review is the limit ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Two or three is plenty.
 
@@ -150,10 +150,10 @@ A background agent works while you do something else, usually in a remote sandbo
 </Good>
 </Compare>
 
-"When not to use an agent" is our summary of the engineers' advice, not a quote from one source. Costs add up fast: three agents use three times the allowance ([Costs and limits](/howtovibe/agents/costs-and-limits/)). Put shared rules in `AGENTS.md` ([AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/)), and let tests settle disagreements ([Tests and checks](/howtovibe/structure/tests-and-checks/)).
+"When not to use an agent" is our summary of the engineers' advice, not a quote from one source. Costs add up fast: three agents use three times the allowance ([Costs and limits](/agents/costs-and-limits/)). Put shared rules in `AGENTS.md` ([AGENTS.md and CLAUDE.md](/structure/agents-md/)), and let tests settle disagreements ([Tests and checks](/structure/tests-and-checks/)).
 
 :::tip[Start with the reviewer]
-Add worktrees when you have two genuinely independent tasks. Habit list: [How engineers actually work](/howtovibe/agents/how-engineers-work/).
+Add worktrees when you have two genuinely independent tasks. Habit list: [How engineers actually work](/agents/how-engineers-work/).
 :::
 
 <Checklist id="agents-orchestration" title="Check yourself">

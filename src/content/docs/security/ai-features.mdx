@@ -29,7 +29,7 @@ An AI key bills you for every request. If a stranger gets the key, or finds your
 
 ## 1. Keep the key on the server
 
-The browser must never call the AI provider directly. Anything the browser can reach, a visitor can read. Your server route reads the key from an [environment variable](/howtovibe/security/secrets/), calls the model, and sends back only the answer.
+The browser must never call the AI provider directly. Anything the browser can reach, a visitor can read. Your server route reads the key from an [environment variable](/security/secrets/), calls the model, and sends back only the answer.
 
 <Compare>
 <Bad title="Browser calls the provider">
@@ -76,7 +76,7 @@ Two small limits in that route: `max_tokens` caps the answer length, and `.slice
 
 An open AI route is a free AI service for the internet.
 
-1. Sign users in with a provider. See [Auth](/howtovibe/security/auth/).
+1. Sign users in with a provider. See [Auth](/security/auth/).
 2. In the route, check the session on the server first. No user means return `401` and stop.
 3. Never trust a user ID sent in the request body. Take it from the session.
 
@@ -89,7 +89,7 @@ A **rate limit** is a rule like "each user can make 20 requests an hour". Even s
 - Set a **spending limit or alert** in the provider's dashboard. Not every provider has a hard cap, so also set a budget alert and watch usage in the first week.
 - Use a separate key per app, so one leak means revoking one key.
 
-At the time of writing (December 2026), limit settings sit in a different place at each provider and change often. See [Costs and limits](/howtovibe/agents/costs-and-limits/) for the agent side of the same problem.
+At the time of writing (December 2026), limit settings sit in a different place at each provider and change often. See [Costs and limits](/agents/costs-and-limits/) for the agent side of the same problem.
 
 ## 4. Prompt injection
 
@@ -107,11 +107,11 @@ You can't fully stop this with a clever prompt. Design as if it will happen:
 
 Be careful with fetched text too, like web pages, emails or uploaded files. They can hide instructions.
 
-The same risk applies to the coding agent you build with. Instructions hidden in an issue, a web page or a database row can steer it. Review commands before you approve them, and give it the least access it needs. The Claude Code [security docs](https://code.claude.com/docs/en/security) and Supabase's [MCP guide](https://supabase.com/docs/guides/getting-started/mcp) both warn about this. See [safety](/howtovibe/extend/safety/) for MCP servers and skills.
+The same risk applies to the coding agent you build with. Instructions hidden in an issue, a web page or a database row can steer it. Review commands before you approve them, and give it the least access it needs. The Claude Code [security docs](https://code.claude.com/docs/en/security) and Supabase's [MCP guide](https://supabase.com/docs/guides/getting-started/mcp) both warn about this. See [safety](/extend/safety/) for MCP servers and skills.
 
 ## Tell your agent
 
-Add this to your [AGENTS.md](/howtovibe/structure/agents-md/).
+Add this to your [AGENTS.md](/structure/agents-md/).
 
 <Prompt title="AGENTS.md AI rules">
 
@@ -134,4 +134,4 @@ Add this to your [AGENTS.md](/howtovibe/structure/agents-md/).
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

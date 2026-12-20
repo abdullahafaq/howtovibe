@@ -13,28 +13,28 @@ import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="you've picked a frontend host and, if you need data, a database." />
 
-**Hosting** means a computer that is always on and serves your app to visitors. You give a company your code and they run it (a **frontend host** serves the pages people see). Hosts differ in what they are good at, how they bill, and what happens when you go over a free limit. See also [Costs](/howtovibe/after-launch/costs/).
+**Hosting** means a computer that is always on and serves your app to visitors. You give a company your code and they run it (a **frontend host** serves the pages people see). Hosts differ in what they are good at, how they bill, and what happens when you go over a free limit. See also [Costs](/after-launch/costs/).
 
 ## The sensible default
 
-For a first app, pick **one frontend host** and **Supabase** for the database and logins. This is the stack the [StudyBuddy tutorial](/howtovibe/tutorial/overview/) uses.
+For a first app, pick **one frontend host** and **Supabase** for the database and logins. This is the stack the [StudyBuddy tutorial](/tutorial/overview/) uses.
 
 <Flow
   label="A first-app stack"
   items={[
-    { logo: "vercel", label: "Frontend host", note: "Vercel for Next.js, Cloudflare for static", href: "/howtovibe/ship/vercel/" },
-    { logo: "supabase", label: "Database and logins", note: "Postgres, auth, file storage", href: "/howtovibe/ship/supabase/" },
-    { icon: "globe", label: "Your domain", note: "Point it at the host", href: "/howtovibe/ship/domains/" },
+    { logo: "vercel", label: "Frontend host", note: "Vercel for Next.js, Cloudflare for static", href: "/ship/vercel/" },
+    { logo: "supabase", label: "Database and logins", note: "Postgres, auth, file storage", href: "/ship/supabase/" },
+    { icon: "globe", label: "Your domain", note: "Point it at the host", href: "/ship/domains/" },
   ]}
 />
 
 ## The options
 
 <Tools cols={2}>
-<Tool name="vercel" for="Next.js apps" href="/howtovibe/ship/vercel/">Easiest for Next.js, with preview links for every branch. The free Hobby plan is for personal, non-commercial use, so check usage limits before launch.</Tool>
-<Tool name="cloudflare" for="Static sites and Workers" href="/howtovibe/ship/cloudflare/">Cheap global speed, with your domain and DNS in the same place. Workers run in a special environment, so some Node-only packages need care.</Tool>
+<Tool name="vercel" for="Next.js apps" href="/ship/vercel/">Easiest for Next.js, with preview links for every branch. The free Hobby plan is for personal, non-commercial use, so check usage limits before launch.</Tool>
+<Tool name="cloudflare" for="Static sites and Workers" href="/ship/cloudflare/">Cheap global speed, with your domain and DNS in the same place. Workers run in a special environment, so some Node-only packages need care.</Tool>
 <Tool name="netlify" for="Static sites and front-end frameworks" href="https://www.netlify.com/pricing/">Forms and previews. Similar shape to Vercel, so check current plan limits.</Tool>
-<Tool name="supabase" for="Database, logins, storage" href="/howtovibe/ship/supabase/">A backend, not a place to host your whole website. Free projects can pause when unused.</Tool>
+<Tool name="supabase" for="Database, logins, storage" href="/ship/supabase/">A backend, not a place to host your whole website. Free projects can pause when unused.</Tool>
 </Tools>
 
 Need something running all the time, like a queue or a worker that never sleeps, or a custom Docker setup? Look at [Railway](https://railway.com), [Fly.io](https://fly.io) or [Render](https://render.com). They take more setup, and usage-based bills can grow, so set limits.
@@ -51,7 +51,7 @@ Ask these in order. Stop at the first one that fits:
 4. **A business with paying customers?** Read the plan terms first. A free hobby plan may not allow commercial use.
 
 :::tip[Don't agonise]
-You can move later. Keep your code free of host-specific tricks where you can, and your secrets in env vars ([Secrets](/howtovibe/security/secrets/)), and moving is a weekend, not a rewrite.
+You can move later. Keep your code free of host-specific tricks where you can, and your secrets in env vars ([Secrets](/security/secrets/)), and moving is a weekend, not a rewrite.
 :::
 
 <Checklist id="ship-where-to-host" title="Done when">
@@ -62,4 +62,4 @@ You can move later. Keep your code free of host-specific tricks where you can, a
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

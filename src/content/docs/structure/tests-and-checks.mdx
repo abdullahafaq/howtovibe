@@ -72,7 +72,7 @@ Beck lists three warning signs to watch for: the agent loops, adds features you 
 
 <Steps>
 
-1. **Write the commands into [`AGENTS.md`](/howtovibe/structure/agents-md/).** Only list commands that work.
+1. **Write the commands into [`AGENTS.md`](/structure/agents-md/).** Only list commands that work.
 
 2. **Add a finishing rule.** Paste this into `AGENTS.md`:
 
@@ -88,7 +88,7 @@ Beck lists three warning signs to watch for: the agent loops, adds features you 
 
    Agents sometimes delete a failing test or switch off a lint rule. The last line stops that.
 
-3. **Ask for tests with each change.** "Add or update tests for the behaviour you changed" belongs in your task prompts. See [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+3. **Ask for tests with each change.** "Add or update tests for the behaviour you changed" belongs in your task prompts. See [the prompt shape](/prompting/the-prompt-shape/).
 
 4. **Test first for bugs.** "Write a failing test that shows the bug, then fix it" proves the fix worked and stops the bug coming back.
 
@@ -113,7 +113,7 @@ Put one command in `package.json` so the whole check is a single line. Your exac
 
 ## Add the safety scan
 
-Lint, types and tests find bugs. They don't find a leaked key or an open database. [vibepatrol](/howtovibe/toolkit/vibepatrol/) does:
+Lint, types and tests find bugs. They don't find a leaked key or an open database. [vibepatrol](/toolkit/vibepatrol/) does:
 
 ```bash
 npx vibepatrol
@@ -125,8 +125,8 @@ It runs on your machine with no account, and scans for secret keys in code, keys
 
 You'll forget to run checks, and so will the agent. Make the machine remember:
 
-- **A pre-commit hook** runs a check before every commit and stops the commit if it fails. Some agents also have their own hooks, scripts that run when the agent finishes, so "tests must pass" is enforced and not just asked. See [safety](/howtovibe/extend/safety/).
-- **CI** (continuous integration) runs the checks on GitHub on every push and pull request. A red cross means don't merge. See [CI](/howtovibe/ship/ci/). groundwork's scaffold writes a `ci.yml` that runs install, lint, typecheck, test, build and vibepatrol.
+- **A pre-commit hook** runs a check before every commit and stops the commit if it fails. Some agents also have their own hooks, scripts that run when the agent finishes, so "tests must pass" is enforced and not just asked. See [safety](/extend/safety/).
+- **CI** (continuous integration) runs the checks on GitHub on every push and pull request. A red cross means don't merge. See [CI](/ship/ci/). groundwork's scaffold writes a `ci.yml` that runs install, lint, typecheck, test, build and vibepatrol.
 
 :::tip[How much testing is enough]
 Don't chase 100 percent. Test what would hurt most if it broke: money, sign-in, who can see what, and the one flow your app exists for. Start with one passing example test to prove the setup, then add one with each feature.

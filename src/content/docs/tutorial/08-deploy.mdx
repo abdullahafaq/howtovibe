@@ -42,7 +42,7 @@ The classic first-deploy failures are small: the sign-in link still points at `l
 
 4. **Turn on two-factor authentication** on your Supabase and GitHub accounts, in each account's security settings.
 
-5. **Wait for it to start.** Details in [Supabase](/howtovibe/ship/supabase/).
+5. **Wait for it to start.** Details in [Supabase](/ship/supabase/).
 
 </Steps>
 
@@ -123,10 +123,10 @@ There is also a **secret** key (`sb_secret_`, formerly `service_role`). StudyBud
 </Steps>
 
 :::note[Changing a variable needs a redeploy]
-Variables are read when a deployment is built. After adding or changing one, redeploy. See the [Vercel docs](https://vercel.com/docs/environment-variables) and [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+Variables are read when a deployment is built. After adding or changing one, redeploy. See the [Vercel docs](https://vercel.com/docs/environment-variables) and [Env vars in production](/ship/env-vars-in-production/).
 :::
 
-From now on every push to `main` deploys to production and every pull request gets a preview URL. More in [Vercel](/howtovibe/ship/vercel/).
+From now on every push to `main` deploys to production and every pull request gets a preview URL. More in [Vercel](/ship/vercel/).
 
 ## Test the live site
 
@@ -153,27 +153,27 @@ If sign-in goes to `localhost`, the Site URL or email template is wrong. If ever
 <Tabs>
 <TabItem label="Custom domain">
 
-A `.vercel.app` address is fine for a pilot. If you buy a domain, add it under the project's **Settings**, then **Domains**, and follow Vercel's DNS instructions. Then update Supabase's **Site URL** and redirect list, or sign-in links point at the old address. See [Domains](/howtovibe/ship/domains/).
+A `.vercel.app` address is fine for a pilot. If you buy a domain, add it under the project's **Settings**, then **Domains**, and follow Vercel's DNS instructions. Then update Supabase's **Site URL** and redirect list, or sign-in links point at the old address. See [Domains](/ship/domains/).
 
 </TabItem>
 <TabItem label="Cloudflare">
 
-Vercel is the shortest path for a Next.js app. Cloudflare is a solid alternative, especially for hosting, domain and DNS in one place. The shape is the same (connect the repo, set the same two variables, update Supabase's Site URL), but Next.js on Cloudflare uses an adapter. Read [Cloudflare](/howtovibe/ship/cloudflare/) and [Where to host](/howtovibe/ship/where-to-host/) first.
+Vercel is the shortest path for a Next.js app. Cloudflare is a solid alternative, especially for hosting, domain and DNS in one place. The shape is the same (connect the repo, set the same two variables, update Supabase's Site URL), but Next.js on Cloudflare uses an adapter. Read [Cloudflare](/ship/cloudflare/) and [Where to host](/ship/where-to-host/) first.
 
 </TabItem>
 </Tabs>
 
 ## Before real students
 
-"Live" is not "ready for strangers". Work through the [launch checklist](/howtovibe/after-launch/launch-checklist/). The StudyBuddy-specific items:
+"Live" is not "ready for strangers". Work through the [launch checklist](/after-launch/launch-checklist/). The StudyBuddy-specific items:
 
 | Item | Why |
 |---|---|
 | Custom SMTP set up and tested | Built-in email will not survive launch day |
-| Backups understood | The free plan has no daily backups. Read [Backups](/howtovibe/after-launch/backups/) and decide before you hold real data. |
+| Backups understood | The free plan has no daily backups. Read [Backups](/after-launch/backups/) and decide before you hold real data. |
 | Free projects can pause | They can pause after inactivity. Check the current rule and plan for it. |
-| Spend caps and billing alerts | See [Costs](/howtovibe/after-launch/costs/) |
-| Monitoring | A health check ping and an error tracker (<Logo name="sentry" />): [Monitoring](/howtovibe/after-launch/monitoring/) |
+| Spend caps and billing alerts | See [Costs](/after-launch/costs/) |
+| Monitoring | A health check ping and an error tracker (<Logo name="sentry" />): [Monitoring](/after-launch/monitoring/) |
 | Migrations in CI | The roadmap has a task for it. Today you run `db push` by hand. |
 
 The rest of StudyBuddy (onboarding, course pages, joining a session) is in `docs/roadmap/ROADMAP.md`. Each is another round of the loop: branch, plan, small change, diff review, pull request. Copy the prompts from step 6 and change the goal. When a feature needs a new table, repeat step 5 in full, with RLS and tests in the same migration.

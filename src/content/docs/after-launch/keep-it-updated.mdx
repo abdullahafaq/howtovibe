@@ -56,7 +56,7 @@ The opposite failure is just as common: wait a year, run one big "update everyth
 
 Once a week, Dependabot checks your npm packages and GitHub Actions. Minor and patch updates arrive in one grouped PR. Major versions, which may break things, come as separate PRs.
 
-If you ran groundwork's [scaffold phase](/howtovibe/toolkit/groundwork/), you already have this file. Full options are in the [Dependabot reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference).
+If you ran groundwork's [scaffold phase](/toolkit/groundwork/), you already have this file. Full options are in the [Dependabot reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference).
 
 ## Handle an update PR
 
@@ -70,15 +70,15 @@ Versions look like `MAJOR.MINOR.PATCH`, for example `15.2.4`.
 
 <Steps>
 
-1. **Wait for CI** (lint, typecheck, tests, build, vibepatrol). See [CI](/howtovibe/ship/ci/). This is what lets you merge without fear.
+1. **Wait for CI** (lint, typecheck, tests, build, vibepatrol). See [CI](/ship/ci/). This is what lets you merge without fear.
 2. **Click through the preview deploy** if there is one.
-3. **Merge**, then check your [error tracking](/howtovibe/after-launch/monitoring/) the next day.
+3. **Merge**, then check your [error tracking](/after-launch/monitoring/) the next day.
 4. **Revert the PR on GitHub if it breaks.** One PR, one revert.
 
 </Steps>
 
 :::tip[Let your agent do major updates]
-Any agent (Claude Code, Codex, Grok Build, Copilot) can do the work. Give it a goal, the guide to read and a way to check, as in [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+Any agent (Claude Code, Codex, Grok Build, Copilot) can do the work. Give it a goal, the guide to read and a way to check, as in [the prompt shape](/prompting/the-prompt-shape/).
 :::
 
 <Prompt title="Major upgrade">
@@ -112,7 +112,7 @@ npm outdated
 Shows what's out of date without changing anything.
 
 :::note
-vibepatrol doesn't check dependencies for known vulnerabilities. It looks for mistakes in your own code. Use Dependabot and `npm audit` alongside it. See [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/).
+vibepatrol doesn't check dependencies for known vulnerabilities. It looks for mistakes in your own code. Use Dependabot and `npm audit` alongside it. See [Scan with vibepatrol](/security/scan-with-vibepatrol/).
 :::
 
 ## Lockfile and changelog
@@ -141,7 +141,7 @@ Ask your agent to draft each entry from the merged PRs, then edit it so it's tru
 
 1. **Merge or close** open Dependabot PRs.
 2. **Run `npm audit`** and read the result.
-3. **Check** your [costs](/howtovibe/after-launch/costs/) and [monitoring](/howtovibe/after-launch/monitoring/) dashboards.
+3. **Check** your [costs](/after-launch/costs/) and [monitoring](/after-launch/monitoring/) dashboards.
 4. **Run `npx vibepatrol`** once more.
 5. **Add a changelog line** if anything shipped.
 

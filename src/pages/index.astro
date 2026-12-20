@@ -5,12 +5,43 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 import "../styles/font.css";
 import "../styles/theme.css";
 import "../styles/home.css";
+import { AUTHOR, OG_ALT, REPO, SITE_NAME, SITE_URL, ogImage } from "../lib/seo";
+
+const description =
+  "A free course for students and beginners: plan, prompt, secure and ship an app with any AI coding agent, the way engineers do.";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const to = (path: string) => `${base}/${path.replace(/^\//, "")}`;
 
 const docs = await getCollection("docs");
 const count = (dir: string) => docs.filter((d) => d.id.startsWith(dir + "/")).length;
+const jsonLd = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: SITE_NAME,
+    url: `${SITE_URL}/`,
+    description,
+    inLanguage: "en",
+    publisher: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    name: "howtovibe: build real apps with AI coding agents",
+    description,
+    url: `${SITE_URL}/`,
+    image: ogImage("home"),
+    inLanguage: "en",
+    isAccessibleForFree: true,
+    educationalLevel: "Beginner",
+    numberOfLessons: docs.length,
+    provider: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+    sameAs: REPO,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD", category: "Free" },
+    hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
+  },
+];
 const tutorial = docs
   .filter((d) => d.id.startsWith("tutorial/") && !d.id.endsWith("overview"))
   .sort((a, b) => (a.data.sidebar?.order ?? 99) - (b.data.sidebar?.order ?? 99));
@@ -29,7 +60,7 @@ const marquee = ["claude", "codex", "cursor", "copilot", "gemini", "antigravity"
 
 const pipeline = [
   { icon: "lightbulb", label: "Your idea", note: "One sentence is enough" },
-  { icon: "file-pen-line", label: "specstarter", note: "Six clicks to a clean spec", href: "toolkit/specstarter/", tool: "#3b82f6" },
+  { icon: "file-pen-line", label: "specstarter", note: "Your idea as a clear spec", href: "toolkit/specstarter/", tool: "#3b82f6" },
   { icon: "layers", label: "groundwork", note: "PRD, design, threat model, folder map", href: "toolkit/groundwork/", tool: "#10b981" },
   { icon: "hammer", label: "Build", note: "Small steps with your agent", href: "prompting/small-steps/" },
   { icon: "shield-check", label: "vibepatrol", note: "Scan for leaks before you ship", href: "toolkit/vibepatrol/", tool: "#ff6a3d" },
@@ -48,11 +79,32 @@ const routes = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>howtovibe: build real apps with AI agents, properly</title>
-    <meta name="description" content="A free course for students and beginners: plan, prompt, secure and ship an app with any AI coding agent, the way engineers do." />
-    <link rel="icon" href={to("mark.svg")} type="image/svg+xml" />
-    <meta property="og:title" content="howtovibe" />
-    <meta property="og:description" content="Build real apps with AI agents, the way engineers do. Free." />
+    <title>howtovibe | Build real apps with AI coding agents, properly</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${SITE_URL}/`} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
+    <meta name="theme-color" content="#141312" />
+    <meta name="author" content={AUTHOR.name} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:url" content={`${SITE_URL}/`} />
+    <meta property="og:title" content="howtovibe: build real apps with AI agents, properly" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage("home")} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={OG_ALT} />
+    <meta property="og:locale" content="en" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="howtovibe: build real apps with AI agents, properly" />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage("home")} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
     <script is:inline>
       (() => {
         const saved = localStorage.getItem("starlight-theme");

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://howtovibe.iabd.dev/sitemap-index.xml
