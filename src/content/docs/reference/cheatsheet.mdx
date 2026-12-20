@@ -131,12 +131,14 @@ Useful flags:
 | Flag | What it does |
 |---|---|
 | `-f, --format <text\|json\|sarif\|markdown>` | Chooses the output format. The default is `text`. |
-| `-o, --output <file>` | Writes the report to a file instead of the terminal. |
+| `-o, --output <file>` | Writes the report to a file instead of the terminal. It won't overwrite an existing file unless you add `--force`. |
+| `--force` | Lets `--output` overwrite a file that already exists. |
 | `--fail-on <critical\|high\|medium\|low\|none>` | Exits with code 1 if anything is at or above this severity. The default is `high`. |
+| `--fail-on-skipped` | Exits with code 1 if any file could not be fully checked. |
 | `--ignore <VP001,VP008>` | Skips the listed rules. |
 | `--no-color` | Prints plain text with no colour. |
 | `-q, --quiet` | Prints only the findings and the summary line. |
 
-Exit codes: `0` means nothing at or above `--fail-on`, `1` means findings at or above it, and `2` means a usage or runtime error.
+Exit codes: `0` means nothing at or above `--fail-on`, `1` means findings at or above it (or a skipped file with `--fail-on-skipped`), and `2` means a usage or runtime error.
 
-Read [scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/) for how to act on the results.
+In CI, pin the version (`npx --yes vibepatrol@0.2.0`) so it can't change under you. Read [scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/) for how to act on the results.

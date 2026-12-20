@@ -30,14 +30,14 @@ Run `npx vibepatrol explain VP005` (or any rule ID) for the full story on a rule
 | 2 | A secret in a public env variable (`NEXT_PUBLIC_`, `VITE_`) | The key is copied into the JavaScript every visitor downloads | VP002 |
 | 3 | `.env` committed to GitHub | Bots scrape new commits for keys within minutes | VP003, VP011 |
 | 4 | An AI API called from the browser | Visitors copy your AI key and run up your bill | VP004 |
-| 5 | Supabase tables with Row Level Security off | Anyone with your site URL can read or delete every row | VP005 |
+| 5 | Supabase tables with Row Level Security off | Anyone with your site URL can read or delete every row | VP005, VP017, VP018 |
 | 6 | The Supabase service role (secret) key in browser code | A master key that skips every rule, given to every visitor | VP006 |
 | 7 | Firebase rules left in "test mode" | Anyone can read and overwrite the database | VP007 |
 | 8 | Login checks only in the browser | Users skip the check and call your API directly | None |
 | 9 | User input glued into SQL or HTML | SQL injection and cross-site scripting (XSS) | VP009, VP010 |
 | 10 | No limits on anything that costs money | One script, one night, one huge bill | None |
 
-vibepatrol also flags CORS open to every website (VP008), weak or hardcoded login secrets (VP012), debug mode left on (VP013) and private key files in your project (VP014).
+vibepatrol also flags CORS open to every website (VP008), weak or hardcoded login secrets (VP012), debug mode left on (VP013), private key files in your project (VP014), database passwords in connection strings (VP015), hardcoded passwords (VP016), Supabase policies that let everyone in (VP017) and ORM tables without Row Level Security (VP018). It checks 18 rules in all, listed on the [vibepatrol page](/howtovibe/toolkit/vibepatrol/).
 
 ## In plain words
 

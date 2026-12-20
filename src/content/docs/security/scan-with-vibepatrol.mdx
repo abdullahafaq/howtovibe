@@ -15,7 +15,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Logo name="vibepatrol" /> vibepatrol is a free command-line tool that checks an AI-built app for the mistakes that leak keys, data and money. It runs on your computer, needs no account and sends nothing anywhere. More in the [toolkit page](/howtovibe/toolkit/vibepatrol/).
 
-A scan takes seconds and catches the common cases before you ship: a key in the browser bundle, a table with no [RLS](/howtovibe/security/supabase-rls/).
+A scan takes seconds and catches the common cases before you ship: a key in the browser bundle, a table with no [RLS](/howtovibe/security/supabase-rls/), a database password in a connection string.
 
 ## Run it
 
@@ -31,9 +31,29 @@ To scan a different folder:
 npx vibepatrol ./path/to/app
 ```
 
+Plain `npx vibepatrol` is fine on your own machine. In CI and in scripts, pin the version (`npx --yes vibepatrol@0.2.0`), because a pinned version can't change under you.
+
 ## Read the report
 
-Each finding has a rule ID, a severity, the file and line, and a plain-English **Why** and **Fix**. Secrets are always masked, like `sk-ant-••••••••3f2a`.
+Each finding has a rule ID, a severity, the file and line, and a plain-English **Why** and **Fix**. Secrets are always masked, like `sk-ant-••••••••EFGH`. This is what a real finding looks like:
+
+```text
+  vibepatrol 0.2.0  scanning ./my-app
+
+  ▲ HIGH      VP016  Hardcoded password or secret in a variable
+    src/config.ts:7   Hardcoded value for "password" in this file
+    > password: "••••••••567Z",
+    Why  A password or secret written into code is readable by everyone who can open the file, in
+         the repo, in your build output and in git history forever.
+    Fix  Read the value from an env variable instead, and rotate the one you committed.
+         Run `vibepatrol explain VP016` for the full walkthrough.
+
+  ──────────────────────────────────────────
+  0 critical · 1 high · 0 medium · 0 low   in 1 file (0.03s)
+  Not safe to ship yet. Fix the high ones before you go live.
+```
+
+Findings in documentation and example files are lowered to medium, because they are usually samples and not live keys.
 
 | Severity | Meaning | What to do |
 |---|---|---|
@@ -42,7 +62,7 @@ Each finding has a rule ID, a severity, the file and line, and a plain-English *
 | medium | Often fine in development, not production | Fix before launch |
 | low | Hygiene | Fix when you can |
 
-Learn more about one finding, or list every rule (VP001 to VP014):
+Learn more about one finding, or list every rule (VP001 to VP018):
 
 ```bash
 npx vibepatrol explain VP005
@@ -54,17 +74,22 @@ npx vibepatrol rules
 | VP001, VP002 | A secret in code, or behind a public prefix like `NEXT_PUBLIC_` | [Secrets](/howtovibe/security/secrets/) |
 | VP003, VP011 | `.env` not ignored, or a thin `.gitignore` | [Secrets](/howtovibe/security/secrets/) |
 | VP004 | An AI SDK called from the browser | [AI features](/howtovibe/security/ai-features/) |
-| VP005, VP006 | Table without RLS, or service role key in browser code | [Supabase RLS](/howtovibe/security/supabase-rls/) |
+| VP005, VP006 | Table without RLS (or RLS turned off in a later migration), or service role key in browser code | [Supabase RLS](/howtovibe/security/supabase-rls/) |
+| VP017, VP018 | A Supabase policy with `USING (true)`, or an ORM table that never gets RLS | [Supabase RLS](/howtovibe/security/supabase-rls/) |
+| VP015, VP016 | A database password in a connection string, or a hardcoded password in a variable | [Secrets](/howtovibe/security/secrets/) |
+| VP014 | A private key or credentials file in the project | [I leaked a key](/howtovibe/security/i-leaked-a-key/) |
+
+The rest (VP007 to VP010, VP012 and VP013) cover open Firebase rules, open CORS, SQL built from strings, code that renders untrusted input, weak auth secrets and debug mode. The [full list is on the toolkit page](/howtovibe/toolkit/vibepatrol/).
 
 ## Fix a finding
 
 <Steps>
 
-1. **Secret? Rotate first.** For VP001, VP002, VP003, VP006 or VP014, treat it as leaked. Go to [I leaked a key](/howtovibe/security/i-leaked-a-key/).
+1. **Secret? Rotate first.** For VP001, VP002, VP003, VP006, VP014, VP015 or VP016, treat it as leaked. Go to [I leaked a key](/howtovibe/security/i-leaked-a-key/).
 
 2. **Read the Fix line**, or ask your agent: "Fix VP005 in supabase/migrations. Show me the diff before you change anything."
 
-3. **Scan again** until it is clean.
+3. **Scan again** until there are no critical or high findings.
 
    ```bash
    npx vibepatrol
@@ -75,8 +100,20 @@ npx vibepatrol rules
 </Steps>
 
 :::caution[A clean scan is not a security audit]
-vibepatrol reads your files. It does not run your app, check dependencies for known problems, see dashboard settings, or look at old git history. If you handle payments or sensitive data, get a real review from a person.
+vibepatrol reads your files. It does not run your app, see dashboard settings, check dependencies for known vulnerabilities, look at old git history, check security headers or find exposed source maps (the last four are on its roadmap). If you handle payments or sensitive data, get a real review from a person.
 :::
+
+## Where it fits
+
+vibepatrol is the friendly first check. Use it next to the specialist tools, not instead of them:
+
+- [gitleaks](https://github.com/gitleaks/gitleaks) or [trufflehog](https://github.com/trufflesecurity/trufflehog) for secrets hiding in git history.
+- [npm audit](https://docs.npmjs.com/cli/commands/npm-audit) or [osv-scanner](https://github.com/google/osv-scanner) for known vulnerabilities in your dependencies.
+- [Semgrep](https://semgrep.dev) for deeper code analysis.
+
+## Skipped files are not an all-clear
+
+vibepatrol never says "clean" if it couldn't read a file. Files that are too large (over 20 MB), unreadable or in an unsupported text encoding are listed as skipped, and the report ends with "Scan incomplete" instead of a green tick. Fix or exclude those files, then scan again. Add `--fail-on-skipped` to make a skipped file fail the command. The GitHub Action does this by default.
 
 ## Let your agent run it
 
@@ -85,6 +122,8 @@ Give the agent a way to check its own work: tell it to run the scan and fix what
 ```md
 Before saying a task is finished, run `npx vibepatrol` and fix any critical or high finding.
 ```
+
+For the best result, install the vibepatrol skill, so the agent knows when to scan and how to fix what it finds without printing or committing a secret. The install commands for Claude Code, Codex, Copilot CLI and Gemini CLI are on the [vibepatrol toolkit page](/howtovibe/toolkit/vibepatrol/#use-it-from-an-ai-agent).
 
 Any agent that can run shell commands, such as <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="copilot" label="Copilot CLI" /> or <Logo name="opencode" label="OpenCode" />, can do this. Read the diff of its fix before you commit.
 
@@ -95,8 +134,12 @@ Any agent that can run shell commands, such as <Logo name="claude" label="Claude
 | `--fail-on <critical\|high\|medium\|low\|none>` | Exit with code 1 at or above this severity. Default `high`. |
 | `--ignore VP001,VP008` | Skip these rules for this run |
 | `-f, --format <text\|json\|sarif\|markdown>` | Output format. Default `text`. |
-| `-o, --output <file>` | Write the report to a file |
+| `-o, --output <file>` | Write the report to a file. Needs `--force` to overwrite an existing one |
+| `--force` | Let `--output` overwrite a file that already exists |
+| `--fail-on-skipped` | Exit with code 1 if any file could not be fully checked |
 | `-q, --quiet` | Only findings and the summary line |
+
+The JSON format gives each finding a `why`, a `fix` and a stable `fingerprint`, plus a `complete` flag and a `skipped` list. SARIF results carry the fingerprint too, so GitHub follows the same alert across commits instead of opening a new one each time.
 
 To skip files or folders every run (like test fixtures), list them in a `.vibepatrolignore` file in the project root, with `.gitignore`-style patterns. Silencing a real secret does not make it safe. If a key was ever committed, rotate it.
 
@@ -135,22 +178,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: abdullahafaq/vibepatrol@v0
+      - uses: abdullahafaq/vibepatrol@v0.2.0
         with:
           fail-on: high
+          fail-on-skipped: true
 ```
+
+The version is pinned (`@v0.2.0`) because a pinned version can't change under you.
 
 | Input | Default | What it does |
 |---|---|---|
 | `path` | `.` | Folder to scan, relative to the repo root |
 | `fail-on` | `high` | Fail the job at this severity or worse |
+| `fail-on-skipped` | `true` | Fail the job if any file could not be fully checked |
 | `sarif` | `true` | Upload results to GitHub code scanning (`false` to skip) |
 
 Results show in your repo's **Security** tab and on pull requests. The upload works on public repos, and on private repos with GitHub Code Security turned on. Elsewhere it is skipped with a warning and the check still runs.
 
 <Checklist id="security-scan-with-vibepatrol" title="Done when">
 
-- `npx vibepatrol` reports no critical or high findings.
+- `npx vibepatrol` reports no critical or high findings, and no skipped files.
 - The GitHub Action runs on every push and pull request.
 - You know where to look when it fails: the job log has the readable report.
 

@@ -36,7 +36,7 @@ Working code is not safe code. <Logo name="vibepatrol" /> is the scanner used he
    npx vibepatrol
    ```
 
-2. **Read the result.** A clean StudyBuddy ends with `No issues found`, plus a reminder that a clean scan is not a full security review. Each finding says what is wrong, why it matters and how to fix it. Fix anything critical or high before moving on.
+2. **Read the result.** A clean StudyBuddy ends with `No issues found in N files. Nice.`, plus a reminder that a clean scan is not a full security review. If it says `Scan incomplete` instead, it couldn't read some files and lists them. That is not an all-clear. Each finding says what is wrong, why it matters and how to fix it. Fix anything critical or high before moving on.
 
 </Steps>
 
@@ -141,12 +141,12 @@ First look for `vibepatrol` in `.github/workflows/ci.yml`. groundwork may alread
        runs-on: ubuntu-latest
        steps:
          - uses: actions/checkout@v7
-         - uses: abdullahafaq/vibepatrol@v0
+         - uses: abdullahafaq/vibepatrol@v0.2.0
            with:
              fail-on: high
    ```
 
-   The job fails on anything **high** or worse. Uploading findings to the GitHub Security tab works on public repos and private repos with GitHub Code Security. Elsewhere the upload is skipped with a warning and the check still runs. You can also set `sarif: false`. See [CI](/howtovibe/ship/ci/), [GitHub's protected branches docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) and the [vibepatrol CI docs](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md).
+   The version is pinned (`@v0.2.0`) because a pinned version can't change under you. The job fails on anything **high** or worse, and on any file it couldn't read. Uploading findings to the GitHub Security tab works on public repos and private repos with GitHub Code Security. Elsewhere the upload is skipped with a warning and the check still runs. You can also set `sarif: false`. See [CI](/howtovibe/ship/ci/), [GitHub's protected branches docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) and the [vibepatrol CI docs](https://github.com/abdullahafaq/vibepatrol/blob/main/docs/CI.md).
 
 3. **Commit, push and open a pull request.**
 

@@ -174,7 +174,7 @@ Also: an `update` policy needs a matching `select` policy, or updates quietly ch
 
 4. **Check the Security Advisor** in the Supabase dashboard. It lists tables with RLS off and other common problems.
 
-5. **Run `npx vibepatrol`.** Rule VP005 flags any table in your `.sql` migrations created without RLS enabled.
+5. **Run `npx vibepatrol`.** Rule VP005 flags any table in your `.sql` migrations created without RLS enabled, or with RLS turned off again in a later migration. VP017 flags a policy with `USING (true)`, which lets everyone in, and VP018 flags Drizzle or Prisma tables that never get RLS.
 
 </Steps>
 
@@ -208,7 +208,7 @@ More in [MCP servers](/howtovibe/extend/mcp/) and [safety](/howtovibe/extend/saf
 - Every table in `public` has RLS enabled (Security Advisor is clean).
 - Every policy names a role with `to`.
 - User B cannot read or change user A's rows, tested in the browser.
-- `npx vibepatrol` shows no VP005 or VP006 findings.
+- `npx vibepatrol` shows no VP005, VP006, VP017 or VP018 findings.
 
 </Checklist>
 

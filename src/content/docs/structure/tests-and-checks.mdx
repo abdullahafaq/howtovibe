@@ -119,7 +119,7 @@ Lint, types and tests find bugs. They don't find a leaked key or an open databas
 npx vibepatrol
 ```
 
-It runs on your machine with no account, and scans for secret keys in code, keys exposed to the browser, `.env` files that could reach GitHub, and Supabase tables without Row Level Security. A clean result isn't a full security review, but it catches the costly basics. Add it to your check script or CI.
+It runs on your machine with no account, and scans for secret keys in code, keys exposed to the browser, `.env` files that could reach GitHub, hardcoded passwords, and Supabase tables without Row Level Security. A clean result isn't a full security review, but it catches the costly basics. Add it to your check script or CI.
 
 ## Run them automatically
 

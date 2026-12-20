@@ -73,7 +73,7 @@ They aren't competitors. **Feed specstarter's output into groundwork.** Make the
 |---|---|---|
 | When | Before you build. | While and after you build, every push. |
 | Looks at | Your plan: data, who can do what, where money is at risk. | Your code: the actual files. |
-| Output | `docs/security/THREAT-MODEL.md`. | Findings VP001 to VP014 with why and how to fix. |
+| Output | `docs/security/THREAT-MODEL.md`. | Findings VP001 to VP018 with why and how to fix. |
 | Catches | Design mistakes: "any signed-in user can see every booking". | Code mistakes: a service role key in a browser file, a table with RLS off. |
 
 One **plans** security, the other **checks** it. A good plan doesn't stop your agent pasting a key into a component, and a clean scan doesn't mean the design is safe. groundwork's threat model recommends vibepatrol, and its scaffold phase adds it to your CI. Neither is a full audit: for payments, health data or anything sensitive, get a human expert.

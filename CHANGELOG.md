@@ -2,6 +2,12 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.3 (2026-12-21)
+
+- The vibepatrol lessons match vibepatrol 0.2.0: rules VP001 to VP018, honest results for skipped files, JSON and SARIF fingerprints, pinned versions, use from AI agents, and where it fits next to other tools.
+- The course's own CI scans with vibepatrol 0.2.0 and fails on skipped files.
+- Review fixes: the Grok Build rename note and link text, groundwork wording, and a duplicate tutorial row.
+
 ## 0.5.2 (2026-12-21)
 
 - The groundwork lessons match groundwork 0.2.0: install tabs for each agent, Quick, Standard and Full depths, Guided and Express modes, the specstarter import, prompt-shaped roadmap tasks and the new start prompt.
