@@ -24,7 +24,7 @@ Without it you repeat yourself every chat ("use TypeScript", "run the tests"), f
 | --- | --- | --- |
 | <Logo name="codex" nolink /> | `AGENTS.md` | Also `~/.codex/AGENTS.md` for personal rules. Size is capped at 32 KiB by default. |
 | <Logo name="claude" label="Claude Code" nolink /> | `CLAUDE.md` | Reads `AGENTS.md` only if there is no `CLAUDE.md`. Otherwise import it with `@AGENTS.md`. |
-| <Logo name="cursor" label="Cursor (Grok Build)" nolink /> | `.cursor/rules/*.mdc`, and `AGENTS.md` | Root and subfolder `AGENTS.md` files work. The closer file wins. |
+| <Logo name="cursor" nolink /> | `.cursor/rules/*.mdc`, and `AGENTS.md` | Root and subfolder `AGENTS.md` files work. The closer file wins. |
 | <Logo name="copilot" nolink /> | `.github/copilot-instructions.md`, `AGENTS.md` | Also reads a root `CLAUDE.md` or `GEMINI.md`. |
 | <Logo name="antigravity" nolink /> | `AGENTS.md` or `GEMINI.md` | No frontmatter needed for these two. |
 | <Logo name="gemini" label="Gemini CLI" nolink /> | `GEMINI.md` | To read `AGENTS.md`, set `context.fileName` in `settings.json`. |

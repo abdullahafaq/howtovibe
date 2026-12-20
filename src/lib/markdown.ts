@@ -57,6 +57,7 @@ function prose(text: string): string {
       const bits = [`**By the end:** ${attr(t, "outcome") ?? ""}`];
       if (attr(t, "time")) bits.push(`**Time:** ${attr(t, "time")}`);
       if (attr(t, "need")) bits.push(`**You need:** ${attr(t, "need")}`);
+      if (attr(t, "install")) bits.push(`**You'll install:** ${attr(t, "install")}`);
       return bits.join("  \n");
     })
     .replace(/<Checklist\b[^>]*>/g, (t) => `**${attr(t, "title") ?? "Check yourself"}**`)
@@ -71,6 +72,12 @@ function prose(text: string): string {
 /** The page body as Markdown, with a title and source line on top. */
 export function toMarkdown(entry: CollectionEntry<"docs">, next?: CollectionEntry<"docs">): string {
   const body = (entry.body ?? "")
+    // Starlight asides (:::note[Title] ... :::) become a bold label line; the closing marker goes.
+    .replace(/^:::(\w+)(?:\[(.*)\])?[ \t]*$/gm, (_, kind: string, title?: string) => {
+      const label = ({ note: "Note", tip: "Tip", caution: "Caution", danger: "Warning" } as Record<string, string>)[kind] ?? "Note";
+      return title ? `**${label}: ${title}**` : `**${label}**`;
+    })
+    .replace(/^:::[ \t]*$/gm, "")
     // Keep fenced code and inline code untouched; clean everything between.
     .split(/(```[\s\S]*?```)/g)
     .map((part, i) => {

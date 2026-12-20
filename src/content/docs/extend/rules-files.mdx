@@ -24,7 +24,7 @@ A rules file is a README for the agent. It reads it at the start of every sessio
 | --- | --- | --- |
 | <Logo name="claude" /> | `CLAUDE.md` | Reads `AGENTS.md` only if there is no `CLAUDE.md`. Put `@AGENTS.md` inside `CLAUDE.md` to import it. ([docs](https://code.claude.com/docs/en/memory.md)) |
 | <Logo name="codex" /> | `AGENTS.md` | Global file at `~/.codex/AGENTS.md`. Closer files win. ([docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md)) |
-| <Logo name="cursor" label="Cursor (Grok Build)" /> | `AGENTS.md`, `.cursor/rules/*.mdc` | ([docs](https://docs.grok.com/build/agents-window/rules)) |
+| <Logo name="cursor" /> | `AGENTS.md`, `.cursor/rules/*.mdc` | ([docs](https://docs.grok.com/build/agents-window/rules)) |
 | <Logo name="copilot" /> | `.github/copilot-instructions.md`, `AGENTS.md` | Also reads a root `CLAUDE.md` or `GEMINI.md`. ([docs](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions)) |
 | <Logo name="antigravity" /> | `AGENTS.md` or `GEMINI.md`, `.agents/rules/*.md` | Rule files in `.agents/rules` need a `trigger` in their frontmatter or they are silently dropped. ([docs](https://antigravity.google/docs/rules)) |
 | <Logo name="gemini" /> | `GEMINI.md` | `AGENTS.md` only if you list it in `context.fileName` in settings. ([docs](https://geminicli.com/docs/cli/gemini-md/)) |
@@ -78,7 +78,7 @@ Three headings cover it: **commands** it can run, **conventions** to follow, and
 
 ## Keep it short
 
-Anthropic, Cursor and agents.md all say the same: keep it short, and add a line only when the agent repeats a mistake ([Anthropic](https://code.claude.com/docs/en/best-practices), [Cursor](https://cursor.com/blog/agent-best-practices)). Mitchell Hashimoto calls this fixing the harness: when the agent errs, improve the file instead of just retrying ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
+Anthropic, Grok Build and agents.md all say the same: keep it short, and add a line only when the agent repeats a mistake ([Anthropic](https://code.claude.com/docs/en/best-practices), [Cursor](https://cursor.com/blog/agent-best-practices)). Mitchell Hashimoto calls this fixing the harness: when the agent errs, improve the file instead of just retrying ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
 
 <Prompt title="Make your first AGENTS.md">
 

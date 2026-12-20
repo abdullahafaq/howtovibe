@@ -13,7 +13,7 @@ import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="one command runs lint, typecheck, tests and build, and your agent is told to use it." time="About 20 minutes" need="a project with a package.json" />
 
-**Give the agent a way to check its own work.** An agent with no check will tell you it works without testing it. Cursor's guide says agents [perform best with a clear target to iterate against](https://cursor.com/blog/agent-best-practices), and Simon Willison [makes the same point](https://simonwillison.net/2025/Oct/7/vibe-engineering/). **Checks** are small programs that tell you, and the agent, in seconds whether the code is broken.
+**Give the agent a way to check its own work.** An agent with no check will tell you it works without testing it. Grok Build's guide says agents [perform best with a clear target to iterate against](https://cursor.com/blog/agent-best-practices), and Simon Willison [makes the same point](https://simonwillison.net/2025/Oct/7/vibe-engineering/). **Checks** are small programs that tell you, and the agent, in seconds whether the code is broken.
 
 Say you ask the agent to change how sessions are sorted, and it quietly breaks the join button. You only looked at the sorting. A test for the join button would have failed straight away, and the agent could have fixed it in the same step.
 
@@ -59,7 +59,7 @@ You don't need to write these by hand. Ask the agent, then read them: a test tha
 
 ## Test first, with an agent
 
-Kent Beck and Cursor both describe a test-first loop with agents ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes), [Cursor](https://cursor.com/blog/agent-best-practices)):
+Kent Beck and Grok Build (formerly Cursor) both describe a test-first loop with agents ([Beck](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes), [Grok Build](https://cursor.com/blog/agent-best-practices)):
 
 1. Ask the agent to write tests from the behaviour you expect.
 2. Run them and confirm they fail.

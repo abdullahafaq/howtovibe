@@ -369,7 +369,10 @@ starlight-toc a[aria-current="true"] { color: var(--sl-color-accent) !important;
   margin: 1.5rem 0;
 }
 /* Code in a side card scrolls sideways instead of breaking mid-word. */
+/* Cards holding code always stack: side by side, long lines get cut off at any desktop width. */
+.hv-compare:has(.expressive-code) { grid-template-columns: minmax(0, 1fr); }
 .hv-side__body .expressive-code pre { overflow-x: auto; }
+
 .hv-side__body .expressive-code .ec-line .code { white-space: pre !important; overflow-wrap: normal !important; word-break: normal !important; }
 .hv-side {
   margin: 0 !important;

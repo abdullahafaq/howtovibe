@@ -31,7 +31,7 @@ Prefer a plain command (`gh`, `npm`, `curl`) where one works, and add MCP when t
 [Context7](https://github.com/upstash/context7) (by Upstash) fetches current library docs so the agent stops guessing old APIs. It only reads docs, which makes it a good first server. The remote URL is `https://mcp.context7.com/mcp`.
 
 :::note[What is official]
-Codex, Copilot, VS Code and OpenCode show Context7 or this exact form in their docs. For Claude Code, Cursor, Gemini CLI and Antigravity, the commands below are the documented form with the Context7 URL filled in. They are adaptations, so run `list` afterwards to check.
+Codex, Copilot, VS Code and OpenCode show Context7 or this exact form in their docs. For Claude Code, Grok Build, Gemini CLI and Antigravity, the commands below are the documented form with the Context7 URL filled in. They are adaptations, so run `list` afterwards to check.
 :::
 
 <Tabs>
@@ -63,7 +63,7 @@ args = ["-y", "@upstash/context7-mcp"]
 Docs: [Codex MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
 
 </TabItem>
-<TabItem label="Cursor / Grok Build">
+<TabItem label="Grok Build (formerly Cursor)">
 
 Put this in `.cursor/mcp.json` (project) or `~/.cursor/mcp.json` (all projects):
 

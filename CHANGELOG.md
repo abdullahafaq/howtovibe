@@ -2,6 +2,15 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.5.1 (2026-12-21)
+
+- The specstarter lessons match specstarter 0.2.0: the new steps, add-your-own, the Build plan and the "Do T1" workflow, with real excerpts.
+- Removed the last research-note hedges and linked Karpathy's original vibe coding post.
+- One name everywhere: Grok Build (formerly Cursor).
+- Glossary adds ADR, Grant and Threat model.
+- Side-by-side code cards always stack, so no line is cut off.
+- llms-full.txt turns note boxes into plain labels and includes the "You'll install" lines.
+
 ## 0.5.0 (2026-12-21)
 
 - Fixes from a full review: git undo advice, the seven-stage diagrams, AGENTS.md length, and several tutorial steps (folders, WSL paths, push and merge in round 1, groundwork modes).

@@ -1,6 +1,6 @@
 ---
 title: "Step 1: write the spec"
-description: Turn the StudyBuddy idea into a clean build spec in six clicks with specstarter.
+description: Turn the StudyBuddy idea into a clean build spec in six short steps with specstarter.
 sidebar:
   order: 1
 ---
@@ -12,7 +12,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a SPEC.md in a new studybuddy folder that says what you are building and what you are not." time="About 15 minutes" />
 
-Before any code, write down what you are building, for whom, and what you are **not** building. Otherwise an agent guesses big: payments, an admin panel and chat nobody asked for. [specstarter](/howtovibe/toolkit/specstarter/) asks six questions and writes the spec. It has no AI inside and sends nothing anywhere. More on why in [Why plan](/howtovibe/plan/why-plan/). Harper Reed's workflow starts the same way: write the spec first, then the plan, then code ([source](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)).
+Before any code, write down what you are building, for whom, and what you are **not** building. Otherwise an agent guesses big: payments, an admin panel and chat nobody asked for. [specstarter](/howtovibe/toolkit/specstarter/) asks six short questions and writes the spec. It has no AI inside and sends nothing anywhere. More on why in [Why plan](/howtovibe/plan/why-plan/). Harper Reed's workflow starts the same way: write the spec first, then the plan, then code ([source](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)).
 
 ## Make the folder
 
@@ -26,17 +26,17 @@ Open <Logo name="specstarter" /> [abdullahafaq.github.io/specstarter](https://ab
 
 <Steps>
 
-1. **What.** Pick **Marketplace or booking**. Description: "Uni students book a library study pod and open the booking to people on the same course, who can join them."
+1. **What.** Project name: **StudyBuddy**. Pick **Marketplace or booking**. Idea (one sentence): "Uni students book a library study pod and open the booking to people on the same course, who can join them."
 
 2. **Who.** Audience **Students**. Accounts: **One kind of user** (change it from "Several roles").
 
-3. **Pages.** Keep Home, Sign up and sign in, Browse listings, Booking flow, My bookings, Settings and Not found. Tick **Onboarding**. Untick Listing page, Create and edit form, Seller dashboard and Profile.
+3. **Pages.** Keep Home, Sign up and sign in, Browse listings, Booking flow, My bookings, Settings and Not found. Tick **Onboarding**. Untick Listing page, Create and edit form, Seller dashboard and Profile. Use **Add your own** for anything missing.
 
 4. **Data.** Keep User profile and Booking. Untick Category, Listing, Availability slot and Review. Add your own: **Pod** (name, building, capacity), **Course** (code like CS201, title) and **Enrolment** (which courses a student takes).
 
 5. **Stack.** Keep **Next.js + Supabase**.
 
-6. **Not building.** Keep everything pre-ticked (payments, real-time chat, notifications, admin dashboard, social login, maps, native mobile app, AI features). Add **Recurring bookings** and **More than one university**. Project name: **StudyBuddy**.
+6. **Not now.** Keep everything pre-ticked (payments, real-time chat, notifications, admin dashboard, social login, maps, native mobile app, AI features). Use **Add your own** for **Recurring bookings** and **More than one university**.
 
 </Steps>
 
@@ -46,9 +46,9 @@ Labels can shift as specstarter improves. If one is missing, pick the closest.
 
 <Steps>
 
-1. **Set the target.** Above the preview, choose the agent you use (**Claude Code**, Codex, Cursor and others are listed).
+1. **Set the target.** Under **Written for**, choose the agent you use (Any AI, **Claude Code**, Codex, Grok Build, Lovable and Bolt are listed).
 
-2. **Download.** Click **Download .md**.
+2. **Download.** On the **Your spec is ready** screen, click **Download .md**.
 
 3. **Move it into the folder.** Rename it `SPEC.md`:
 
@@ -73,7 +73,8 @@ What to look for in `SPEC.md`:
 |---|---|
 | Pages | Only the pages you kept |
 | Data | Pod, Course, Enrolment, Booking and Profile, with owners |
-| Out of scope for v1 | Your full "Not building" list |
+| Out of scope for v1 | Your full "Not now" list |
+| Build plan | T1 setup, T2 walking skeleton, then one task per page, each with a "Done when" |
 | Non-negotiables | "Prevent double booking in the database" and secrets on the server |
 
 You should now have:

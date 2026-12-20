@@ -22,7 +22,7 @@ A coding agent (like <Logo name="claude" label="Claude Code" /> or <Logo name="c
   label="Three words people mix up"
   items={[
     { icon: "cpu", label: "Model", note: "The AI itself, like Claude Opus or GPT. Text in, text out, no memory between requests." },
-    { icon: "bot", label: "Agent", note: "A program around a model that can read files, run commands and edit code. Claude Code, Codex and Cursor (Grok Build) are agents." },
+    { icon: "bot", label: "Agent", note: "A program around a model that can read files, run commands and edit code. Claude Code, Codex and Grok Build are agents." },
     { icon: "message-square", label: "Session", note: "One conversation. Close or clear it and it's gone. Only files on disk remain." },
   ]}
 />
@@ -76,7 +76,7 @@ Drift is when the agent slowly stops doing what you asked: new style, invented f
 | Task too big | One small change at a time | [Small steps](/howtovibe/prompting/small-steps/) |
 | Noisy, long session | A fresh session per task | [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/) |
 
-Start with one habit: **one task, one session.** When a task is committed, clear the conversation and begin the next one fresh. Anthropic and Cursor both recommend this ([Anthropic](https://code.claude.com/docs/en/best-practices), [Cursor](https://cursor.com/blog/agent-best-practices)).
+Start with one habit: **one task, one session.** When a task is committed, clear the conversation and begin the next one fresh. Anthropic and Grok Build (formerly Cursor) both recommend this ([Anthropic](https://code.claude.com/docs/en/best-practices), [Cursor](https://cursor.com/blog/agent-best-practices)).
 
 <Tabs>
 <TabItem label="Claude Code">
@@ -86,7 +86,7 @@ Type `/clear`.
 </TabItem>
 <TabItem label="Everything else">
 
-Start a new chat, thread or session in your tool (Codex, Cursor / Grok Build, Copilot, Antigravity, OpenCode, T3 Code).
+Start a new chat, thread or session in your tool (Codex, Grok Build, Copilot, Antigravity, OpenCode, T3 Code).
 
 </TabItem>
 </Tabs>

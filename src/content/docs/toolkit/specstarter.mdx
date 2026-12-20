@@ -1,6 +1,6 @@
 ---
 title: specstarter
-description: A no-AI web app that turns your idea into a build spec in six clicks.
+description: A no-AI web app that turns your idea into a build spec and a task-by-task plan in six short steps.
 sidebar:
   order: 2
 ---
@@ -13,7 +13,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a structured spec prompt for your idea, ready to paste into any AI tool." time="About 2 minutes" need="a browser" />
 
-You answer six short questions, mostly by clicking, and specstarter writes a spec prompt: what the app does, who it's for, its pages, data and stack, what not to build yet, how the AI should work, and the safety basics it must never skip.
+You answer six short questions, mostly by clicking, and specstarter writes a spec prompt: what the app does, who it's for, its pages, data and stack, what not to build yet, how the AI should work, a build plan of small checked tasks, and the safety basics it must never skip.
 
 <Tools>
 <Tool name="specstarter" for="Use it" href="https://abdullahafaq.github.io/specstarter/">Nothing to install, nothing to sign up for.</Tool>
@@ -26,41 +26,54 @@ Type "make me an app for booking tutors" and the AI guesses everything: who uses
 
 ## The six steps
 
-Picking an app type on step 1 pre-fills the rest. Untick anything, or add your own.
+Picking an app type on step 1 pre-fills the rest. On the screen you see the step list with a summary of your answers, the question, and the live spec, which you can switch between **Document** and **Markdown**.
 
 | # | Step | You answer |
 |---|---|---|
-| 1 | **What** | One of 12 app types (web app, marketplace or booking, AI app, browser extension, student project and more), plus an optional sentence. |
+| 1 | **What** | Project name, a one-sentence idea, and the closest kind of app from 12 types (web app, marketplace or booking, AI app, browser extension, student project and more). |
 | 2 | **Who** | Who it's for, and whether people need accounts (none, one kind of user, or several roles). |
-| 3 | **Pages** | Which pages it needs. Suggestions come pre-ticked. |
-| 4 | **Data** | What it remembers, with fields. Suggestions come pre-ticked. |
-| 5 | **Stack** | What to build it with, or "Pick for me". |
-| 6 | **Not building** | What you're skipping for now (payments, admin dashboard, real-time chat), plus an optional project name. |
+| 3 | **Pages** | Which pages it needs. **Add your own** comes first (name, what it does, who can see it), then **Ask the AI to suggest what I'm missing**, then the suggested list with **Show all**. |
+| 4 | **Data** | What it remembers. **Add your own** (name, what it stores), the AI suggestion prompt, then the suggested list. |
+| 5 | **Stack** | **Pick for me**, **Choose my own** (five parts), or a preset. |
+| 6 | **Not now** | What you're leaving out of the first version. **Add your own** (name and a note), then the suggested list. |
 
-The spec updates on the right as you go, and your answers are saved in your browser.
+Your answers are saved in your browser.
 
 ## Pick your tool
 
-Choose where you'll paste it (<Logo name="claude" />, <Logo name="cursor" label="Cursor" />, <Logo name="chatgpt" /> and others). The content stays the same, only the framing changes.
+Under **Written for**, choose where you'll paste it: Any AI, Claude Code, Codex, Grok Build, Lovable or Bolt. The content stays the same, only the framing changes.
 
 | Target | What changes |
 |---|---|
 | **Any AI** | Neutral wording for any chat or coding tool. |
-| **Claude Code** | Asks it to save the spec as `SPEC.md`, add a short `CLAUDE.md` pointing to it, and write a plan to `PLAN.md` (or show it in plan mode) before any code. |
-| **Cursor** (now Grok Build) | Asks it to save the spec as a project rule (`.cursor/rules/spec.mdc` with `alwaysApply: true`). |
-| **Lovable** / **Bolt** ([Lovable](https://lovable.dev), [Bolt](https://bolt.new)) | Shorter and UI-first: screens with placeholder data, then real data page by page. |
+| **Claude Code** | Task T1 saves the spec as `SPEC.md` and adds a short `CLAUDE.md` that points to it. Plan mode before each task. |
+| **Codex** | T1 saves `SPEC.md` and a short `AGENTS.md` that points to it. |
+| **Grok Build** (formerly Cursor) | T1 saves `SPEC.md` and a short `AGENTS.md`, or a project rule, that points to it. |
+| **Lovable** / **Bolt** ([Lovable](https://lovable.dev), [Bolt](https://bolt.new)) | Shorter and UI-first: screens with placeholder data, then real data page by page. No build plan. |
 
 ## What you get
+
+The last screen says **Your spec is ready**.
 
 | Button | What it does |
 |---|---|
 | **Copy spec** | Copies it, ready to paste as your first message. |
 | **Download .md** | Saves a Markdown file named after your project. |
-| **Download AGENTS.md** | Same content shaped as an `AGENTS.md` for your repo root. Nearly every agent reads this file ([agents.md](https://agents.md)). See [AGENTS.md](/howtovibe/structure/agents-md/). |
-| **Share link** | Copies a link with your answers in it. |
-| **Start over** | Clears everything, with an undo. |
+| **AGENTS.md** | A short file (under 60 lines) of standing rules for your repo root that points to `SPEC.md`. Nearly every agent reads this file ([agents.md](https://agents.md)). See [AGENTS.md](/howtovibe/structure/agents-md/). |
 
-The spec includes "Out of scope for v1", "How to work" (ask up to 5 clarifying questions, propose a plan, build a walking skeleton, then one page at a time) and "Non-negotiables" (such as doing prices and permissions on the server). Each section stops a specific way AI tools go wrong. The [prompt design doc](https://github.com/abdullahafaq/specstarter/blob/main/docs/PROMPT-DESIGN.md) explains them.
+Below the buttons is a short guide to using them.
+
+The spec has these sections: Product, Pages, Data model, Stack, Out of scope for v1, How to work, Build plan, Non-negotiables and Definition of done. Each stops a specific way AI tools go wrong, and the [prompt design doc](https://github.com/abdullahafaq/specstarter/blob/main/docs/PROMPT-DESIGN.md) explains them.
+
+- **How to work** is the loop for every task: plan the files, make the smallest change, run lint, typecheck, tests and the app, then summarise the diff and stop for your review and commit. It keeps a `TODO.md`, does one task per session, and stops after the same error twice. This is the [small steps](/howtovibe/prompting/small-steps/) lesson.
+- **Build plan** is T1 project setup, T2 walking skeleton, one task per page, a security pass with `npx vibepatrol`, and deploy. Every task has a checkable "Done when", in the shape taught in [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+
+## How to use it
+
+1. Make an empty folder and open your AI agent in it.
+2. Paste the spec as your first message. It saves `SPEC.md` and asks up to five questions.
+3. Say "Do T1". Review the result and commit.
+4. Start a fresh session, say "Do T2", and so on.
 
 ## Privacy
 
@@ -92,8 +105,8 @@ For a step-by-step walkthrough see [Write a spec](/howtovibe/plan/write-a-spec/)
 <Checklist id="toolkit-specstarter" title="Before you move on">
 
 - You've clicked through all six steps for your idea.
-- You picked the right target for your tool.
-- You've read the "not building" section and agree with it.
+- You picked the right target under "Written for".
+- You've read the "Out of scope for v1" section and agree with it.
 - The spec is saved somewhere (copied into your tool, downloaded, or as `AGENTS.md` in your repo).
 
 </Checklist>

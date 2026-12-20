@@ -9,8 +9,9 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 
 | Term | What it means |
 |---|---|
-| Agent | An AI tool that can read your files, run commands and make changes in a loop until a goal is met, not just answer questions. Claude Code, Codex, Cursor and Copilot are agents. See [pick your tools](/howtovibe/agents/pick-your-tools/). |
-| AGENTS.md | A plain text file in your project that tells AI agents how the project works, what to run and what not to touch. Nearly every agent reads it (Codex, Cursor, Copilot, Gemini CLI and more). Claude Code reads `CLAUDE.md` instead, and uses `AGENTS.md` only if there is no `CLAUDE.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/) and [rules files](/howtovibe/extend/rules-files/). |
+| ADR (architecture decision record) | A short note that records one big technical choice, why you made it and what you gave up, such as "use a database constraint to stop double bookings". Future you and your agent can read why, not just what. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/). |
+| Agent | An AI tool that can read your files, run commands and make changes in a loop until a goal is met, not just answer questions. Claude Code, Codex, Grok Build and Copilot are agents. See [pick your tools](/howtovibe/agents/pick-your-tools/). |
+| AGENTS.md | A plain text file in your project that tells AI agents how the project works, what to run and what not to touch. Nearly every agent reads it (Codex, Grok Build, Copilot, Gemini CLI and more). Claude Code reads `CLAUDE.md` instead, and uses `AGENTS.md` only if there is no `CLAUDE.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/) and [rules files](/howtovibe/extend/rules-files/). |
 | Anon key | The older name for Supabase's publishable key, the public key for browser code. It is meant to be public, so Row Level Security does the real protecting. See [Supabase](/howtovibe/ship/supabase/). |
 | API | An agreed way for two programs to talk to each other, usually over the internet. Your app calls an API to save data or ask an AI model for an answer. |
 | API key | A long secret string that proves a request is yours. Anyone holding it can spend your money, so keep it secret. See [secrets](/howtovibe/security/secrets/). |
@@ -37,6 +38,7 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 | Framework | A ready-made structure for building apps, such as Next.js, Astro or React. It decides how your files are laid out and how pages are made. |
 | Git | A tool that records the history of your files. It lets you save snapshots, go back in time and try ideas on a branch. See [terminal and git basics](/howtovibe/start/terminal-and-git-basics/). |
 | GitHub | A website that stores git repositories online and adds pull requests, issues and automated checks. It is where you share your code and where hosts usually pull it from. |
+| Grant | In a database, permission for a role to use a table at all, and for which actions and columns, such as letting signed-in users read `rooms`. It is checked before Row Level Security policies. See [Supabase RLS](/howtovibe/security/supabase-rls/). |
 | Hook | A script that runs automatically at a set moment, such as before a command runs or when the agent stops. Use hooks for rules that must never break, because a prompt can be ignored. See [subagents and hooks](/howtovibe/extend/subagents-and-hooks/). |
 | Lint | An automatic check that finds messy or risky code patterns, such as unused variables, before you run the app. |
 | LLM (large language model) | The kind of AI model that writes and reads text, such as Claude, GPT or Gemini. Coding agents are built on top of one. |
@@ -75,6 +77,7 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 | Stack | The set of tools a project is built with, such as Next.js, Supabase and Vercel. See [pick a stack](/howtovibe/plan/pick-a-stack/). |
 | Subagent | A helper agent that starts with a clean context, does one job (research or review) and returns a short summary. It costs extra tokens. See [subagents and hooks](/howtovibe/extend/subagents-and-hooks/). |
 | Terminal | A text window where you type commands to your computer instead of clicking. Agents like Claude Code run inside it. See [terminal and git basics](/howtovibe/start/terminal-and-git-basics/). |
+| Threat model | A short list of how someone could misuse your app, and what stops each one. Writing it down early shows which data and actions need rules. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) and [the big ten](/howtovibe/security/the-big-ten/). |
 | Token | A small piece of text an AI model reads or writes, and the unit it's billed in. It can also mean a login or access string, so check which one a page means. |
 | Worktree | A second folder that shares the same git repo, so you can work on two branches at once without switching. Agents use one each to run tasks in parallel without colliding. See [orchestration](/howtovibe/agents/orchestration/). |
 | WSL (Windows Subsystem for Linux) | A Windows feature that gives you a Linux terminal inside Windows. The course uses it so Windows users can follow the same commands. See [set up your machine](/howtovibe/start/setup-your-machine/). |
