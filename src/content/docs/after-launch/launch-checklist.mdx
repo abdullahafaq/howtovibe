@@ -26,13 +26,13 @@ Go through this checklist against this repo. For each item, say done, not done o
 
 </Prompt>
 
-Paste the list after that prompt, then fix the gaps one at a time. See [Small steps](/howtovibe/prompting/small-steps/).
+Paste the list after that prompt, then fix the gaps one at a time. See [Small steps](/prompting/small-steps/).
 
 ## Plan and scope
 
 <Checklist id="after-launch-launch-checklist-plan" title="Plan and scope">
 
-- There's a short spec that says what v1 does and doesn't. ([Write a spec](/howtovibe/plan/write-a-spec/), [Plan with groundwork](/howtovibe/plan/plan-with-groundwork/))
+- There's a short spec that says what v1 does and doesn't. ([Write a spec](/plan/write-a-spec/), [Plan with groundwork](/plan/plan-with-groundwork/))
 - Everything on the "not in v1" list really is not in the app.
 - The core flow works for a brand new user: sign up, do the main thing, sign out, sign back in.
 
@@ -42,11 +42,11 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 <Checklist id="after-launch-launch-checklist-repo" title="Repo and structure">
 
-- The code is on GitHub and `main` holds the live version. ([Git workflow](/howtovibe/structure/git-workflow/))
+- The code is on GitHub and `main` holds the live version. ([Git workflow](/structure/git-workflow/))
 - The README says what the app is and how to run it locally.
-- `AGENTS.md` (and `CLAUDE.md` if you use Claude Code) matches the real stack and commands. ([AGENTS.md](/howtovibe/structure/agents-md/))
-- The folder structure makes sense to someone new. ([Folder structure](/howtovibe/structure/folder-structure/), [Repo map](/howtovibe/structure/repo-map/))
-- The lockfile is committed. ([Keep it updated](/howtovibe/after-launch/keep-it-updated/))
+- `AGENTS.md` (and `CLAUDE.md` if you use Claude Code) matches the real stack and commands. ([AGENTS.md](/structure/agents-md/))
+- The folder structure makes sense to someone new. ([Folder structure](/structure/folder-structure/), [Repo map](/structure/repo-map/))
+- The lockfile is committed. ([Keep it updated](/after-launch/keep-it-updated/))
 
 </Checklist>
 
@@ -54,9 +54,9 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 <Checklist id="after-launch-launch-checklist-quality" title="Quality checks">
 
-- `lint`, `typecheck`, `test` and `build` pass locally. ([Tests and checks](/howtovibe/structure/tests-and-checks/))
-- CI runs the same checks on every push and pull request, and it's green. ([CI](/howtovibe/ship/ci/))
-- You've read the diff of the last few agent changes yourself. Simon Willison calls review the bottleneck ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). ([Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/))
+- `lint`, `typecheck`, `test` and `build` pass locally. ([Tests and checks](/structure/tests-and-checks/))
+- CI runs the same checks on every push and pull request, and it's green. ([CI](/ship/ci/))
+- You've read the diff of the last few agent changes yourself. Simon Willison calls review the bottleneck ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). ([Reviewing AI code](/prompting/reviewing-ai-code/))
 - Every page has sensible empty, loading and error states.
 - The app works on a phone-sized screen.
 
@@ -66,18 +66,18 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 <Checklist id="after-launch-launch-checklist-security" title="Security">
 
-- `npx vibepatrol` shows no critical or high findings. ([Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/), [vibepatrol](/howtovibe/toolkit/vibepatrol/))
+- `npx vibepatrol` shows no critical or high findings. ([Scan with vibepatrol](/security/scan-with-vibepatrol/), [vibepatrol](/toolkit/vibepatrol/))
 - vibepatrol runs in CI and fails the build on high findings.
-- No secrets in the code or git history, and `.env` files are gitignored. ([Secrets](/howtovibe/security/secrets/))
+- No secrets in the code or git history, and `.env` files are gitignored. ([Secrets](/security/secrets/))
 - No secret uses a public prefix such as `NEXT_PUBLIC_`, `VITE_` or `EXPO_PUBLIC_`.
-- Row Level Security is on for **every** table, with policies, and you've tested that user A can't read user B's data. ([Supabase RLS](/howtovibe/security/supabase-rls/))
-- The Supabase service role (secret) key is only used in server code. ([Ship: Supabase](/howtovibe/ship/supabase/))
-- Sign-in uses a real auth provider, and every server action or API route checks who the user is. ([Auth](/howtovibe/security/auth/))
-- AI calls happen on the server, with rate limits per user. ([AI features](/howtovibe/security/ai-features/))
-- You've walked through the common leaks and know which apply. ([The big ten](/howtovibe/security/the-big-ten/))
-- You know the first three steps if a key leaks. ([I leaked a key](/howtovibe/security/i-leaked-a-key/))
-- Dependabot alerts are on. ([Keep it updated](/howtovibe/after-launch/keep-it-updated/))
-- Any MCP server, skill or plugin you added is one you trust, read-only where possible, and not pointed at production data. ([MCP servers](/howtovibe/extend/mcp/))
+- Row Level Security is on for **every** table, with policies, and you've tested that user A can't read user B's data. ([Supabase RLS](/security/supabase-rls/))
+- The Supabase service role (secret) key is only used in server code. ([Ship: Supabase](/ship/supabase/))
+- Sign-in uses a real auth provider, and every server action or API route checks who the user is. ([Auth](/security/auth/))
+- AI calls happen on the server, with rate limits per user. ([AI features](/security/ai-features/))
+- You've walked through the common leaks and know which apply. ([The big ten](/security/the-big-ten/))
+- You know the first three steps if a key leaks. ([I leaked a key](/security/i-leaked-a-key/))
+- Dependabot alerts are on. ([Keep it updated](/after-launch/keep-it-updated/))
+- Any MCP server, skill or plugin you added is one you trust, read-only where possible, and not pointed at production data. ([MCP servers](/extend/mcp/))
 
 </Checklist>
 
@@ -85,11 +85,11 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 <Checklist id="after-launch-launch-checklist-hosting" title="Hosting and environment">
 
-- The app deploys to production from `main`, not from your laptop. ([Where to host](/howtovibe/ship/where-to-host/), [Vercel](/howtovibe/ship/vercel/), [Cloudflare](/howtovibe/ship/cloudflare/))
-- Production env vars are set in the host's dashboard, separate from preview and local. ([Env vars in production](/howtovibe/ship/env-vars-in-production/))
-- Production has its own database, or you understand the risk if not. ([Ship: Supabase](/howtovibe/ship/supabase/))
+- The app deploys to production from `main`, not from your laptop. ([Where to host](/ship/where-to-host/), [Vercel](/ship/vercel/), [Cloudflare](/ship/cloudflare/))
+- Production env vars are set in the host's dashboard, separate from preview and local. ([Env vars in production](/ship/env-vars-in-production/))
+- Production has its own database, or you understand the risk if not. ([Ship: Supabase](/ship/supabase/))
 - Database changes come from migration files in git, not dashboard clicks.
-- Your domain points at the app and HTTPS works (the padlock shows). ([Domains](/howtovibe/ship/domains/))
+- Your domain points at the app and HTTPS works (the padlock shows). ([Domains](/ship/domains/))
 - Auth redirect URLs include your real domain, not just `localhost`.
 - Sign-up emails arrive and don't land in spam.
 
@@ -99,11 +99,11 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 <Checklist id="after-launch-launch-checklist-money" title="Money">
 
-- Every AI provider has a hard monthly spend limit. ([Costs](/howtovibe/after-launch/costs/))
+- Every AI provider has a hard monthly spend limit. ([Costs](/after-launch/costs/))
 - Auto-reload on AI credits is off or capped.
 - Host and database have a spend cap or budget alert.
 - You've checked the free tier rules that apply to you (idle pausing, non-commercial use).
-- Your coding-tool spending is under control too. ([Costs and limits](/howtovibe/agents/costs-and-limits/))
+- Your coding-tool spending is under control too. ([Costs and limits](/agents/costs-and-limits/))
 
 </Checklist>
 
@@ -111,10 +111,10 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 
 <Checklist id="after-launch-launch-checklist-running" title="Running it">
 
-- Error tracking is set up and a test error reached you. ([Monitoring](/howtovibe/after-launch/monitoring/))
+- Error tracking is set up and a test error reached you. ([Monitoring](/after-launch/monitoring/))
 - An uptime monitor watches the site and a health route.
 - You know where the logs are.
-- You've made a database backup and restored it once. ([Backups](/howtovibe/after-launch/backups/))
+- You've made a database backup and restored it once. ([Backups](/after-launch/backups/))
 - You know how to roll back a bad deploy (redeploy the previous version in your host's dashboard, or revert the commit).
 - `docs/infra/INFRA.md` (or your README) lists where monitoring, logs, backups and billing live.
 
@@ -136,7 +136,7 @@ Paste the list after that prompt, then fix the gaps one at a time. See [Small st
 <Checklist id="after-launch-launch-checklist-after" title="After you launch">
 
 - Watch errors and logs closely for the first few days.
-- Merge Dependabot PRs regularly. ([Keep it updated](/howtovibe/after-launch/keep-it-updated/))
+- Merge Dependabot PRs regularly. ([Keep it updated](/after-launch/keep-it-updated/))
 - Start a `CHANGELOG.md` and add to it with each release.
 - Put a monthly reminder in your calendar: billing pages, `npm audit`, `npx vibepatrol`, backups.
 

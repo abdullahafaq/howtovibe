@@ -36,7 +36,7 @@ diff --git a/src/features/groups/actions.ts b/src/features/groups/actions.ts
 +}
 ```
 
-It's easier in an editor. <Logo name="vscode" label="VS Code" /> and <Logo name="cursor" /> have a Source Control panel with side-by-side changes, and most agent apps like [T3 Code](/howtovibe/agents/t3code/) show each turn's diff.
+It's easier in an editor. <Logo name="vscode" label="VS Code" /> and <Logo name="cursor" /> have a Source Control panel with side-by-side changes, and most agent apps like [T3 Code](/agents/t3code/) show each turn's diff.
 
 ## The five-minute routine
 
@@ -67,10 +67,10 @@ Then run the app and the checks. Reading and running catch different problems.
 
 | Red flag | What it looks like | Why it's bad |
 | --- | --- | --- |
-| Secret in the code | `const key = "sk-ant-••••••••3f2a"` | Anyone who sees the code can use it. [Secrets](/howtovibe/security/secrets/) |
+| Secret in the code | `const key = "sk-ant-••••••••3f2a"` | Anyone who sees the code can use it. [Secrets](/security/secrets/) |
 | Server key sent to the browser | `NEXT_PUBLIC_` or `VITE_` before a secret name | Those prefixes bundle it into the website. |
-| Database rules off | `disable row level security`, or `using (true)` | Anyone can read everyone's data. [Supabase RLS](/howtovibe/security/supabase-rls/) |
-| Checks only in the browser | Hiding a button, no server check | Users can call your API directly. [Auth](/howtovibe/security/auth/) |
+| Database rules off | `disable row level security`, or `using (true)` | Anyone can read everyone's data. [Supabase RLS](/security/supabase-rls/) |
+| Checks only in the browser | Hiding a button, no server check | Users can call your API directly. [Auth](/security/auth/) |
 | Tests deleted or skipped | `it.skip(`, removed `expect` lines | The "fix" was removing the test. |
 | Errors swallowed | `catch (e) {}` | Things fail silently. |
 | Type checks silenced | `as any`, `@ts-ignore` | The checker found a real problem and it got hidden. |
@@ -86,14 +86,14 @@ Auth, payments, database policies, migrations, environment variables and CI dese
 
 ## Let tools help
 
-- **Lint, typecheck and tests** catch broken code. See [Tests and checks](/howtovibe/structure/tests-and-checks/).
-- **<Logo name="vibepatrol" />** scans for the security mistakes AI makes most. Run it before every push, see [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/):
+- **Lint, typecheck and tests** catch broken code. See [Tests and checks](/structure/tests-and-checks/).
+- **<Logo name="vibepatrol" />** scans for the security mistakes AI makes most. Run it before every push, see [Scan with vibepatrol](/security/scan-with-vibepatrol/):
 
   ```bash
   npx vibepatrol
   ```
 
-- **A second agent** that didn't write the code reviews well, because it has no reason to defend it. See [Orchestration](/howtovibe/agents/orchestration/) and the [prompt library](/howtovibe/prompting/prompt-library/).
+- **A second agent** that didn't write the code reviews well, because it has no reason to defend it. See [Orchestration](/agents/orchestration/) and the [prompt library](/prompting/prompt-library/).
 
 Kent Beck's three warning signs: loops, features you didn't ask for, and the agent cheating on tests ([source](https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes)). A reviewer asked to find problems will always find something. Ask for findings sorted by severity, skip style nitpicks, and fix real bugs and security issues first.
 
@@ -107,4 +107,4 @@ Kent Beck's three warning signs: loops, features you didn't ask for, and the age
 
 </Checklist>
 
-Diff, RLS and lint are in the [glossary](/howtovibe/reference/glossary/).
+Diff, RLS and lint are in the [glossary](/reference/glossary/).

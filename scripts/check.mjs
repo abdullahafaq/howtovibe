@@ -6,7 +6,7 @@ import { join, relative } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const DOCS = join(ROOT, "src/content/docs");
-const BASE = "/howtovibe";
+const BASE = "";
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -63,10 +63,6 @@ for (const file of [...pages, ...extra]) {
   for (const m of prose.matchAll(/(?:\]\(|href=["'])(\/[^)"'\s#]*)(#[^)"'\s]*)?/g)) {
     const url = m[1];
     links++;
-    if (!url.startsWith(`${BASE}/`) && url !== BASE) {
-      errors.push(`${rel}  internal link without ${BASE} base: ${url}`);
-      continue;
-    }
     const slug = url.slice(BASE.length).replace(/^\/|\/$/g, "").toLowerCase();
     if (slug && !slugs.has(slug) && !/\.(svg|png|jpg|webp)$/.test(slug)) errors.push(`${rel}  broken link: ${url}`);
   }

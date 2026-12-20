@@ -12,7 +12,7 @@ import Logo from "../../../components/Logo.astro";
 
 <Glance outcome="a Supabase project with the right keys in the right places, schema in migrations, and RLS on." time="About 30 minutes" need="a Supabase account" install="the Supabase CLI, run with npx (nothing stays installed)" />
 
-<Logo name="supabase" /> gives you a <Logo name="postgres" /> database, user logins and file storage without running servers. It is the backend half of the default stack on [Where to host](/howtovibe/ship/where-to-host/).
+<Logo name="supabase" /> gives you a <Logo name="postgres" /> database, user logins and file storage without running servers. It is the backend half of the default stack on [Where to host](/ship/where-to-host/).
 
 Your browser talks to the database directly, so the keys and security rules matter more here than anywhere. Get them wrong and anyone can read your users' data.
 
@@ -46,7 +46,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 SUPABASE_SECRET_KEY=your-secret-key
 ```
 
-Only the first two have the public prefix. The secret key does not. See [Secrets](/howtovibe/security/secrets/).
+Only the first two have the public prefix. The secret key does not. See [Secrets](/security/secrets/).
 
 ## 3. Use migrations
 
@@ -70,7 +70,7 @@ A **migration** is a small SQL file that changes your database. Kept in git, the
    npx supabase migration new create_notes
    ```
 
-   This creates an empty file in `supabase/migrations/`. Put your SQL in it (examples in [Supabase RLS](/howtovibe/security/supabase-rls/)).
+   This creates an empty file in `supabase/migrations/`. Put your SQL in it (examples in [Supabase RLS](/security/supabase-rls/)).
 
 3. **Push it to the live project:**
 
@@ -84,7 +84,7 @@ For local development with `supabase start`, see the [CLI docs](https://supabase
 
 ## 4. RLS on, every table
 
-Every table in `public` needs Row Level Security enabled, plus policies. Without it the publishable key reads everything. Follow [Supabase RLS](/howtovibe/security/supabase-rls/), then scan:
+Every table in `public` needs Row Level Security enabled, plus policies. Without it the publishable key reads everything. Follow [Supabase RLS](/security/supabase-rls/), then scan:
 
 ```bash
 npx vibepatrol
@@ -94,7 +94,7 @@ Rule VP005 flags any table in your migrations created without RLS. Also check th
 
 ## 5. Let your agent help (optional)
 
-Supabase has an official MCP server, which lets your agent read your database and logs. An **MCP server** is a plug-in that gives an agent new abilities (see [MCP servers](/howtovibe/extend/mcp/)).
+Supabase has an official MCP server, which lets your agent read your database and logs. An **MCP server** is a plug-in that gives an agent new abilities (see [MCP servers](/extend/mcp/)).
 
 :::caution[Read-only, one project, never production]
 Supabase's own docs warn that a prompt injection can trick the agent into harmful queries. Add `?read_only=true&project_ref=<ref>` to the server URL, point it at your **development** project, and keep manual approval on. The server URL is `https://mcp.supabase.com/mcp`. Setup per agent: [Supabase MCP docs](https://supabase.com/docs/guides/getting-started/mcp).
@@ -104,10 +104,10 @@ Supabase's own docs warn that a prompt injection can trick the agent into harmfu
 
 At the time of writing (December 2026), Supabase's docs say Free plan projects are paused after a period of low activity (about a week), while paid plans are not. A paused project can be restored from the dashboard for a limited time. Don't run something real on a free project you rarely open. See [Project pausing](https://supabase.com/docs/guides/platform/free-project-pausing).
 
-Backups depend on your plan: check the [pricing page](https://supabase.com/pricing). Either way, keep your schema in migrations, and see [Backups](/howtovibe/after-launch/backups/).
+Backups depend on your plan: check the [pricing page](https://supabase.com/pricing). Either way, keep your schema in migrations, and see [Backups](/after-launch/backups/).
 
 :::tip[Use two projects]
-One for development and one for production, so tests never touch real users. See [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+One for development and one for production, so tests never touch real users. See [Env vars in production](/ship/env-vars-in-production/).
 :::
 
 <Checklist id="ship-supabase" title="Done when">
@@ -119,4 +119,4 @@ One for development and one for production, so tests never touch real users. See
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

@@ -17,12 +17,12 @@ Out of the box, a coding agent reads files and runs commands. You can teach it m
 <Flow
   label="The six ways, from simplest to most powerful"
   items={[
-    { icon: "file-text", label: "Rules file", note: "Notes the agent reads every time", href: "/howtovibe/extend/rules-files/" },
-    { icon: "book-open", label: "Skill", note: "A recipe it loads when needed", href: "/howtovibe/extend/skills/" },
-    { icon: "package", label: "Plugin", note: "A bundle of the other ones", href: "/howtovibe/extend/plugins/" },
-    { icon: "plug", label: "MCP server", note: "A new tool or data source", href: "/howtovibe/extend/mcp/" },
-    { icon: "webhook", label: "Hook", note: "A script that always runs", href: "/howtovibe/extend/subagents-and-hooks/" },
-    { icon: "bot", label: "Subagent", note: "A helper with a fresh start", href: "/howtovibe/extend/subagents-and-hooks/" },
+    { icon: "file-text", label: "Rules file", note: "Notes the agent reads every time", href: "/extend/rules-files/" },
+    { icon: "book-open", label: "Skill", note: "A recipe it loads when needed", href: "/extend/skills/" },
+    { icon: "package", label: "Plugin", note: "A bundle of the other ones", href: "/extend/plugins/" },
+    { icon: "plug", label: "MCP server", note: "A new tool or data source", href: "/extend/mcp/" },
+    { icon: "webhook", label: "Hook", note: "A script that always runs", href: "/extend/subagents-and-hooks/" },
+    { icon: "bot", label: "Subagent", note: "A helper with a fresh start", href: "/extend/subagents-and-hooks/" },
   ]}
 />
 
@@ -37,7 +37,7 @@ Out of the box, a coding agent reads files and runs commands. You can teach it m
 | **Hook** | A script the tool runs automatically at set moments. | A smoke alarm. It doesn't ask the agent. | A rule must never be broken, such as "tests pass before done". | A request in the prompt is enough. |
 | **Subagent** | A second agent with its own clean context that reports back. | Asking a colleague to go and read it for you. | Noisy research or an independent review. | A small task you can do in one go. It costs extra tokens. |
 
-Terms like context and token are in the [glossary](/howtovibe/reference/glossary/).
+Terms like context and token are in the [glossary](/reference/glossary/).
 
 ## Start small
 
@@ -45,12 +45,12 @@ Add things only when a real need shows up. Simon Willison and Armin Ronacher bot
 
 A sensible order for a beginner:
 
-1. A short rules file ([next page](/howtovibe/extend/rules-files/)).
-2. One or two skills you have read ([Skills](/howtovibe/extend/skills/)).
-3. One MCP server, such as docs lookup ([MCP servers](/howtovibe/extend/mcp/)).
-4. Hooks, subagents and parallel agents, once one agent works reliably for you ([Subagents and hooks](/howtovibe/extend/subagents-and-hooks/)).
+1. A short rules file ([next page](/extend/rules-files/)).
+2. One or two skills you have read ([Skills](/extend/skills/)).
+3. One MCP server, such as docs lookup ([MCP servers](/extend/mcp/)).
+4. Hooks, subagents and parallel agents, once one agent works reliably for you ([Subagents and hooks](/extend/subagents-and-hooks/)).
 
-Every add-on costs context: the agent sees a short description of each one in every session ([How agents read](/howtovibe/prompting/how-agents-read/)). More add-ons means slower, pricier and more confused. Anything you install can run commands on your machine, so read [Install safely](/howtovibe/extend/safety/) before you add anything.
+Every add-on costs context: the agent sees a short description of each one in every session ([How agents read](/prompting/how-agents-read/)). More add-ons means slower, pricier and more confused. Anything you install can run commands on your machine, so read [Install safely](/extend/safety/) before you add anything.
 
 :::note[Cursor is now Grok Build]
 Cursor became Grok Build on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build)). See the [Grok Build docs](https://docs.grok.com/build/overview).

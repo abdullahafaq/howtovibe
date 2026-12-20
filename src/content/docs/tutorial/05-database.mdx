@@ -15,7 +15,7 @@ import Logo from "../../../components/Logo.astro";
 
 This is the most important step for safety. Everything happens locally first, in files you can review. Nothing touches a real project yet.
 
-<Logo name="supabase" /> Supabase (which runs <Logo name="postgres" />) lets the browser talk straight to your database with a **publishable key** (the old name was `anon` key). That key is public by design, so the only thing between a stranger and your students' data is **Row Level Security (RLS)**. Missing or sloppy RLS is the number one way vibe-coded Supabase apps leak. Read [Supabase RLS](/howtovibe/security/supabase-rls/) alongside this step.
+<Logo name="supabase" /> Supabase (which runs <Logo name="postgres" />) lets the browser talk straight to your database with a **publishable key** (the old name was `anon` key). That key is public by design, so the only thing between a stranger and your students' data is **Row Level Security (RLS)**. Missing or sloppy RLS is the number one way vibe-coded Supabase apps leak. Read [Supabase RLS](/security/supabase-rls/) alongside this step.
 
 Some rules must also hold when your page code has a bug. "Two people cannot hold the same pod at the same time" cannot be a check-then-save in the app, because two requests can both pass the check. The database must do both in one step.
 
@@ -27,7 +27,7 @@ Some rules must also hold when your page code has a bug. "Two people cannot hold
 | Grant | Which columns and actions a role may use at all, before policies are checked. |
 | Exclusion constraint | Rejects a row that clashes with an existing one, like an overlapping time range on the same pod. |
 
-More in the [glossary](/howtovibe/reference/glossary/).
+More in the [glossary](/reference/glossary/).
 
 ## Set up Supabase locally
 

@@ -60,7 +60,7 @@ Harper Reed has an AI interview him one question at a time and write `spec.md`. 
 
 ### 3. Small steps
 
-One change, test it, then the next. Osmani says big requests produce a jumbled mess ([source](https://addyosmani.com/blog/ai-coding-workflow/)). See [Small steps](/howtovibe/prompting/small-steps/).
+One change, test it, then the next. Osmani says big requests produce a jumbled mess ([source](https://addyosmani.com/blog/ai-coding-workflow/)). See [Small steps](/prompting/small-steps/).
 
 ### 4. Give the agent a way to check itself
 
@@ -72,11 +72,11 @@ Have the agent write tests from expected inputs and outputs, confirm they fail, 
 
 ### 6. Commit as save points
 
-Commit after every working step, and keep tidy-ups and behaviour changes in separate commits ([Osmani](https://addyosmani.com/blog/ai-coding-workflow/), [Willison](https://simonwillison.net/2025/Oct/7/vibe-engineering/)). Your undo button is git ([When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/)).
+Commit after every working step, and keep tidy-ups and behaviour changes in separate commits ([Osmani](https://addyosmani.com/blog/ai-coding-workflow/), [Willison](https://simonwillison.net/2025/Oct/7/vibe-engineering/)). Your undo button is git ([When it goes wrong](/prompting/when-it-goes-wrong/)).
 
 ### 7. Review is the bottleneck
 
-Willison found that how fast he can review limits how much agents help ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Hand agents work you already specified, because it's easier to review. Use a second model for review too ([Reviewing AI code](/howtovibe/prompting/reviewing-ai-code/)).
+Willison found that how fast he can review limits how much agents help ([source](https://simonwillison.net/2025/Oct/5/parallel-coding-agents/)). Hand agents work you already specified, because it's easier to review. Use a second model for review too ([Reviewing AI code](/prompting/reviewing-ai-code/)).
 
 ### 8. A fresh session per task
 
@@ -84,7 +84,7 @@ Clear the conversation between unrelated tasks. Corrected the same thing twice? 
 
 ### 9. Keep the rules file short
 
-Put build commands, conventions and gotchas in `AGENTS.md` or `CLAUDE.md`. Add a line only when the agent repeats a mistake ([Anthropic](https://code.claude.com/docs/en/best-practices), [agents.md](https://agents.md)). See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+Put build commands, conventions and gotchas in `AGENTS.md` or `CLAUDE.md`. Add a line only when the agent repeats a mistake ([Anthropic](https://code.claude.com/docs/en/best-practices), [agents.md](https://agents.md)). See [AGENTS.md and CLAUDE.md](/structure/agents-md/).
 
 ### 10. Harness engineering
 

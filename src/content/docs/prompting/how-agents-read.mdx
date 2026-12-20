@@ -51,10 +51,10 @@ When the window fills, agents **compact**: they swap the old conversation for a 
 
 ## What it reads on its own
 
-- **The rules file.** Nearly every agent reads `AGENTS.md` at your repo root ([agents.md](https://agents.md)). Claude Code reads `CLAUDE.md`, and reads `AGENTS.md` only when there is no `CLAUDE.md`. To use both, put `@AGENTS.md` inside `CLAUDE.md` ([Claude Code memory docs](https://code.claude.com/docs/en/memory.md)). See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
-- **Skill and tool names.** Only a one-line description, not the full instructions. More in [Skills, MCP and plugins](/howtovibe/extend/overview/).
+- **The rules file.** Nearly every agent reads `AGENTS.md` at your repo root ([agents.md](https://agents.md)). Claude Code reads `CLAUDE.md`, and reads `AGENTS.md` only when there is no `CLAUDE.md`. To use both, put `@AGENTS.md` inside `CLAUDE.md` ([Claude Code memory docs](https://code.claude.com/docs/en/memory.md)). See [AGENTS.md and CLAUDE.md](/structure/agents-md/).
+- **Skill and tool names.** Only a one-line description, not the full instructions. More in [Skills, MCP and plugins](/extend/overview/).
 
-Everything else it has to search for, which costs tokens and can pick the wrong files. A clear folder layout and a [repo map](/howtovibe/structure/repo-map/) help it land on the right ones first time.
+Everything else it has to search for, which costs tokens and can pick the wrong files. A clear folder layout and a [repo map](/structure/repo-map/) help it land on the right ones first time.
 
 ## Why agents drift
 
@@ -70,11 +70,11 @@ Drift is when the agent slowly stops doing what you asked: new style, invented f
 
 | Problem | Fix | Read |
 | --- | --- | --- |
-| Doesn't know your rules | Put them in `AGENTS.md`, keep it short | [AGENTS.md](/howtovibe/structure/agents-md/) |
-| Can't find the right files | Clear folders, a repo map | [Folder structure](/howtovibe/structure/folder-structure/) |
-| Vague request | Goal, context, constraints, done when | [The prompt shape](/howtovibe/prompting/the-prompt-shape/) |
-| Task too big | One small change at a time | [Small steps](/howtovibe/prompting/small-steps/) |
-| Noisy, long session | A fresh session per task | [When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/) |
+| Doesn't know your rules | Put them in `AGENTS.md`, keep it short | [AGENTS.md](/structure/agents-md/) |
+| Can't find the right files | Clear folders, a repo map | [Folder structure](/structure/folder-structure/) |
+| Vague request | Goal, context, constraints, done when | [The prompt shape](/prompting/the-prompt-shape/) |
+| Task too big | One small change at a time | [Small steps](/prompting/small-steps/) |
+| Noisy, long session | A fresh session per task | [When it goes wrong](/prompting/when-it-goes-wrong/) |
 
 Start with one habit: **one task, one session.** When a task is committed, clear the conversation and begin the next one fresh. Anthropic and Grok Build (formerly Cursor) both recommend this ([Anthropic](https://code.claude.com/docs/en/best-practices), [Grok Build](https://cursor.com/blog/agent-best-practices)).
 
@@ -104,4 +104,4 @@ A decision in a chat lasts one session. A decision in `docs/` or `AGENTS.md` las
 
 </Checklist>
 
-New words (context window, token, compacting) are in the [glossary](/howtovibe/reference/glossary/).
+New words (context window, token, compacting) are in the [glossary](/reference/glossary/).

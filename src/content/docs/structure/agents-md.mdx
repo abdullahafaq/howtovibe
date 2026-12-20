@@ -31,7 +31,7 @@ Without it you repeat yourself every chat ("use TypeScript", "run the tests"), f
 | <Logo name="opencode" nolink /> | `AGENTS.md` | Falls back to `CLAUDE.md` if there is no `AGENTS.md`. |
 | <Logo name="windsurf" label="Windsurf (Devin Desktop)" nolink /> | `AGENTS.md`, `.devin/rules/` | Docs moved to docs.devin.ai. |
 
-Sources: [Claude Code memory](https://code.claude.com/docs/en/memory), [Codex AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Grok Build rules](https://docs.grok.com/build/agents-window/rules), [Copilot instructions](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions), [Antigravity rules](https://antigravity.google/docs/rules), [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/), [OpenCode rules](https://opencode.ai/docs/rules/). Cursor became Grok Build on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build)). Full per-agent details are on [rules files](/howtovibe/extend/rules-files/).
+Sources: [Claude Code memory](https://code.claude.com/docs/en/memory), [Codex AGENTS.md guide](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [Grok Build rules](https://docs.grok.com/build/agents-window/rules), [Copilot instructions](https://docs.github.com/en/copilot/how-tos/configure-custom-instructions/add-repository-instructions), [Antigravity rules](https://antigravity.google/docs/rules), [Gemini CLI](https://geminicli.com/docs/cli/gemini-md/), [OpenCode rules](https://opencode.ai/docs/rules/). Cursor became Grok Build on 30 November 2026 ([announcement](https://grok.com/news/cursor-is-now-grok-build)). Full per-agent details are on [rules files](/extend/rules-files/).
 
 So the safe plan is: write the real rules in `AGENTS.md`, and add a pointer file only for agents that don't read it.
 
@@ -44,7 +44,7 @@ Claude Code reads this file. The line above imports AGENTS.md so every coding ag
 follows the same rules. Add Claude-only notes below.
 ```
 
-groundwork writes this for you, and specstarter can export an `AGENTS.md` (the "Download AGENTS.md" button on [write a spec](/howtovibe/plan/write-a-spec/)).
+groundwork writes this for you, and specstarter can export an `AGENTS.md` (the "Download AGENTS.md" button on [write a spec](/plan/write-a-spec/)).
 
 <FileTree>
 
@@ -126,12 +126,12 @@ Ask. A short question costs less than a wrong guess.
 - **Say what NOT to do.** Agents follow "Never edit a migration that has run" very well.
 - **Grow it from mistakes.** Add a line only when the agent repeats an error. Mitchell Hashimoto [fixes the harness each time](https://mitchellh.com/writing/my-ai-adoption-journey) instead of just retrying.
 - **Update it when things change.** A stale file misleads the agent with confidence.
-- **Prose can be ignored.** For rules that must never break (like "don't delete the database"), use [hooks or permissions](/howtovibe/extend/safety/), not only a sentence here.
-- **Never paste secrets in it.** It's committed to git. See [git workflow](/howtovibe/structure/git-workflow/).
+- **Prose can be ignored.** For rules that must never break (like "don't delete the database"), use [hooks or permissions](/extend/safety/), not only a sentence here.
+- **Never paste secrets in it.** It's committed to git. See [git workflow](/structure/git-workflow/).
 - **Link to docs, don't dump them in.**
 
 :::tip[Big repos need more than one file]
-Add short cards in each important folder: the [repo map](/howtovibe/structure/repo-map/). For how an agent actually reads this file, see [how agents read](/howtovibe/prompting/how-agents-read/).
+Add short cards in each important folder: the [repo map](/structure/repo-map/). For how an agent actually reads this file, see [how agents read](/prompting/how-agents-read/).
 :::
 
 <Checklist id="structure-agents-md" title="Check yourself">

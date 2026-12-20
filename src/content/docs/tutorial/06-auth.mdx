@@ -14,7 +14,7 @@ import Flow from "../../../components/Flow.astro";
 
 <Glance outcome="students sign in with an emailed link, see real pods from the database, and book and cancel with every rule enforced server-side." time="2 to 3 hours" need="the local Supabase and migrations from step 5" install="supabase-js, @supabase/ssr and zod, with npm" />
 
-Students type their university email, get a link, click it and are signed in. No passwords. The key lesson is where "are you signed in?" is checked: **on the server, every time**, not just in the page you see. Hiding a page from the menu is not security, and browser-only checks can be skipped. Read [Auth](/howtovibe/security/auth/) for background. Never roll your own login. The login uses <Logo name="supabase" /> Auth with the <Logo name="nextjs" /> App Router ([Supabase guide for Next.js](https://supabase.com/docs/guides/auth/server-side/nextjs)).
+Students type their university email, get a link, click it and are signed in. No passwords. The key lesson is where "are you signed in?" is checked: **on the server, every time**, not just in the page you see. Hiding a page from the menu is not security, and browser-only checks can be skipped. Read [Auth](/security/auth/) for background. Never roll your own login. The login uses <Logo name="supabase" /> Auth with the <Logo name="nextjs" /> App Router ([Supabase guide for Next.js](https://supabase.com/docs/guides/auth/server-side/nextjs)).
 
 <Flow
   label="The three rounds"
@@ -57,7 +57,7 @@ Students type their university email, get a link, click it and are signed in. No
 
    Replace the masked value with the key your local copy printed. Keys live in `.env.local`, never in code.
 
-3. **Update `.env.example`** to list the same two names **without values**. See [Secrets](/howtovibe/security/secrets/).
+3. **Update `.env.example`** to list the same two names **without values**. See [Secrets](/security/secrets/).
 
 </Steps>
 

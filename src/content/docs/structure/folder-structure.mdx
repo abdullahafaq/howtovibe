@@ -16,7 +16,7 @@ import Good from "../../../components/Good.astro";
 
 Your folder layout is the first thing an AI agent sees. A tidy one tells it where to put new code. A messy one makes it guess differently each time, so you end up with three places doing the same job.
 
-Picture `utils/`, `helpers/` and `lib/` all holding shared code, and one `components/` folder with 90 files. To "add a button to the booking page" the agent reads half the project, runs out of room (its [context window](/howtovibe/prompting/how-agents-read/)) and starts duplicating code. A clear structure is cheaper than a bigger model.
+Picture `utils/`, `helpers/` and `lib/` all holding shared code, and one `components/` folder with 90 files. To "add a button to the booking page" the agent reads half the project, runs out of room (its [context window](/prompting/how-agents-read/)) and starts duplicating code. A clear structure is cheaper than a bigger model.
 
 ## Two ways to organise
 
@@ -47,7 +47,7 @@ Everything about one thing sits together, so the agent opens one folder and has 
 
 ## A worked example
 
-A small Next.js and Supabase app, a bit like the [tutorial's StudyBuddy](/howtovibe/tutorial/overview/), laid out by feature.
+A small Next.js and Supabase app, a bit like the [tutorial's StudyBuddy](/tutorial/overview/), laid out by feature.
 
 <FileTree>
 
@@ -99,7 +99,7 @@ What to notice:
 - **`src/app/` stays thin.** It maps addresses to pages and hands the work to a feature.
 - **Each feature owns its pieces:** screens, server code, queries and tests side by side.
 - **`components/` and `lib/` are only for things two or more features share.** If only sessions uses it, it lives in `features/sessions/`.
-- **`docs/` holds the plan.** If you ran [groundwork](/howtovibe/plan/plan-with-groundwork/), it already exists.
+- **`docs/` holds the plan.** If you ran [groundwork](/plan/plan-with-groundwork/), it already exists.
 - **`supabase/migrations/` is your database history.** Never edit one that has already run.
 
 Your framework may reserve certain folder names (Next.js, Astro and SvelteKit do). Follow those first and put feature folders inside them.
@@ -112,17 +112,17 @@ Agents also work better when your project is easy to run and read. Armin Ronache
 2. **Name things for what they do.** `session-card.tsx` beats `thing2.tsx`.
 3. **Keep files small.** Past a few hundred lines, an agent edits a file badly.
 4. **Keep depth shallow.** Three or four levels is plenty.
-5. **Write the layout in [`AGENTS.md`](/howtovibe/structure/agents-md/)** so the agent follows it.
+5. **Write the layout in [`AGENTS.md`](/structure/agents-md/)** so the agent follows it.
 
 ## What not to do
 
 - **No `misc/`, `stuff/`, `new/`, `old/` or `utils2/`.** They mean nobody decided where things go.
 - **No source files at the root.** The root is for config and docs.
-- **Don't let the agent reorganise everything at once.** Move one folder at a time, run the [checks](/howtovibe/structure/tests-and-checks/) after each, and commit.
+- **Don't let the agent reorganise everything at once.** Move one folder at a time, run the [checks](/structure/tests-and-checks/) after each, and commit.
 - **Don't keep two folders that do the same job** (`components/` and `ui/`).
-- **Don't commit build output or `node_modules/`.** See [git workflow](/howtovibe/structure/git-workflow/).
+- **Don't commit build output or `node_modules/`.** See [git workflow](/structure/git-workflow/).
 
-When the repo grows and folders get rules of their own, give each a short card: the [repo map](/howtovibe/structure/repo-map/). For a messy inherited repo, groundwork's `/groundwork-map` has a Tidy mode that proposes a cleaner layout as a table of moves and moves nothing until you approve.
+When the repo grows and folders get rules of their own, give each a short card: the [repo map](/structure/repo-map/). For a messy inherited repo, groundwork's `/groundwork-map` has a Tidy mode that proposes a cleaner layout as a table of moves and moves nothing until you approve.
 
 <Checklist id="structure-folder-structure" title="Check yourself">
 

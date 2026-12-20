@@ -35,7 +35,7 @@ Using Neon, Cloudflare D1, Turso or Firebase? Read your provider's backup page a
 
 ## Make your own backup
 
-This works on every plan. You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). If you set it up in [Ship: Supabase](/howtovibe/ship/supabase/), you're ready.
+This works on every plan. You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started). If you set it up in [Ship: Supabase](/ship/supabase/), you're ready.
 
 <Steps>
 
@@ -88,16 +88,16 @@ Do this once now, then every few months.
 
    Type the password in your terminal only. Don't save this command in a file or a chat.
 3. **Check the rows.** Open the Table Editor. Do the row counts roughly match production?
-4. **Check RLS** is still on for every table in the copy (see [Supabase RLS](/howtovibe/security/supabase-rls/)).
+4. **Check RLS** is still on for every table in the copy (see [Supabase RLS](/security/supabase-rls/)).
 5. **Delete the test project.** It holds real user data.
 
 </Steps>
 
-Write the steps you actually used into `docs/infra/INFRA.md` under "Restore the database". groundwork's [infra phase](/howtovibe/toolkit/groundwork/) leaves a heading for it.
+Write the steps you actually used into `docs/infra/INFRA.md` under "Restore the database". groundwork's [infra phase](/toolkit/groundwork/) leaves a heading for it.
 
 ## Two more things
 
-- **Migrations are half a backup.** If your structure lives in `supabase/migrations/*.sql` in git, you can rebuild the empty database any time. It's one more reason never to change tables by clicking in the dashboard. See [Ship: Supabase](/howtovibe/ship/supabase/).
+- **Migrations are half a backup.** If your structure lives in `supabase/migrations/*.sql` in git, you can rebuild the empty database any time. It's one more reason never to change tables by clicking in the dashboard. See [Ship: Supabase](/ship/supabase/).
 - **Uploaded files aren't in the dump.** Files in Supabase Storage, Cloudflare R2 or similar need their own plan. For a small app, accept the risk at first and write it down. Once uploads matter, look at your provider's versioning or copy options.
 
 ## Done when

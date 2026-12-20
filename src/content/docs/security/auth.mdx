@@ -94,7 +94,7 @@ export async function DELETE(
 
 Exact helper names depend on your setup, so ask your agent to follow the current Supabase guide. The shape (who, refuse, allowed?) is what matters.
 
-[RLS policies](/howtovibe/security/supabase-rls/) apply even if your route forgets step 3. Use both.
+[RLS policies](/security/supabase-rls/) apply even if your route forgets step 3. Use both.
 
 Redirecting logged-out users away from `/dashboard` is good UX but **not** security. The data behind the page must still be protected by server checks and RLS, because someone can call your API without loading the page.
 
@@ -133,4 +133,4 @@ Auth is where a confident wrong answer hurts most. After the agent writes it, st
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

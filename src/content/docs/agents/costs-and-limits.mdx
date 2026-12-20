@@ -16,7 +16,7 @@ import Logo from "../../../components/Logo.astro";
 
 AI coding isn't free to run, and the bill depends on how you connect to the model. Prices and allowances change often, so this page has no numbers. Check the official pricing pages (as of December 2026).
 
-Example: <Logo name="claude" label="Claude Code" /> and <Logo name="codex" label="Codex" /> sign in with a plan or an API key. <Logo name="copilot" /> bills through your GitHub plan. Not sure which tool? See [Pick your tools](/howtovibe/agents/pick-your-tools/).
+Example: <Logo name="claude" label="Claude Code" /> and <Logo name="codex" label="Codex" /> sign in with a plan or an API key. <Logo name="copilot" /> bills through your GitHub plan. Not sure which tool? See [Pick your tools](/agents/pick-your-tools/).
 
 ## Two ways to pay
 
@@ -29,10 +29,10 @@ Example: <Logo name="claude" label="Claude Code" /> and <Logo name="codex" label
 
 A token is a small chunk of text, roughly a few characters. You pay for tokens in (your prompt, files read, the conversation so far) and tokens out. Long sessions cost more because the whole conversation is re-sent every turn.
 
-For learning, a subscription is usually safer: the worst case is "wait for the reset". [T3 Code](/howtovibe/agents/t3code/) uses the plans you already have.
+For learning, a subscription is usually safer: the worst case is "wait for the reset". [T3 Code](/agents/t3code/) uses the plans you already have.
 
 :::danger[API keys can run up real bills]
-An API key is a password that spends money. Set a spending limit in the provider's console, never commit the key to git, and never put it in frontend code. See [Secrets](/howtovibe/security/secrets/) and [AI features](/howtovibe/security/ai-features/).
+An API key is a password that spends money. Set a spending limit in the provider's console, never commit the key to git, and never put it in frontend code. See [Secrets](/security/secrets/) and [AI features](/security/ai-features/).
 :::
 
 ## Rate limits and usage limits
@@ -65,20 +65,20 @@ Big models, many parallel agents and huge contexts use the allowance fastest. Ex
 </Good>
 </Compare>
 
-1. **Small tasks, fresh sessions.** A huge old conversation is the number one waste ([Small steps](/howtovibe/prompting/small-steps/)).
-2. **Right-size the model** ([Models](/howtovibe/agents/models/)).
+1. **Small tasks, fresh sessions.** A huge old conversation is the number one waste ([Small steps](/prompting/small-steps/)).
+2. **Right-size the model** ([Models](/agents/models/)).
 3. **Point, don't dump.** Name the files.
 4. **Plan before building.** A wrong build is paid for twice. A wrong plan is cheap to fix.
-5. **Stop doom loops** ([When it goes wrong](/howtovibe/prompting/when-it-goes-wrong/)).
+5. **Stop doom loops** ([When it goes wrong](/prompting/when-it-goes-wrong/)).
 6. **Fewer add-ons.** Each skill, plugin or MCP server adds text to every turn.
-7. **Limit parallel agents** ([Orchestration](/howtovibe/agents/orchestration/)).
+7. **Limit parallel agents** ([Orchestration](/agents/orchestration/)).
 8. **Check your usage.** Claude Code has usage commands, see its [costs docs](https://code.claude.com/docs/en/costs). Other tools have a usage page in account settings.
 
 ## Free and cheap options
 
 Many tools have free tiers, student offers or trials. [OpenCode](https://opencode.ai/docs/) is open source and can run against many providers. Free Gemini CLI users were moved to Antigravity's `agy` CLI ([README](https://github.com/google-gemini/gemini-cli)). These come and go, so search the official page for "students" or "free tier" and read the limits. Don't enter a card for a "free trial" without checking how to cancel.
 
-Your launched app has its own bills: hosting, database and any AI calls your users trigger. That's covered in [After launch: costs](/howtovibe/after-launch/costs/).
+Your launched app has its own bills: hosting, database and any AI calls your users trigger. That's covered in [After launch: costs](/after-launch/costs/).
 
 <Checklist id="agents-costs-and-limits" title="Check yourself">
 

@@ -22,7 +22,7 @@ You answer six short questions, mostly by clicking, and specstarter writes a spe
 
 ## Why it exists
 
-Type "make me an app for booking tutors" and the AI guesses everything: who uses it, which pages, what's stored, which stack, how big v1 is. It guesses big. You get payments nobody asked for, an admin panel, three frameworks and an API key in the frontend. That's a vague brief, not bad AI. [Why plan](/howtovibe/plan/why-plan/) goes deeper.
+Type "make me an app for booking tutors" and the AI guesses everything: who uses it, which pages, what's stored, which stack, how big v1 is. It guesses big. You get payments nobody asked for, an admin panel, three frameworks and an API key in the frontend. That's a vague brief, not bad AI. [Why plan](/plan/why-plan/) goes deeper.
 
 ## The six steps
 
@@ -59,14 +59,14 @@ The last screen says **Your spec is ready**.
 |---|---|
 | **Copy spec** | Copies it, ready to paste as your first message. |
 | **Download .md** | Saves a Markdown file named after your project. |
-| **AGENTS.md** | A short file (under 60 lines) of standing rules for your repo root that points to `SPEC.md`. Nearly every agent reads this file ([agents.md](https://agents.md)). See [AGENTS.md](/howtovibe/structure/agents-md/). |
+| **AGENTS.md** | A short file (under 60 lines) of standing rules for your repo root that points to `SPEC.md`. Nearly every agent reads this file ([agents.md](https://agents.md)). See [AGENTS.md](/structure/agents-md/). |
 
 Below the buttons is a short guide to using them.
 
 The spec has these sections: Product, Pages, Data model, Stack, Out of scope for v1, How to work, Build plan, Non-negotiables and Definition of done. Each stops a specific way AI tools go wrong, and the [prompt design doc](https://github.com/abdullahafaq/specstarter/blob/main/docs/PROMPT-DESIGN.md) explains them.
 
-- **How to work** is the loop for every task: plan the files, make the smallest change, run lint, typecheck, tests and the app, then summarise the diff and stop for your review and commit. It keeps a `TODO.md`, does one task per session, and stops after the same error twice. This is the [small steps](/howtovibe/prompting/small-steps/) lesson.
-- **Build plan** is T1 project setup, T2 walking skeleton, one task per page, a security pass with `npx vibepatrol`, and deploy. Every task has a checkable "Done when", in the shape taught in [the prompt shape](/howtovibe/prompting/the-prompt-shape/).
+- **How to work** is the loop for every task: plan the files, make the smallest change, run lint, typecheck, tests and the app, then summarise the diff and stop for your review and commit. It keeps a `TODO.md`, does one task per session, and stops after the same error twice. This is the [small steps](/prompting/small-steps/) lesson.
+- **Build plan** is T1 project setup, T2 walking skeleton, one task per page, a security pass with `npx vibepatrol`, and deploy. Every task has a checkable "Done when", in the shape taught in [the prompt shape](/prompting/the-prompt-shape/).
 
 ## How to use it
 
@@ -83,7 +83,7 @@ Anyone you send a share link to can read your answers, so keep private details o
 
 ## With groundwork
 
-specstarter gives a good first brief in two minutes. [groundwork](/howtovibe/toolkit/groundwork/) does the full professional kickoff by interviewing you. Make the spec first, start `/groundwork`, and paste it when it asks what you're building. See [The toolkit](/howtovibe/toolkit/overview/) for the comparison.
+specstarter gives a good first brief in two minutes. [groundwork](/toolkit/groundwork/) does the full professional kickoff by interviewing you. Make the spec first, start `/groundwork`, and paste it when it asks what you're building. See [The toolkit](/toolkit/overview/) for the comparison.
 
 ## Run it locally (optional)
 
@@ -98,7 +98,7 @@ npm run dev
 
 Every wizard option is plain data in `src/data/`, so adding an app type is one object in an array. See the [customising guide](https://github.com/abdullahafaq/specstarter/blob/main/docs/CUSTOMISING.md). Teachers can fork it for a course.
 
-For a step-by-step walkthrough see [Write a spec](/howtovibe/plan/write-a-spec/), or see it on a real app in [Tutorial: spec](/howtovibe/tutorial/01-spec/).
+For a step-by-step walkthrough see [Write a spec](/plan/write-a-spec/), or see it on a real app in [Tutorial: spec](/tutorial/01-spec/).
 
 ## Check yourself
 

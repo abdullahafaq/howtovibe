@@ -23,9 +23,9 @@ Every page here also exists as plain text, without the menus and styling, so an 
 
 | Address | What it is |
 | --- | --- |
-| [`/howtovibe/llms.txt`](https://abdullahafaq.github.io/howtovibe/llms.txt) | The index: every lesson in order, with one line on each. Start here. |
-| [`/howtovibe/llms-full.txt`](https://abdullahafaq.github.io/howtovibe/llms-full.txt) | The whole course in one file. |
-| Any lesson address ending in `.md` | One lesson. This page is [`/howtovibe/start/learn-with-your-agent.md`](https://abdullahafaq.github.io/howtovibe/start/learn-with-your-agent.md). |
+| [`/llms.txt`](https://howtovibe.iabd.dev/llms.txt) | The index: every lesson in order, with one line on each. Start here. |
+| [`/llms-full.txt`](https://howtovibe.iabd.dev/llms-full.txt) | The whole course in one file. |
+| Any lesson address ending in `.md` | One lesson. This page is [`/start/learn-with-your-agent.md`](https://howtovibe.iabd.dev/start/learn-with-your-agent.md). |
 
 ## Set it up
 
@@ -48,7 +48,7 @@ Every page here also exists as plain text, without the menus and styling, so an 
 <Prompt title="Make your agent your tutor">
 
 ```md
-Read https://abdullahafaq.github.io/howtovibe/llms.txt. It is a course on building apps with AI coding agents, and each link is one lesson in plain Markdown.
+Read https://howtovibe.iabd.dev/llms.txt. It is a course on building apps with AI coding agents, and each link is one lesson in plain Markdown.
 
 Be my tutor for this course:
 - First ask what I already know and what I want to build.
@@ -62,14 +62,14 @@ Keep a file called PROGRESS.md in this folder with the lessons I have finished, 
 
 </Prompt>
 
-The `PROGRESS.md` file matters. Agents forget everything between sessions (the [How agents read your project](/howtovibe/prompting/how-agents-read/) lesson explains why), so the file is how it knows where you stopped. Next time, say "Read PROGRESS.md and continue the course".
+The `PROGRESS.md` file matters. Agents forget everything between sessions (the [How agents read your project](/prompting/how-agents-read/) lesson explains why), so the file is how it knows where you stopped. Next time, say "Read PROGRESS.md and continue the course".
 
 ## If your agent can't read web pages
 
 Download the course and point the agent at the file instead.
 
 ```bash
-curl -o howtovibe.md https://abdullahafaq.github.io/howtovibe/llms-full.txt
+curl -o howtovibe.md https://howtovibe.iabd.dev/llms-full.txt
 ```
 
 Then use the same prompt, but start with "Read howtovibe.md" instead of the web address. In a chat app, upload the file.
@@ -81,7 +81,7 @@ You don't have to take the whole course this way. When one page confuses you, gi
 <Prompt title="Explain one lesson">
 
 ```md
-Read https://abdullahafaq.github.io/howtovibe/<chapter>/<lesson>.md and explain it to me like I have never coded. Then give me one small exercise to try in this folder.
+Read https://howtovibe.iabd.dev/<chapter>/<lesson>.md and explain it to me like I have never coded. Then give me one small exercise to try in this folder.
 ```
 
 </Prompt>

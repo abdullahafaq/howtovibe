@@ -22,7 +22,7 @@ groundwork starts your project the way a senior engineer would. It asks plain-En
 <Tool name="groundwork" for="Works with" href="https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md">Any agent. It is packaged for <Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, Grok Build, Copilot CLI, Antigravity and Gemini CLI, and `npx skills` covers OpenCode and many more. The skills are plain Markdown in the open [Agent Skills](https://agentskills.io) format.</Tool>
 </Tools>
 
-Most beginner projects die because nobody decided what the thing was, which stack it used or what done looked like, so the AI kept guessing. groundwork runs that "day zero" with you. At the Beginner explain level it explains every term (PRD, ADR, RLS, CI) the first time it appears. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) for the full walkthrough.
+Most beginner projects die because nobody decided what the thing was, which stack it used or what done looked like, so the AI kept guessing. groundwork runs that "day zero" with you. At the Beginner explain level it explains every term (PRD, ADR, RLS, CI) the first time it appears. See [plan with groundwork](/plan/plan-with-groundwork/) for the full walkthrough.
 
 ## Install
 
@@ -86,7 +86,7 @@ npx skills add abdullahafaq/groundwork
 </TabItem>
 </Tabs>
 
-Start it by saying "I have an app idea, help me start it properly", or run the `groundwork` skill from your agent's skill picker. In Claude Code the skill is `/groundwork:groundwork`. Details, update and uninstall steps are in the [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md), which also says which routes have not been tested end to end yet. See [plan with groundwork](/howtovibe/plan/plan-with-groundwork/) for the walkthrough.
+Start it by saying "I have an app idea, help me start it properly", or run the `groundwork` skill from your agent's skill picker. In Claude Code the skill is `/groundwork:groundwork`. Details, update and uninstall steps are in the [install guide](https://github.com/abdullahafaq/groundwork/blob/main/docs/INSTALL.md), which also says which routes have not been tested end to end yet. See [plan with groundwork](/plan/plan-with-groundwork/) for the walkthrough.
 
 ## The seven phases
 
@@ -132,7 +132,7 @@ The names above are the short form. In Claude Code, skills carry the plugin name
 | Mode | **Guided** stops after each phase to approve, change or skip. **Express** asks only what it must, lists its assumptions, and shows one combined summary at the end. It still asks before installs, `git init` and overwriting files. |
 | Explain level | **Beginner** explains every term. **Experienced** skips that. |
 
-If you already have a `SPEC.md` from [specstarter](/howtovibe/plan/write-a-spec/), the brief phase imports it instead of asking again.
+If you already have a `SPEC.md` from [specstarter](/plan/write-a-spec/), the brief phase imports it instead of asking again.
 
 Each phase reads the ones before it, so the stack matches the design, every threat has a fix and every roadmap task points back to a PRD feature. Progress lives in `docs/HANDBOOK.md`, so you can close the chat and resume later.
 
@@ -156,11 +156,11 @@ docs/roadmap/ROADMAP.md         milestones M0, M1 and tasks like M0.1
 
 The first task comes as a prompt: "Read AGENTS.md, then do task M0.1 from docs/roadmap/ROADMAP.md."
 
-There's a worked example, [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), the same app the [tutorial](/howtovibe/tutorial/overview/) builds.
+There's a worked example, [examples/studybuddy](https://github.com/abdullahafaq/groundwork/tree/main/examples/studybuddy), the same app the [tutorial](/tutorial/overview/) builds.
 
-- **Plan:** phases 1 to 5 and 7 write the planning docs. See [PRD, design and architecture](/howtovibe/plan/prd-design-architecture/).
-- **Structure:** the scaffold writes your `AGENTS.md`, and `/groundwork-map` builds the [repo map](/howtovibe/structure/repo-map/).
-- **Check:** the CI file it writes runs [vibepatrol](/howtovibe/toolkit/vibepatrol/) on every push.
+- **Plan:** phases 1 to 5 and 7 write the planning docs. See [PRD, design and architecture](/plan/prd-design-architecture/).
+- **Structure:** the scaffold writes your `AGENTS.md`, and `/groundwork-map` builds the [repo map](/structure/repo-map/).
+- **Check:** the CI file it writes runs [vibepatrol](/toolkit/vibepatrol/) on every push.
 
 ## Honest limits
 
@@ -170,7 +170,7 @@ Read them, especially the "not in v1" list and the threat model, and fix what's 
 
 - It only works well if you answer honestly. Vague answers give vague documents.
 
-**specstarter or groundwork?** Use [specstarter](/howtovibe/toolkit/specstarter/) for a small project or quick experiment. Use groundwork when the project matters, lasts more than a few weeks, or has other people on it. The [toolkit overview](/howtovibe/toolkit/overview/) compares all three.
+**specstarter or groundwork?** Use [specstarter](/toolkit/specstarter/) for a small project or quick experiment. Use groundwork when the project matters, lasts more than a few weeks, or has other people on it. The [toolkit overview](/toolkit/overview/) compares all three.
 
 ## Check yourself
 

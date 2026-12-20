@@ -25,9 +25,9 @@ Think of a house key dropped in the street. Wiping the pavement doesn't help: yo
 
 1. **Rotate the key** at the provider (table below). Create a new one, then delete or disable the old one.
 
-2. **Store the new key safely** in `.env.local` (git-ignored) and your host's secret settings. Never back in the code. See [Secrets](/howtovibe/security/secrets/).
+2. **Store the new key safely** in `.env.local` (git-ignored) and your host's secret settings. Never back in the code. See [Secrets](/security/secrets/).
 
-3. **Redeploy** so your live app uses the new key. See [Env vars in production](/howtovibe/ship/env-vars-in-production/).
+3. **Redeploy** so your live app uses the new key. See [Env vars in production](/ship/env-vars-in-production/).
 
 4. **Check usage and billing** for the last few days. Look for spikes, regions you don't use or models you never call.
 
@@ -58,8 +58,8 @@ A Firebase web API key (starting `AIza` in your Firebase config) is designed to 
 Keys can also leak through the agent. Check these too:
 
 - **A chat or log.** If you pasted the key into an AI chat, treat it as leaked and rotate it.
-- **A config file.** A token written into an MCP or plugin config file that you committed. Move it to an environment variable. See [MCP servers](/howtovibe/extend/mcp/).
-- **A skill or MCP server you didn't write.** If you installed something untrusted that could read your files, rotate every key it could have seen. See [safety](/howtovibe/extend/safety/).
+- **A config file.** A token written into an MCP or plugin config file that you committed. Move it to an environment variable. See [MCP servers](/extend/mcp/).
+- **A skill or MCP server you didn't write.** If you installed something untrusted that could read your files, rotate every key it could have seen. See [safety](/extend/safety/).
 
 ## Then clean up git
 
@@ -71,7 +71,7 @@ To remove a whole file such as a committed `.env` from every commit:
 git filter-repo --invert-paths --path .env
 ```
 
-GitHub can still hold old commits in pull requests and forks. Follow [Removing sensitive data from a repository](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). Then scan again (see [Scan with vibepatrol](/howtovibe/security/scan-with-vibepatrol/)):
+GitHub can still hold old commits in pull requests and forks. Follow [Removing sensitive data from a repository](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository). Then scan again (see [Scan with vibepatrol](/security/scan-with-vibepatrol/)):
 
 ```bash
 npx vibepatrol
@@ -79,7 +79,7 @@ npx vibepatrol
 
 ## Stop it happening again
 
-- Run `npx vibepatrol` before you push, or add it to [CI](/howtovibe/ship/ci/).
+- Run `npx vibepatrol` before you push, or add it to [CI](/ship/ci/).
 - Never give a secret a public prefix like `NEXT_PUBLIC_` or `VITE_` (VP002).
 - Keep `.env*` in `.gitignore` (VP003).
 - Turn on [GitHub secret scanning and push protection](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning). It blocks many known key formats at push time.
@@ -94,4 +94,4 @@ npx vibepatrol
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

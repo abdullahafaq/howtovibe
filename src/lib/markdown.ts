@@ -3,7 +3,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { brand } from "./icons";
 
-export const SITE = "https://abdullahafaq.github.io/howtovibe";
+export const SITE = "https://howtovibe.iabd.dev";
 
 /** The day this build ran, shown as "Course last updated". */
 export const UPDATED = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -66,7 +66,7 @@ function prose(text: string): string {
       return label ? `**${label}**` : "";
     })
     .replace(/<\/?[A-Z][A-Za-z]*\b[^>]*>/g, "")
-    .replace(/\]\(\/howtovibe\/([^)]*)\)/g, (_, p: string) => `](${SITE}/${p})`);
+    .replace(/\]\(\/(?!\/)([^)]*)\)/g, (_, p: string) => `](${SITE}/${p})`);
 }
 
 /** The page body as Markdown, with a title and source line on top. */

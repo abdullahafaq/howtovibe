@@ -24,27 +24,27 @@ The app is **StudyBuddy**. Uni students book a library study pod and open the bo
 <Flow
   label="The eight tutorial steps"
   items={[
-    { icon: "file-text", label: "1. Spec", note: "Six short steps in specstarter", href: "/howtovibe/tutorial/01-spec/" },
-    { icon: "clipboard-list", label: "2. Plan", note: "PRD, design, roadmap", href: "/howtovibe/tutorial/02-plan/" },
-    { icon: "boxes", label: "3. Scaffold", note: "App, rules file, GitHub", href: "/howtovibe/tutorial/03-scaffold/" },
-    { icon: "repeat", label: "4. Build loop", note: "Plan, change, run, review", href: "/howtovibe/tutorial/04-build-loop/" },
-    { icon: "database", label: "5. Database", note: "Tables and RLS", href: "/howtovibe/tutorial/05-database/" },
-    { icon: "key-round", label: "6. Auth", note: "Magic link and booking", href: "/howtovibe/tutorial/06-auth/" },
-    { icon: "shield-check", label: "7. Secure", note: "Scan and CI", href: "/howtovibe/tutorial/07-secure/" },
-    { icon: "rocket", label: "8. Deploy", note: "Supabase and Vercel", href: "/howtovibe/tutorial/08-deploy/" },
+    { icon: "file-text", label: "1. Spec", note: "Six short steps in specstarter", href: "/tutorial/01-spec/" },
+    { icon: "clipboard-list", label: "2. Plan", note: "PRD, design, roadmap", href: "/tutorial/02-plan/" },
+    { icon: "boxes", label: "3. Scaffold", note: "App, rules file, GitHub", href: "/tutorial/03-scaffold/" },
+    { icon: "repeat", label: "4. Build loop", note: "Plan, change, run, review", href: "/tutorial/04-build-loop/" },
+    { icon: "database", label: "5. Database", note: "Tables and RLS", href: "/tutorial/05-database/" },
+    { icon: "key-round", label: "6. Auth", note: "Magic link and booking", href: "/tutorial/06-auth/" },
+    { icon: "shield-check", label: "7. Secure", note: "Scan and CI", href: "/tutorial/07-secure/" },
+    { icon: "rocket", label: "8. Deploy", note: "Supabase and Vercel", href: "/tutorial/08-deploy/" },
   ]}
 />
 
 | Step | Tool | Roughly |
 |---|---|---|
-| [1. Spec](/howtovibe/tutorial/01-spec/) | specstarter | 15 minutes |
-| [2. Plan](/howtovibe/tutorial/02-plan/) | groundwork | 1 to 2 hours |
-| [3. Scaffold](/howtovibe/tutorial/03-scaffold/) | groundwork, git | 1 hour |
-| [4. Build loop](/howtovibe/tutorial/04-build-loop/) | your agent | 1 hour |
-| [5. Database](/howtovibe/tutorial/05-database/) | Supabase CLI | 2 hours |
-| [6. Auth](/howtovibe/tutorial/06-auth/) | your agent | 2 to 3 hours |
-| [7. Secure](/howtovibe/tutorial/07-secure/) | vibepatrol | 1 hour |
-| [8. Deploy](/howtovibe/tutorial/08-deploy/) | Vercel, Supabase | 1 to 2 hours |
+| [1. Spec](/tutorial/01-spec/) | specstarter | 15 minutes |
+| [2. Plan](/tutorial/02-plan/) | groundwork | 1 to 2 hours |
+| [3. Scaffold](/tutorial/03-scaffold/) | groundwork, git | 1 hour |
+| [4. Build loop](/tutorial/04-build-loop/) | your agent | 1 hour |
+| [5. Database](/tutorial/05-database/) | Supabase CLI | 2 hours |
+| [6. Auth](/tutorial/06-auth/) | your agent | 2 to 3 hours |
+| [7. Secure](/tutorial/07-secure/) | vibepatrol | 1 hour |
+| [8. Deploy](/tutorial/08-deploy/) | Vercel, Supabase | 1 to 2 hours |
 
 Times are for a beginner going carefully. Each step ends in a state that works, so you can stop anywhere.
 
@@ -59,7 +59,7 @@ Times are for a beginner going carefully. Each step ends in a state that works, 
 <Tool name="vibepatrol" for="Safety scan" href="https://github.com/abdullahafaq/vibepatrol">Catches leaked keys and missing access rules.</Tool>
 </Tools>
 
-Why this stack: [Pick a stack](/howtovibe/plan/pick-a-stack/). Cloudflare is a good alternative host, covered at the end of [step 8](/howtovibe/tutorial/08-deploy/).
+Why this stack: [Pick a stack](/plan/pick-a-stack/). Cloudflare is a good alternative host, covered at the end of [step 8](/tutorial/08-deploy/).
 
 ## What you will build
 
@@ -82,13 +82,13 @@ An agent writes different code every run. So the tutorial shows the prompt, what
 
 <Steps>
 
-1. **Set up your machine.** A terminal, <Logo name="node" /> (current LTS), <Logo name="git" /> and an editor such as <Logo name="vscode" />: [Set up your machine](/howtovibe/start/setup-your-machine/).
+1. **Set up your machine.** A terminal, <Logo name="node" /> (current LTS), <Logo name="git" /> and an editor such as <Logo name="vscode" />: [Set up your machine](/start/setup-your-machine/).
 
 2. **Make free accounts.** <Logo name="github" />, <Logo name="supabase" /> and <Logo name="vercel" />. Sign up to the last two with GitHub.
 
-3. **Pick a coding agent.** A coding agent is an AI that reads and edits your files and runs commands. Any of these works: <Logo name="claude" /> ([docs](https://code.claude.com/docs/en/overview)), <Logo name="codex" /> ([docs](https://learn.chatgpt.com/docs)), <Logo name="cursor" /> (formerly Cursor) ([docs](https://docs.grok.com/build/overview)), <Logo name="copilot" /> ([docs](https://docs.github.com/en/copilot)) or <Logo name="antigravity" /> ([docs](https://antigravity.google/docs)). The prompts work in all of them. groundwork installs in all of them too. See [Pick your tools](/howtovibe/agents/pick-your-tools/).
+3. **Pick a coding agent.** A coding agent is an AI that reads and edits your files and runs commands. Any of these works: <Logo name="claude" /> ([docs](https://code.claude.com/docs/en/overview)), <Logo name="codex" /> ([docs](https://learn.chatgpt.com/docs)), <Logo name="cursor" /> (formerly Cursor) ([docs](https://docs.grok.com/build/overview)), <Logo name="copilot" /> ([docs](https://docs.github.com/en/copilot)) or <Logo name="antigravity" /> ([docs](https://antigravity.google/docs)). The prompts work in all of them. groundwork installs in all of them too. See [Pick your tools](/agents/pick-your-tools/).
 
-4. **Learn the basic commands.** [Terminal and git basics](/howtovibe/start/terminal-and-git-basics/). You do not need SQL, TypeScript or hosting knowledge.
+4. **Learn the basic commands.** [Terminal and git basics](/start/terminal-and-git-basics/). You do not need SQL, TypeScript or hosting knowledge.
 
 </Steps>
 

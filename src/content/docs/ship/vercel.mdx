@@ -20,7 +20,7 @@ Two things catch beginners: secrets set in the wrong place, and using the free p
 
 <Steps>
 
-1. **Push your project to GitHub.** See [Git workflow](/howtovibe/structure/git-workflow/).
+1. **Push your project to GitHub.** See [Git workflow](/structure/git-workflow/).
 
 2. **Create a project.** Make a Vercel account and choose **Add New, Project**.
 
@@ -45,20 +45,20 @@ From then on, every push to your main branch deploys to production.
 In **Project Settings, Environment Variables**, add each name and value and choose where it applies. Use a **different** Supabase project or test keys for Preview, so a pull request can never touch real user data. Mark secrets as **Sensitive** where Vercel offers it, which hides the value after you save.
 
 :::caution[Prefix rule]
-A name starting with `NEXT_PUBLIC_` is copied into browser code. Never use it on a secret. See [Secrets](/howtovibe/security/secrets/).
+A name starting with `NEXT_PUBLIC_` is copied into browser code. Never use it on a secret. See [Secrets](/security/secrets/).
 :::
 
-Changing a variable only affects new deployments, so redeploy after you change one. More in [Env vars in production](/howtovibe/ship/env-vars-in-production/) and [Vercel environment variables](https://vercel.com/docs/environment-variables).
+Changing a variable only affects new deployments, so redeploy after you change one. More in [Env vars in production](/ship/env-vars-in-production/) and [Vercel environment variables](https://vercel.com/docs/environment-variables).
 
 ## Preview deploys
 
-Every pull request gets its own temporary live copy with its own link. Use it to check a change in a real browser before you merge, and to share work in progress. Tell your agent to open a pull request per task and look at the preview. See [Git workflow](/howtovibe/structure/git-workflow/).
+Every pull request gets its own temporary live copy with its own link. Use it to check a change in a real browser before you merge, and to share work in progress. Tell your agent to open a pull request per task and look at the preview. See [Git workflow](/structure/git-workflow/).
 
 ## The Hobby plan
 
 Vercel's free plan is called Hobby. At the time of writing (December 2026) it is meant for personal, non-commercial use. If your app earns money or is for a company, check the plan terms and likely move to a paid plan. Read the [Hobby plan page](https://vercel.com/docs/plans/hobby) and [fair use guidelines](https://vercel.com/docs/limits/fair-use-guidelines).
 
-Vercel can also pause a Hobby account that goes over its included usage, so watch your usage page. See [Costs](/howtovibe/after-launch/costs/).
+Vercel can also pause a Hobby account that goes over its included usage, so watch your usage page. See [Costs](/after-launch/costs/).
 
 <Checklist id="ship-vercel" title="Done when">
 
@@ -69,4 +69,4 @@ Vercel can also pause a Hobby account that goes over its included usage, so watc
 
 </Checklist>
 
-New words are in the [glossary](/howtovibe/reference/glossary/).
+New words are in the [glossary](/reference/glossary/).

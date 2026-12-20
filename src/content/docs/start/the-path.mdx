@@ -19,17 +19,17 @@ Every app you build with AI goes through the same steps, whether you notice or n
 <Flow
   label="Idea to running app"
   items={[
-    { icon: "file-text", label: "1. Spec", note: "What, for whom, and what not", href: "/howtovibe/plan/write-a-spec/" },
-    { icon: "clipboard-list", label: "2. Plan", note: "PRD, design, stack, roadmap", href: "/howtovibe/plan/why-plan/" },
-    { icon: "folder-tree", label: "3. Structure", note: "Folders, AGENTS.md, git, tests", href: "/howtovibe/structure/folder-structure/" },
-    { icon: "hammer", label: "4. Build loop", note: "Small prompt, run, review, commit", href: "/howtovibe/prompting/how-agents-read/" },
-    { icon: "shield-check", label: "5. Check", note: "Scan for leaked keys and open data", href: "/howtovibe/security/the-big-ten/" },
-    { icon: "rocket", label: "6. Ship", note: "Host, database, domain, CI", href: "/howtovibe/ship/where-to-host/" },
-    { icon: "activity", label: "7. Run", note: "Monitoring, backups, spending cap", href: "/howtovibe/after-launch/monitoring/" },
+    { icon: "file-text", label: "1. Spec", note: "What, for whom, and what not", href: "/plan/write-a-spec/" },
+    { icon: "clipboard-list", label: "2. Plan", note: "PRD, design, stack, roadmap", href: "/plan/why-plan/" },
+    { icon: "folder-tree", label: "3. Structure", note: "Folders, AGENTS.md, git, tests", href: "/structure/folder-structure/" },
+    { icon: "hammer", label: "4. Build loop", note: "Small prompt, run, review, commit", href: "/prompting/how-agents-read/" },
+    { icon: "shield-check", label: "5. Check", note: "Scan for leaked keys and open data", href: "/security/the-big-ten/" },
+    { icon: "rocket", label: "6. Ship", note: "Host, database, domain, CI", href: "/ship/where-to-host/" },
+    { icon: "activity", label: "7. Run", note: "Monitoring, backups, spending cap", href: "/after-launch/monitoring/" },
   ]}
 />
 
-Step 7 covers monitoring, backups, a spending cap and updates ([After launch](/howtovibe/after-launch/monitoring/)). The build loop repeats for every task.
+Step 7 covers monitoring, backups, a spending cap and updates ([After launch](/after-launch/monitoring/)). The build loop repeats for every task.
 
 The habit behind the whole path: plan first, work in small steps, and give the agent a way to check its work. Simon Willison and Harper Reed describe the same loop ([Reed's workflow](https://harper.blog/2025/02/16/my-llm-codegen-workflow-atm/)).
 
@@ -38,7 +38,7 @@ The habit behind the whole path: plan first, work in small steps, and give the a
 1. **Spec.** A short written description: what the app does, who uses it, its pages, its data, its stack and what you're *not* building yet. It turns "make me an app" into a brief the AI can follow.
 2. **Plan.** For anything bigger than a weekend project: a product brief, a design, an architecture, a list of what could go wrong, and a roadmap of small tasks.
 3. **Structure.** Set up the repo (your project folder, tracked by git): sensible folders, an `AGENTS.md` of rules the AI reads every task, git, and automatic checks.
-4. **Build loop.** One small task at a time: write a clear prompt, let the agent make a small change, run it, read what changed, commit. See [Pick your tools](/howtovibe/agents/pick-your-tools/). To teach your agent new tricks, see [rules files](/howtovibe/extend/rules-files/).
+4. **Build loop.** One small task at a time: write a clear prompt, let the agent make a small change, run it, read what changed, commit. See [Pick your tools](/agents/pick-your-tools/). To teach your agent new tricks, see [rules files](/extend/rules-files/).
 5. **Check.** Before going public, scan for keys in the code, keys sent to the browser and databases anyone can read.
 6. **Ship.** A host, a database, environment variables for secrets, a domain, and CI (checks that run on every push).
 7. **Run.** Error alerts, backups, a spending cap and updates.
@@ -54,7 +54,7 @@ The three howtovibe tools cover different steps. You can use any one alone.
 | 5. Check | <Logo name="vibepatrol" /> | `npx vibepatrol` scans for leaked keys and open data |
 | 4. Build | Your coding agent (<Logo name="claude" label="Claude Code" />, <Logo name="codex" label="Codex" />, <Logo name="cursor" /> (formerly Cursor), <Logo name="copilot" label="Copilot" /> or similar) | This is its job |
 
-**specstarter or groundwork?** specstarter is the two-minute version: a web page, no install. groundwork is the full kickoff, installed in your coding agent, and writes a whole `docs/` folder. Use specstarter for small projects and experiments. Use groundwork when the project matters, will last weeks, or has other people on it. The [toolkit overview](/howtovibe/toolkit/overview/) has more.
+**specstarter or groundwork?** specstarter is the two-minute version: a web page, no install. groundwork is the full kickoff, installed in your coding agent, and writes a whole `docs/` folder. Use specstarter for small projects and experiments. Use groundwork when the project matters, will last weeks, or has other people on it. The [toolkit overview](/toolkit/overview/) has more.
 
 ## How much do you need?
 

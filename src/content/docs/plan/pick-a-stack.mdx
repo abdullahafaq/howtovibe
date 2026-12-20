@@ -25,7 +25,7 @@ Your **stack** is the set of tools your app is built with: language, framework, 
 - **Answers are easy to find.** Your error has been asked about a thousand times.
 - **They're stable.** Fewer breaking changes while you build.
 
-Two more rules. **Fewest moving parts**: one app, one database, one host, because every extra service is another login, bill and outage. **Managed over do-it-yourself**: let a provider run the database and sign-in. Never build your own login ([auth](/howtovibe/security/auth/)).
+Two more rules. **Fewest moving parts**: one app, one database, one host, because every extra service is another login, bill and outage. **Managed over do-it-yourself**: let a provider run the database and sign-in. Never build your own login ([auth](/security/auth/)).
 
 ## Decision table
 
@@ -38,7 +38,7 @@ Two more rules. **Fewest moving parts**: one app, one database, one host, becaus
 | API other programs call | FastAPI or Hono + Postgres | Render, Railway, Fly.io or Cloudflare Workers | Only your own web app calls it: keep the logic there |
 | Browser extension | WXT + TypeScript | Chrome Web Store | It's tiny: plain Manifest V3 |
 
-These match the defaults in [groundwork](/howtovibe/plan/plan-with-groundwork/) and close to [specstarter](/howtovibe/plan/write-a-spec/)'s stack step.
+These match the defaults in [groundwork](/plan/plan-with-groundwork/) and close to [specstarter](/plan/write-a-spec/)'s stack step.
 
 ## The default web app
 
@@ -72,24 +72,24 @@ Fast, consistent styling that AI tools write well.
 </Tool>
 <Tool name="cloudflare" for="Alternative host" href="https://www.cloudflare.com">
 
-Pages or Workers, strong for static sites and small apps, with a generous free tier. See [where to host](/howtovibe/ship/where-to-host/).
+Pages or Workers, strong for static sites and small apps, with a generous free tier. See [where to host](/ship/where-to-host/).
 
 </Tool>
 </Tools>
 
-Terms: a **framework** is a ready-made structure for an app. A **database** stores data so it survives a restart, and **Postgres** is the most common proven choice. An **SDK** is a package that makes talking to a service easy. More in the [glossary](/howtovibe/reference/glossary/).
+Terms: a **framework** is a ready-made structure for an app. A **database** stores data so it survives a restart, and **Postgres** is the most common proven choice. An **SDK** is a package that makes talking to a service easy. More in the [glossary](/reference/glossary/).
 
 :::tip[Keep dependencies few]
 Armin Ronacher advises being [conservative with dependencies](https://lucumr.pocoo.org/2025/6/12/agentic-coding/): plain functions and plain SQL beat a new library for small jobs. Agents make adding packages feel cheap, but each one is something you must keep updated.
 :::
 
-Whatever you choose, any coding agent can build it. To give your agent current docs for your framework, see [MCP servers](/howtovibe/extend/mcp/).
+Whatever you choose, any coding agent can build it. To give your agent current docs for your framework, see [MCP servers](/extend/mcp/).
 
 ## What can change the answer
 
 - **"I already know X."** The best reason to deviate. Don't learn a new language and framework while building your first real product.
 - **Your course says so.** If your module requires Java or a specific database, use that.
-- **Money.** Free plans have rules. Vercel's free Hobby plan is for personal, non-commercial use, and free Supabase projects can be paused after a stretch of inactivity. Plans change, so check current pricing and read [costs](/howtovibe/after-launch/costs/).
+- **Money.** Free plans have rules. Vercel's free Hobby plan is for personal, non-commercial use, and free Supabase projects can be paused after a stretch of inactivity. Plans change, so check current pricing and read [costs](/after-launch/costs/).
 - **Heavy background work or real-time** (video processing, multiplayer games) needs more than the default. Ask for help or keep it out of v1.
 
 <Compare>
@@ -115,8 +115,8 @@ Whatever you choose, any coding agent can build it. To give your agent current d
 
 Once you pick, record it in two places so the AI doesn't drift:
 
-1. An ADR at `docs/architecture/adr/0002-<your-stack>.md`, with reasons. See [the ADR example](/howtovibe/plan/prd-design-architecture/).
-2. The stack table in your `AGENTS.md`. See [AGENTS.md and CLAUDE.md](/howtovibe/structure/agents-md/).
+1. An ADR at `docs/architecture/adr/0002-<your-stack>.md`, with reasons. See [the ADR example](/plan/prd-design-architecture/).
+2. The stack table in your `AGENTS.md`. See [AGENTS.md and CLAUDE.md](/structure/agents-md/).
 
 Add one rule to `AGENTS.md`: "Ask before adding a new package or service, and say why." It stops most stack creep.
 
