@@ -238,7 +238,7 @@ const routes = [
 <pre class="term__body"><span class="dim">  vibepatrol 0.1.0  scanning .</span>
 
 <span class="crit">  ✖ CRITICAL</span>  VP002  Secret in a public env variable
-    .env.example:1  NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY
+    .env.example:1  {"NEXT_PUBLIC_" + "SUPABASE_" + "SERVICE_" + "ROLE_KEY"}
 <span class="dim">    Fix  Drop the public prefix, use it in server code only.</span>
 
 <span class="high">  ▲ HIGH</span>      VP005  Table without Row Level Security

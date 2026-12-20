@@ -28,8 +28,10 @@ jobs:
       - name: Check content (links, em dashes, secrets)
         run: npm run check
 
+      # Scan the source before building: the build cache holds the course's deliberate bad examples.
+      - name: Scan with vibepatrol
+        run: npx --yes vibepatrol@0.1.0 . --fail-on high
+
       - name: Build the site
         run: npm run build
 
-      - name: Scan with vibepatrol
-        run: npx --yes vibepatrol@0.1.0 . --fail-on high
