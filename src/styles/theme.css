@@ -483,59 +483,58 @@ a.hv-tool:hover { border-color: var(--sl-color-gray-4); transform: translateY(-1
 .hv-logo__mark { display: inline-flex; font-size: 1.05em; }
 .hv-logo--md { font-size: 1.1rem; }
 
-/* ---------- Flow ---------- */
+/* ---------- Flow: a wrapping grid of numbered steps (no tall columns) ---------- */
 .hv-flow {
   list-style: none;
   padding: 0;
   margin: 1.75rem 0;
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+  gap: 0.7rem;
   counter-reset: flow;
 }
-.hv-flow__item { position: relative; margin: 0 !important; }
-.hv-flow__item + .hv-flow__item::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -0.6rem;
-  top: 1.9rem;
-  width: 0.6rem;
-  height: 2px;
-  background: var(--sl-color-gray-5);
-}
+.hv-flow__item { margin: 0 !important; counter-increment: flow; min-width: 0; }
 .hv-flow__card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon label" "icon note";
+  column-gap: 0.75rem;
+  row-gap: 0.1rem;
+  align-items: start;
   height: 100%;
-  padding: 0.85rem;
+  padding: 0.8rem 0.9rem;
   border-radius: var(--hv-radius);
   border: 1px solid var(--sl-color-hairline);
   background: var(--hv-surface);
   color: inherit;
   text-decoration: none;
+  transition: transform 160ms ease;
 }
-a.hv-flow__card:hover { border-color: var(--sl-color-gray-4); }
-.is-current .hv-flow__card { border-color: var(--sl-color-accent); box-shadow: inset 0 0 0 1px var(--sl-color-accent); }
+.hv-flow__card::before {
+  content: counter(flow);
+  position: absolute;
+  top: 0.55rem;
+  right: 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--sl-color-gray-4);
+  font-variant-numeric: tabular-nums;
+}
+a.hv-flow__card:hover { transform: translateY(-1px); }
+.is-current .hv-flow__card { border-color: var(--sl-color-accent); }
 .hv-flow__icon {
+  grid-area: icon;
   display: grid;
   place-items: center;
   width: 2.1rem;
   height: 2.1rem;
-  border-radius: 9px;
-  font-size: 1.1rem;
+  border-radius: 10px;
+  font-size: 1.05rem;
   background: var(--hv-surface-2);
   color: var(--sl-color-white);
 }
-.hv-flow__label { font-weight: 650; color: var(--sl-color-white); font-size: 0.95rem; line-height: 1.3; }
-.hv-flow__note { font-size: 0.85rem; color: var(--sl-color-gray-3); line-height: 1.4; }
-@media (max-width: 50rem) {
-  .hv-flow { grid-auto-flow: row; grid-auto-columns: auto; }
-  .hv-flow__item + .hv-flow__item::before { inset-inline-start: 1.9rem; top: -0.6rem; width: 2px; height: 0.6rem; }
-  .hv-flow__card { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 0.75rem; }
-  .hv-flow__note { flex-basis: 100%; padding-left: 2.85rem; margin-top: -0.35rem; }
-}
+.hv-flow__label { grid-area: label; font-weight: 650; color: var(--sl-color-white); font-size: 0.95rem; line-height: 1.3; padding-right: 1rem; overflow-wrap: anywhere; }
+.hv-flow__note { grid-area: note; font-size: 0.84rem; color: var(--sl-color-gray-3); line-height: 1.4; overflow-wrap: anywhere; }
 
 /* ---------- Pagination ---------- */
 .pagination-links a {
@@ -554,3 +553,183 @@ a.hv-flow__card:hover { border-color: var(--sl-color-gray-4); }
 .hv-tool__ext { display: inline-flex; margin-inline-start: 0.3rem; font-size: 0.85em; color: var(--sl-color-gray-3); vertical-align: -0.05em; }
 a.hv-logo { text-decoration: none; border-bottom: 1px solid color-mix(in oklab, var(--sl-color-white) 25%, transparent); }
 a.hv-logo:hover { border-bottom-color: currentColor; }
+
+/* ---------- Glow: a soft Siri-style gradient edge on cards ---------- */
+:root {
+  --glow-a: #ff7a4d;
+  --glow-b: #f0568c;
+  --glow-c: #8b6cff;
+  --glow-d: #38bdf8;
+  --glow-strength: 0.55;
+}
+:root[data-theme="light"] { --glow-strength: 0.45; }
+
+:is(.hv-tool, .hv-flow__card, .hv-check, .hv-glance, .hv-prompt, .hv-side, .hv-heads, .pagination-links a,
+    .tile, .session, .switch, .steplist a, .routelist a, .cta, .pipe__card, .versus__side, .mock, .logo-card) {
+  position: relative;
+  isolation: isolate;
+}
+:is(.hv-tool, .hv-flow__card, .hv-check, .hv-glance, .hv-prompt, .hv-side, .pagination-links a,
+    .tile, .session, .switch, .steplist a, .routelist a, .cta, .pipe__card, .versus__side, .mock)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    color-mix(in oklab, var(--glow-a) calc(var(--glow-strength) * 100%), transparent) 0%,
+    color-mix(in oklab, var(--glow-b) calc(var(--glow-strength) * 70%), transparent) 22%,
+    transparent 46%,
+    transparent 58%,
+    color-mix(in oklab, var(--glow-c) calc(var(--glow-strength) * 70%), transparent) 80%,
+    color-mix(in oklab, var(--glow-d) calc(var(--glow-strength) * 100%), transparent) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: 0.55;
+  transition: opacity 220ms ease;
+}
+:is(a.hv-tool, a.hv-flow__card, .pagination-links a, .tile, .steplist a, .routelist a, a.pipe__card):hover::after { opacity: 1; }
+:is(a.hv-tool, a.hv-flow__card, .pagination-links a, .tile, .steplist a, .routelist a, a.pipe__card):hover {
+  box-shadow: 0 10px 40px -18px color-mix(in oklab, var(--glow-c) 45%, transparent),
+              0 6px 24px -16px color-mix(in oklab, var(--glow-a) 50%, transparent);
+}
+@media (prefers-reduced-motion: reduce) { :is(.tile, .hv-tool)::after { transition: none; } }
+
+/* ---------- Background: faint aurora plus a dot grid ---------- */
+body {
+  background-color: var(--sl-color-black);
+  background-image:
+    radial-gradient(60rem 30rem at 12% -8%, color-mix(in oklab, var(--glow-a) 11%, transparent), transparent 70%),
+    radial-gradient(50rem 28rem at 92% -4%, color-mix(in oklab, var(--glow-c) 10%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 60% 110%, color-mix(in oklab, var(--glow-d) 7%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(60rem 30rem at 12% -8%, color-mix(in oklab, var(--glow-a) 9%, transparent), transparent 70%),
+    radial-gradient(50rem 28rem at 92% -4%, color-mix(in oklab, var(--glow-c) 7%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 60% 110%, color-mix(in oklab, var(--glow-d) 6%, transparent), transparent 70%);
+}
+body:not(.home)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in oklab, var(--sl-color-gray-4) 40%, transparent) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(180deg, black, transparent 45%);
+  -webkit-mask-image: linear-gradient(180deg, black, transparent 45%);
+  opacity: 0.35;
+}
+:root { --sl-color-bg-nav: color-mix(in oklab, var(--sl-color-black) 80%, transparent); --sl-color-bg-sidebar: transparent; }
+header.header { backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); }
+@media (max-width: 50rem) { :root { --sl-color-bg-sidebar: var(--sl-color-black); } }
+
+/* ---------- Heads-up note ---------- */
+.hv-heads {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  margin: 1.25rem 0 1.75rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  border: 1px dashed var(--sl-color-gray-5);
+  background: color-mix(in oklab, var(--hv-surface) 70%, transparent);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--sl-color-gray-2);
+}
+.hv-heads > .hv-i { color: #f0568c; font-size: 1.1rem; margin-top: 0.12rem; }
+.hv-heads p { margin: 0; }
+.hv-heads strong { color: var(--sl-color-white); }
+
+/* ---------- The course's own tools: coloured edge and a soft wash ---------- */
+.hv-tool--mine {
+  border-color: color-mix(in oklab, var(--mine) 45%, var(--sl-color-hairline));
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--mine) 16%, transparent), transparent 60%),
+    var(--hv-surface);
+}
+.hv-tool--mine::after {
+  background: linear-gradient(140deg, var(--mine), color-mix(in oklab, var(--mine) 30%, transparent) 40%, transparent 70%) !important;
+  opacity: 0.9 !important;
+}
+.hv-tool--mine .hv-tool__mark {
+  color: var(--mine);
+  background: color-mix(in oklab, var(--mine) 14%, var(--hv-surface));
+  border-color: color-mix(in oklab, var(--mine) 35%, transparent);
+}
+.hv-tool--mine:hover { box-shadow: 0 12px 40px -18px color-mix(in oklab, var(--mine) 70%, transparent) !important; }
+
+/* ---------- Keyboard hint ---------- */
+.hv-keys { margin: 1rem 0 0; text-align: center; font-size: 0.82rem; color: var(--sl-color-gray-3); }
+.hv-keys kbd, .home kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.35rem;
+  margin-inline-end: 0.2rem;
+  border-radius: 6px;
+  border: 1px solid var(--sl-color-hairline);
+  border-bottom-width: 2px;
+  background: var(--hv-surface);
+  font: 600 0.78rem/1 var(--sl-font-system-mono);
+  color: var(--sl-color-gray-1);
+}
+@media (hover: none) { .hv-keys { display: none; } }
+
+/* ---------- Search: a centred, Spotlight-style panel ---------- */
+site-search dialog {
+  margin: 12vh auto auto !important;
+  inset-inline: 0 !important;
+  width: min(42rem, calc(100vw - 2rem)) !important;
+  max-width: none !important;
+  height: auto !important;
+  max-height: min(70vh, 40rem) !important;
+  border-radius: 20px !important;
+  border: 1px solid color-mix(in oklab, var(--sl-color-white) 12%, transparent) !important;
+  background: color-mix(in oklab, var(--hv-surface) 82%, transparent) !important;
+  backdrop-filter: saturate(1.6) blur(24px);
+  -webkit-backdrop-filter: saturate(1.6) blur(24px);
+  box-shadow: 0 30px 90px -20px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.05);
+  overflow: hidden;
+}
+site-search dialog::backdrop {
+  background: color-mix(in oklab, var(--sl-color-black) 45%, transparent) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+site-search .dialog-frame { padding: 0.9rem !important; }
+site-search .pagefind-ui__search-input {
+  height: 3.2rem !important;
+  border-radius: 14px !important;
+  border: 0 !important;
+  background: var(--hv-surface-2) !important;
+  font-size: 1.15rem !important;
+  font-weight: 500 !important;
+  color: var(--sl-color-white) !important;
+}
+site-search .pagefind-ui__search-input:focus { outline: 2px solid color-mix(in oklab, var(--sl-color-accent) 70%, transparent) !important; outline-offset: 0; }
+site-search .pagefind-ui__form::before { background-color: var(--sl-color-gray-3) !important; }
+site-search .pagefind-ui__message { font-size: 0.85rem !important; color: var(--sl-color-gray-3) !important; padding-inline: 0.4rem !important; }
+site-search .pagefind-ui__result {
+  border: 0 !important;
+  border-radius: 12px !important;
+  margin: 0.25rem 0 !important;
+  background: transparent !important;
+}
+site-search .pagefind-ui__result-nested, site-search .pagefind-ui__result-inner > .pagefind-ui__result-title {
+  border-radius: 10px !important;
+  background: transparent !important;
+}
+site-search .pagefind-ui__result-link { color: var(--sl-color-white) !important; font-weight: 600 !important; }
+site-search .pagefind-ui__result-nested:hover, site-search .pagefind-ui__result-inner:hover { background: var(--hv-surface-2) !important; }
+site-search .pagefind-ui__result-excerpt { font-size: 0.88rem !important; color: var(--sl-color-gray-3) !important; }
+site-search mark { background: var(--sl-color-accent-low) !important; color: var(--sl-color-accent-high) !important; border-radius: 3px; }
+:root[data-theme="light"] site-search mark { color: var(--sl-color-accent) !important; }
+site-search button[data-close-modal] { color: var(--sl-color-gray-3) !important; }

@@ -2,6 +2,17 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.3.1 (2026-12-20)
+
+- Soft glowing edges on cards and a faint aurora background across the site.
+- New footer, and a light/dark switch on the home page and in the docs.
+- Spotlight-style search, centred.
+- Arrow keys move between lessons (and between home page sections); `/` opens search.
+- Step flows now wrap into a grid, so long names no longer overflow.
+- The course's own tools get coloured cards and an "early days" note.
+- NVIDIA SkillSpector added to "Install safely".
+- New favicon file name so browsers pick up the new icon.
+
 ## 0.3.0 (2026-12-20)
 
 - New landing page: an animated agent session, a scrolling tool strip, a bento grid of the course stages, and an agent switcher with install commands.

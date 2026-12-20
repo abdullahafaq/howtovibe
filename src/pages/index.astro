@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { ui, brand } from "../lib/icons";
+import ThemeToggle from "../components/ThemeToggle.astro";
 import "../styles/font.css";
 import "../styles/theme.css";
 import "../styles/home.css";
@@ -49,7 +50,7 @@ const routes = [
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>howtovibe: build real apps with AI agents, properly</title>
     <meta name="description" content="A free course for students and beginners: plan, prompt, secure and ship an app with any AI coding agent, the way engineers do." />
-    <link rel="icon" href={to("favicon.svg")} type="image/svg+xml" />
+    <link rel="icon" href={to("mark.svg")} type="image/svg+xml" />
     <meta property="og:title" content="howtovibe" />
     <meta property="og:description" content="Build real apps with AI agents, the way engineers do. Free." />
     <script is:inline>
@@ -66,7 +67,7 @@ const routes = [
     <header class="top">
       <div class="top__inner">
         <a class="brand" href={to("/")} rel="home">
-          <img src={to("favicon.svg")} alt="" width="30" height="30" />
+          <img src={to("mark.svg")} alt="" width="30" height="30" />
           <span>howtovibe</span>
         </a>
         <nav class="top__nav" aria-label="Main">
@@ -75,6 +76,7 @@ const routes = [
           <a href={to("extend/overview/")}>Skills and MCP</a>
           <a href={to("toolkit/overview/")}>Toolkit</a>
           <a class="top__gh" href="https://github.com/abdullahafaq/howtovibe" aria-label="howtovibe on GitHub"><Fragment set:html={brand("github").svg} /></a>
+          <ThemeToggle />
           <a class="btn btn--primary btn--sm" href={to("start/welcome/")}>Start free</a>
         </nav>
       </div>
@@ -363,15 +365,56 @@ tests/</pre>
     </main>
 
     <footer class="foot">
-      <div class="wrap foot__inner">
-        <a class="brand" href={to("/")}><img src={to("favicon.svg")} alt="" width="26" height="26" /><span>howtovibe</span></a>
-        <p>Free and open source under the MIT licence. Made by Abdullah Afaq.</p>
-        <nav aria-label="Footer">
-          <a href={to("start/welcome/")}>Course</a>
-          <a href={to("reference/glossary/")}>Glossary</a>
-          <a href={to("reference/faq/")}>FAQ</a>
-          <a href="https://github.com/abdullahafaq/howtovibe">GitHub</a>
-        </nav>
+      <div class="foot__glow" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="foot__top">
+          <div class="foot__intro">
+            <a class="brand" href={to("/")}><img src={to("mark.svg")} alt="" width="30" height="30" /><span>howtovibe</span></a>
+            <p>Build real apps with AI agents, the way engineers do. Free, open source, no sign-up.</p>
+            <p class="foot__note">Made by someone who enjoys tech for fun, not a professional engineer. Spot a mistake? <a href="https://github.com/abdullahafaq/howtovibe/issues">Open an issue</a>.</p>
+            <div class="foot__row">
+              <a class="btn btn--primary btn--sm" href={to("start/welcome/")}>Start the course <Fragment set:html={ui("arrow-right")} /></a>
+              <a class="foot__gh" href="https://github.com/abdullahafaq/howtovibe"><Fragment set:html={brand("github").svg} /> Star on GitHub</a>
+            </div>
+          </div>
+          <nav class="foot__cols" aria-label="Footer">
+            <div>
+              <p class="foot__h">Course</p>
+              <a href={to("start/welcome/")}>Start here</a>
+              <a href={to("plan/why-plan/")}>Plan</a>
+              <a href={to("prompting/the-prompt-shape/")}>Prompting</a>
+              <a href={to("extend/overview/")}>Skills and MCP</a>
+              <a href={to("security/the-big-ten/")}>Security</a>
+              <a href={to("ship/where-to-host/")}>Ship it</a>
+            </div>
+            <div>
+              <p class="foot__h">Build</p>
+              <a href={to("tutorial/overview/")}>StudyBuddy tutorial</a>
+              <a href={to("agents/pick-your-tools/")}>Pick your agent</a>
+              <a href={to("agents/how-engineers-work/")}>How engineers work</a>
+              <a href={to("after-launch/launch-checklist/")}>Launch checklist</a>
+            </div>
+            <div>
+              <p class="foot__h">Tools I made</p>
+              <a href="https://abdullahafaq.github.io/specstarter/">specstarter</a>
+              <a href="https://github.com/abdullahafaq/groundwork">groundwork</a>
+              <a href="https://github.com/abdullahafaq/vibepatrol">vibepatrol</a>
+            </div>
+            <div>
+              <p class="foot__h">Reference</p>
+              <a href={to("reference/glossary/")}>Glossary</a>
+              <a href={to("reference/cheatsheet/")}>Cheatsheet</a>
+              <a href={to("reference/faq/")}>FAQ</a>
+              <a href={to("reference/further-reading/")}>Further reading</a>
+            </div>
+          </nav>
+        </div>
+        <p class="foot__word" aria-hidden="true">howtovibe</p>
+        <div class="foot__bottom">
+          <p>MIT licence · Made by Abdullah Afaq</p>
+          <p class="foot__keys"><kbd>←</kbd><kbd>→</kbd> jump between sections</p>
+          <ThemeToggle />
+        </div>
       </div>
     </footer>
 
@@ -388,6 +431,20 @@ tests/</pre>
         body.classList.add("is-animated");
         play();
       }
+
+      // Left and right arrows jump between sections of the home page.
+      const sections = [...document.querySelectorAll<HTMLElement>("main > section, footer.foot")];
+      document.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+        if ((document.activeElement as HTMLElement | null)?.closest('[role="tablist"], input, textarea')) return;
+        const y = window.scrollY + 90;
+        const idx = sections.findIndex((s) => s.offsetTop > y - 2);
+        const current = idx === -1 ? sections.length - 1 : Math.max(0, idx - 1);
+        const target = sections[Math.min(sections.length - 1, Math.max(0, current + (e.key === "ArrowRight" ? 1 : -1)))];
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      });
 
       // Agent switcher tabs, with arrow keys.
       document.querySelectorAll<HTMLElement>("[data-switch]").forEach((root) => {

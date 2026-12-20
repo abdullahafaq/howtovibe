@@ -335,11 +335,67 @@ a.pipe__card:hover { border-color: var(--sl-color-gray-4); }
 .cta p { color: var(--sl-color-gray-3); margin-bottom: 0.5rem !important; }
 
 /* ---------- Footer ---------- */
-.foot { border-top: 1px solid var(--line); padding-block: 2.25rem; }
-.foot__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; font-size: 0.92rem; color: var(--sl-color-gray-3); }
-.foot nav { display: flex; gap: 1.25rem; }
-.foot nav a { text-decoration: none; }
-.foot nav a:hover { color: var(--sl-color-white); }
+.foot { position: relative; overflow: hidden; padding-top: clamp(4rem, 8vw, 6rem); border-top: 1px solid var(--line); }
+.foot__glow {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glow-a), var(--glow-b), var(--glow-c), var(--glow-d), transparent);
+  opacity: 0.8;
+}
+.foot__glow::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: min(60rem, 100%);
+  height: 18rem;
+  transform: translateX(-50%);
+  background: radial-gradient(50% 60% at 50% 0%, color-mix(in oklab, var(--glow-c) 14%, transparent), transparent 70%),
+              radial-gradient(30% 50% at 30% 0%, color-mix(in oklab, var(--glow-a) 12%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.foot__top { position: relative; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr); gap: clamp(2rem, 5vw, 5rem); }
+.foot__intro { display: grid; gap: 1rem; align-content: start; justify-items: start; }
+.foot__intro > p { color: var(--sl-color-gray-2); max-width: 26rem; }
+.foot__note { font-size: 0.88rem; color: var(--sl-color-gray-3) !important; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px dashed var(--sl-color-gray-5); }
+.foot__note a { color: var(--sl-color-accent); }
+.foot__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 0.4rem; }
+.foot__gh { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600; font-size: 0.92rem; text-decoration: none; color: var(--sl-color-gray-1); }
+.foot__gh:hover { color: var(--sl-color-white); }
+.foot__cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.5rem; }
+.foot__cols > div { display: grid; gap: 0.55rem; align-content: start; }
+.foot__h { font-size: 0.82rem; font-weight: 650; color: var(--sl-color-white); margin-bottom: 0.3rem !important; }
+.foot__cols a { font-size: 0.93rem; text-decoration: none; color: var(--sl-color-gray-3); width: fit-content; }
+.foot__cols a:hover { color: var(--sl-color-white); }
+.foot__word {
+  margin: clamp(3rem, 6vw, 4.5rem) 0 -0.12em !important;
+  font-size: clamp(4rem, 17vw, 15rem);
+  line-height: 0.9;
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  text-align: center;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--sl-color-white) 16%, transparent), transparent 85%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  user-select: none;
+}
+.foot__bottom {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem 1.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.86rem;
+  color: var(--sl-color-gray-3);
+}
+@media (hover: none) { .foot__keys { display: none; } }
+@media (max-width: 56rem) { .foot__top { grid-template-columns: 1fr; } }
+@media (max-width: 34rem) { .foot__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 @media (prefers-reduced-motion: reduce) {
   .home * { transition: none !important; }

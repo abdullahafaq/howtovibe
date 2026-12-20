@@ -11,9 +11,13 @@ export default defineConfig({
       description:
         "Learn to vibe code the proper way: plan, structure, prompt, secure and ship like an engineer.",
       logo: { src: "./src/assets/mark.svg", alt: "howtovibe" },
-      favicon: "/favicon.svg",
+      favicon: "/mark.svg",
       customCss: ["./src/styles/font.css", "./src/styles/theme.css", "./src/styles/sidebar-icons.css"],
-      components: { PageTitle: "./src/components/PageTitle.astro" },
+      components: {
+        PageTitle: "./src/components/PageTitle.astro",
+        ThemeSelect: "./src/components/ThemeToggle.astro",
+        Pagination: "./src/components/Pagination.astro",
+      },
       expressiveCode: {
         themes: ["github-dark-default", "github-light"],
         defaultProps: { wrap: true },

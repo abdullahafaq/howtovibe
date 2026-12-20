@@ -1,0 +1,21 @@
+---
+// Starlight's previous/next links, plus arrow-key navigation and a small hint.
+import Default from "@astrojs/starlight/components/Pagination.astro";
+---
+<Default />
+<p class="hv-keys not-content" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> move between lessons · <kbd>/</kbd> search</p>
+<script>
+  const typing = (el: Element | null) =>
+    !!el && (el.matches("input, textarea, select, [contenteditable=''], [contenteditable='true']") || !!el.closest("dialog[open]"));
+  document.addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || typing(document.activeElement)) return;
+    if (e.key === "/") {
+      const open = document.querySelector<HTMLButtonElement>("button[data-open-modal]");
+      if (open) { e.preventDefault(); open.click(); }
+      return;
+    }
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const link = document.querySelector<HTMLAnchorElement>(`.pagination-links a[rel="${e.key === "ArrowLeft" ? "prev" : "next"}"]`);
+    if (link) { e.preventDefault(); link.click(); }
+  });
+</script>

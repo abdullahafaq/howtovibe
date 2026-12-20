@@ -4,12 +4,14 @@ import { brand, ui } from "../lib/icons";
 interface Props { name: string; label?: string; href?: string; for?: string; cost?: string }
 const { name, label, for: purpose, cost } = Astro.props;
 const b = brand(name);
+// The three tools made for this course get a coloured edge.
+const mine = { specstarter: "#3b82f6", groundwork: "#10b981", vibepatrol: "#ff6a3d" }[name as string];
 // Course page if given, otherwise the product's official site.
 const href = Astro.props.href ?? b.url;
 const external = href.startsWith("http");
 const Tag = "a";
 ---
-<Tag class="hv-tool" href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined} style={b.hex ? `--brand:#${b.hex}` : undefined}>
+<Tag class:list={["hv-tool", { "hv-tool--mine": mine }]} data-mine={mine ? "" : undefined} href={href} target={external ? "_blank" : undefined} rel={external ? "noopener" : undefined} style={[b.hex ? `--brand:#${b.hex}` : "", mine ? `--mine:${mine}` : ""].join(";") || undefined}>
   <span class="hv-tool__mark" set:html={b.svg} />
   <span class="hv-tool__body">
     <span class="hv-tool__name">{label ?? b.name}{external && <span class="hv-tool__ext" set:html={ui("arrow-up-right")} />}</span>

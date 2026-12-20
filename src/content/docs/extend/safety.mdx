@@ -11,6 +11,7 @@ import Bad from "../../../components/Bad.astro";
 import Good from "../../../components/Good.astro";
 import Checklist from "../../../components/Checklist.astro";
 import Flow from "../../../components/Flow.astro";
+import { Steps } from "@astrojs/starlight/components";
 
 <Glance outcome="a short list of rules to check before you install anything for your agent." time="About 10 minutes" />
 
@@ -36,6 +37,32 @@ Skills, plugins and MCP servers can run commands, read files and send data out. 
 6. **Be careful with shared config.** In Claude Code, a cloned repo's `.mcp.json` asks for approval in interactive sessions but loads without a prompt in `claude -p`, SDK and cloud runs.
 7. **Browser tools see what the browser sees.** Use a clean profile with no logged-in accounts.
 8. **Never paste a "just run this" command** from a chat, video comment or stranger.
+
+## Scan a skill before you install it
+
+A skill can carry scripts and instructions your agent will follow without asking twice. [SkillSpector](https://github.com/NVIDIA/SkillSpector) is NVIDIA's free, open source scanner (Apache 2.0) that checks a skill for prompt injection, data exfiltration, malicious patterns and risky dependencies before you install it. NVIDIA's own research found vulnerabilities in about a quarter of the skills they analysed, so this is worth a minute.
+
+<Steps>
+
+1. **Install it.** It needs Python 3.12 or 3.13 and [uv](https://docs.astral.sh/uv/).
+
+   ```bash
+   uv tool install --python 3.13 skillspector
+   skillspector --version
+   ```
+
+2. **Scan the skill** you're thinking of installing: a folder, a `SKILL.md`, a zip or a GitHub URL. `--no-llm` runs the offline checks only.
+
+   ```bash
+   skillspector scan ./some-skill/ --no-llm
+   skillspector scan https://github.com/user/some-skill --no-llm
+   ```
+
+3. **Read the report.** Any high or critical finding means don't install it until you understand why. NVIDIA's guide explains each finding: [Scan agent skills before installation](https://docs.nvidia.com/skills/scanning-agent-skills).
+
+</Steps>
+
+A clean scan is not a guarantee. Still read the `SKILL.md` and any scripts yourself, and only install from people you trust.
 
 ## Prompt injection, simply
 

@@ -1,0 +1,61 @@
+---
+// A light/dark switch. Stores the choice where Starlight looks for it, so docs and home agree.
+import { ui } from "../lib/icons";
+---
+<button class="hv-switch" type="button" role="switch" aria-label="Dark mode" data-theme-toggle>
+  <span class="hv-switch__track" aria-hidden="true">
+    <span class="hv-switch__icon hv-switch__sun" set:html={ui("sun")} />
+    <span class="hv-switch__icon hv-switch__moon" set:html={ui("moon")} />
+    <span class="hv-switch__thumb"></span>
+  </span>
+</button>
+<script>
+  const root = document.documentElement;
+  const sync = () => {
+    const dark = root.dataset.theme !== "light";
+    document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((b) => b.setAttribute("aria-checked", String(dark)));
+  };
+  document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const next = root.dataset.theme === "light" ? "dark" : "light";
+      root.dataset.theme = next;
+      localStorage.setItem("starlight-theme", next);
+      sync();
+    }),
+  );
+  sync();
+</script>
+<style is:global>
+  .hv-switch { appearance: none; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 999px; }
+  .hv-switch__track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 3.6rem;
+    height: 1.9rem;
+    padding: 0 0.45rem;
+    border-radius: 999px;
+    border: 1px solid var(--sl-color-hairline);
+    background: var(--hv-surface-2);
+    transition: background-color 200ms ease;
+  }
+  .hv-switch__icon { display: inline-flex; font-size: 0.85rem; color: var(--sl-color-gray-3); z-index: 1; }
+  .hv-switch__icon svg { width: 1em; height: 1em; }
+  .hv-switch__thumb {
+    position: absolute;
+    top: 0.2rem;
+    left: 0.2rem;
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 50%;
+    background: var(--sl-color-white);
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+    transition: transform 220ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .hv-switch[aria-checked="true"] .hv-switch__thumb { transform: translateX(1.7rem); }
+  .hv-switch[aria-checked="true"] .hv-switch__moon,
+  .hv-switch[aria-checked="false"] .hv-switch__sun { color: var(--sl-color-black); }
+  .hv-switch:focus-visible { outline: 2px solid var(--sl-color-accent); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .hv-switch__thumb { transition: none; } }
+</style>
