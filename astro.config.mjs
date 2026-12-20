@@ -5,6 +5,8 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   site: "https://abdullahafaq.github.io",
   base: "/howtovibe",
+  // Put CSS inside each page, so a page cached from an older deploy never loses its styles.
+  build: { inlineStylesheets: "always" },
   integrations: [
     starlight({
       title: "howtovibe",
