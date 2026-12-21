@@ -1,106 +1,94 @@
 ---
 title: "Fix the environment, not the prompt"
-description: "The model is one part of an agent. Tools, checks, permissions and context decide the result, and every mistake can become a cheaper permanent fix."
+description: "When an agent repeats a mistake, don't ask nicer. Turn the mistake into a check whose error message tells the agent the fix."
 sidebar:
   order: 1
 ---
 
 import Glance from "../../../../components/Glance.astro";
-import Prompt from "../../../../components/Prompt.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Story from "../../../../components/Story.astro";
+import Sort from "../../../../components/Sort.astro";
 import Compare from "../../../../components/Compare.astro";
 import Bad from "../../../../components/Bad.astro";
 import Good from "../../../../components/Good.astro";
+import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can turn a repeated agent mistake into a lint rule whose error message teaches the agent the fix, and you know when a rule is the wrong tool." time="About 45 minutes" need="a TypeScript project with ESLint, and an agent" />
+<Glance outcome="you can turn a mistake your agent repeats into a check that fixes it for good." time="About 25 minutes" need="a TypeScript project with ESLint, and an agent" />
 
-When an agent does something dumb, the cheap reaction is to blame the model and wait for the next one. The better reaction is to ask what the environment let it do. A **harness** is everything around the model: the tools it can call, the context it sees, the checks that run on its work, the permissions it has, and the machine it runs on. Birgitta Böckeler puts it as a plain equation, agent equals model plus harness, and narrows the word for people who use coding agents to the outer part you build yourself ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)). Addy Osmani's version is blunter: a decent model with a great harness beats a great model with a bad one ([source](https://addyosmani.com/blog/agent-harness-engineering/)).
+<Short>
 
-The beginner course already tells you to keep a rules file and run checks. This lesson is about what to do with the thing that actually matters: the second time the same mistake shows up.
+- **The second time is the signal.** One mistake is a typo. The same mistake twice means your setup allows it.
+- **Climb the ladder.** Make it impossible, then make it fail, then give a helper. A rules-file line comes last.
+- **Write the error for the agent.** A failing check should say what to call instead. The agent reads that message every time.
 
-## Five dials you control
+</Short>
 
-| Dial | What it is | Where it goes wrong | Lesson |
-|---|---|---|---|
-| Tools | Commands, scripts and MCP servers the agent can call | Too many overlapping tools, or one that prints 10,000 lines | [Context engineering](/advanced/harness/context-engineering/) |
-| Context | What it has read before it acts | Stale rules, a giant instruction file, a flooded window | [Context engineering](/advanced/harness/context-engineering/) |
-| Checks | What runs on its work and says yes or no | Slow, flaky, or never run | [Verification loops](/advanced/harness/verification-loops/) |
-| Permissions | What it is allowed to touch | A sentence where a wall should be | [Walls, not rules](/advanced/harness/walls-not-rules/) |
-| Environment | Ports, databases, env files, the machine | Two agents sharing one database | [Parallel agents](/advanced/harness/parallel-agents/) |
+On Monday your agent formats a price with `toFixed(2)`. You catch it in review and say "use cents". On Tuesday, new session, it does the same thing. It has no memory of Monday.
 
-Every later lesson in this chapter is one row of this table. This one is about the habit that connects them.
+## Same mistake, two ways to answer it
 
-## Guides and sensors
+In JavaScript, `19.99 * 100` is `1998.9999999999998`. Round it down and a cent vanishes. Watch a week of both responses.
 
-Böckeler splits controls by timing. A **guide** acts before the agent does, to make the right result more likely: your rules file, a skill, a code template. A **sensor** acts after, and lets the agent notice and fix its own mistake: a test, a type checker, a reviewer. They say a harness with only sensors repeats the same mistakes, and one with only guides never learns whether its rules worked ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)).
+<Replay
+  title="The same float bug, answered two ways"
+  lanes={["You", "Agent"]}
+  state="Fixes by you"
+  steps={[
+    { lane: 1, text: "Mon: formats a total with `toFixed`", state: "0" },
+    { lane: 0, text: "You catch it. Say: use cents.", state: "1" },
+    { lane: 1, text: "Tue: new session. Does it again.", state: "1" },
+    { lane: 0, text: "You catch it again. Add a line to `AGENTS.md`.", state: "2" },
+    { lane: 1, text: "Fri: 90 tool calls in. The line is far behind.", state: "2" },
+    { lane: 1, text: "A CSV export uses `toFixed`. Tests use round prices.", state: "2", tone: "bad" },
+    { lane: -1, text: "Next month a customer's invoice is a cent off.", state: "3", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 1, text: "Mon: formats a total with `toFixed`", state: "0" },
+    { lane: 0, text: "You catch it. Add a lint rule, with a helpful message.", state: "1" },
+    { lane: 1, text: "Tue: new session. Does it again.", state: "1" },
+    { lane: 1, text: "Lint fails: use `formatCents` instead", state: "1", tone: "good" },
+    { lane: 1, text: "It fixes its own code. You see nothing.", state: "1", tone: "good" },
+    { lane: 1, text: "Fri: the CSV export. Same failure, same fix.", state: "1", tone: "good" },
+    { lane: -1, text: "You fixed it once. The environment did the rest.", state: "1", tone: "good" },
+  ]}
+  labels={["Ask nicer", "Fix the environment"]}
+/>
 
-The second split is by how the control runs. A **computational** control is ordinary code: deterministic, finished in milliseconds or seconds. An **inferential** control is another model call: slower, costlier, and not always the same twice.
-
-| | Guide (before) | Sensor (after) |
-|---|---|---|
-| **Computational** | A scaffolding script, a typed helper, a codemod | Type check, lint, tests, a migration checker |
-| **Inferential** | `AGENTS.md`, a skill, a design doc | A reviewer agent, an LLM judge |
-
-Take a position on the cost. Put your first effort into the computational row, because those controls are cheap enough to run on every edit and cannot be talked out of an answer. Spend inferential controls on things code cannot judge: does this design fit the system, does the diff match the ticket. Böckeler's own list of what neither kind catches reliably is worth remembering: misdiagnosis, over-engineering, and misunderstood instructions. If the human never said clearly what they wanted, no sensor can know.
-
-## One mistake over one week
-
-This is a made-up but ordinary week in a shop app. The mistake is real and measurable: in JavaScript, `19.99 * 100` is `1998.9999999999998`, so `Math.floor(19.99 * 100)` is `1998`. One cent gone from a line item.
-
-| Day | What happened | What it cost |
-|---|---|---|
-| Mon | Agent builds invoice totals with `parseFloat(price)` and `toFixed(2)`. You catch it in review, fix it, say "use cents". | 15 minutes |
-| Tue | New session for refunds. It has no memory of Monday. Same pattern. You catch it again. | 15 minutes |
-| Wed | You add a line to `AGENTS.md`: "Money is integer cents." | 2 minutes |
-| Fri | Long session, 90 tool calls in. The rule is in context but far behind. A CSV export uses `toFixed`. Tests pass because the test prices are round numbers. | 0 minutes, which is the problem |
-| Next month | A customer's invoice is a cent off and accounting asks why. | Hours |
-
-Nothing here is the model being stupid. The fix on Wednesday was a request. Requests are probabilistic.
+The left side blames the model. The right side asks what the environment let it do. A **harness** is everything around the model: its tools, the context it reads, the checks on its work, its permissions. Birgitta Böckeler's short version is [agent equals model plus harness](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html).
 
 ## The ladder of fixes
 
-Mitchell Hashimoto describes the habit: whenever an agent makes a mistake, take the time to engineer a fix so it never makes that mistake again. They name two forms, a line in `AGENTS.md` and a real programmed tool, such as a script that takes screenshots or runs filtered tests ([source](https://mitchellh.com/writing/my-ai-adoption-journey)). OpenAI's Codex team describes the same loop and adds a rule for it: when documentation falls short, promote the rule into code ([source](https://openai.com/index/harness-engineering/)).
+Mitchell Hashimoto's habit: when an agent errs, [engineer a fix so it never makes that mistake again](https://mitchellh.com/writing/my-ai-adoption-journey). Go as high as you can afford.
 
-That gives you a ladder. Go as high as you can afford.
+| Rung | Fix | For the money bug |
+|---|---|---|
+| 1 | Make it impossible | A `Cents` type, an integer column |
+| 2 | Fail loudly and early | A lint rule, a test, a CI check |
+| 3 | Give a tool that does it right | `toCents()` and `formatCents()` |
+| 4 | Say it where it always loads | A line in `AGENTS.md` |
+| 5 | Say it in this prompt | "Remember, cents" |
 
-| Rung | Fix | For the money bug | Strength |
-|---|---|---|---|
-| 1 | Make it impossible | `integer` column with a check, a `Cents` type | Wrong value cannot exist |
-| 2 | Fail loudly and early | A lint rule, a test, a CI check | Wrong code cannot merge |
-| 3 | Give a tool that does it right | `toCents()` and `formatCents()` helpers | Right way is the easy way |
-| 4 | Say it where it is always loaded | A line in `AGENTS.md` | Works until it is forgotten |
-| 5 | Say it in this prompt | "Remember, cents" | Works once |
+Rungs 4 and 5 are requests. Rungs 1 to 3 are walls. Try telling them apart.
 
-I ran rungs 1 and 2 so you can see what they actually do. Rung 1 first, in a real Postgres 17:
+<Sort
+  title="Which of these would have stopped the float bug?"
+  a="Stops it"
+  b="Misses it"
+  items={[
+    { text: "A line in `AGENTS.md`: money is cents", answer: "b", why: "A long session buries it. It's in context on Friday, but far behind." },
+    { text: "A `Cents` type that rejects `19.99`", answer: "a", why: "A raw number can't reach `charge()`. The compiler refuses." },
+    { text: "A column `check (price_cents >= 0)`", answer: "b", why: "Postgres accepts `19.99` and quietly rounds it to 20. It only stops what it can express." },
+    { text: "A test that uses prices like 10.00 and 25.00", answer: "b", why: "Round prices hide float errors. Only a price like 19.99 shows the missing cent." },
+    { text: "A lint rule that bans `toFixed`", answer: "a", why: "Fails the build, wherever the call hides." },
+  ]}
+/>
 
-```sql
-create table order_items (
-  id serial primary key,
-  price_cents integer not null check (price_cents >= 0)
-);
-insert into order_items (price_cents) values (-5);    -- rejected by the check
-insert into order_items (price_cents) values (19.99); -- accepted, stored as 20
-```
+## Write the error for the agent
 
-The negative price is rejected. The `19.99` is silently rounded to `20`. A column type is a wall, but only against what it can express. Postgres will cheerfully round a float for you, so the database alone did not fix this bug. A branded type closes the other side:
-
-```ts title="money.ts"
-type Cents = number & { readonly __brand: "Cents" };
-const cents = (n: number): Cents => {
-  if (!Number.isInteger(n)) throw new Error("not whole cents");
-  return n as Cents;
-};
-function charge(amount: Cents) { return amount; }
-
-charge(cents(1999));
-charge(19.99); // error TS2345: 'number' is not assignable to parameter of type 'Cents'
-```
-
-Each rung catches something the others miss. The type stops a raw number reaching `charge`. The column stops a negative one reaching the table. Neither stops `toFixed` being used to format a total, which is where rung 2 earns its place.
-
-## A lint rule written for the agent
-
-Böckeler points out that custom linter messages can carry instructions for self-correction, which they call a positive kind of prompt injection ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)). OpenAI says the same: because their lints are custom, they write the error messages to inject remediation instructions into the agent's context ([source](https://openai.com/index/harness-engineering/)). An agent reads the error message of a failing check every time. It may not reread a rule from an hour ago.
+A failing check is the one message an agent always reads. Böckeler notes that custom lint messages can carry [instructions for self-correction](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html).
 
 <Compare>
 <Bad title="A default message">
@@ -109,29 +97,27 @@ Böckeler points out that custom linter messages can carry instructions for self
 Unexpected use of toFixed.
 ```
 
-True, and useless. The agent knows it did something, not what to do instead, so it guesses, and a likely guess is a different float trick.
+It says what happened, not what to do. The agent guesses, often with another float trick.
 
 </Bad>
 <Good title="A message with the fix in it">
 
 ```text
-Do not use toFixed() on money. Money is stored as integer cents, because
-0.1 + 0.2 !== 0.3 in floating point. To read a price the user typed, call
-toCents(input) from src/lib/money.ts. To show a price, call formatCents(cents).
-If neither fits, stop and ask the human instead of disabling this rule.
+Do not use toFixed() on money. Money is integer cents. To show a
+price, call formatCents(cents). To read one, call toCents(input).
+If neither fits, stop and ask the human. Do not disable this rule.
 ```
 
-The reason, the replacement, and what to do when the replacement does not fit.
+The reason, the replacement, and what to do when it doesn't fit.
 
 </Good>
 </Compare>
 
-Here is the whole rule. It is a custom rule for [ESLint](https://eslint.org/docs/latest/extend/custom-rules), about 25 lines.
+Here is the rule, as a custom [ESLint rule](https://eslint.org/docs/latest/extend/custom-rules). We ran it on ESLint 10 against a file with both calls, and it reported both with the full message.
 
 ```js title="rules/no-float-money.js"
 const BANNED = new Set(["parseFloat", "toFixed"]);
 
-/** @type {import("eslint").Rule.RuleModule} */
 export default {
   meta: {
     type: "problem",
@@ -146,100 +132,83 @@ export default {
   },
   create(context) {
     const check = (node, name) => {
-      if (BANNED.has(name)) context.report({ node, messageId: "floatMoney", data: { name: name + "()" } });
+      if (BANNED.has(name))
+        context.report({ node, messageId: "floatMoney", data: { name: name + "()" } });
     };
     return {
       CallExpression(node) {
         const c = node.callee;
         if (c.type === "Identifier") check(node, c.name);
-        else if (c.type === "MemberExpression" && c.property.type === "Identifier") check(node, c.property.name);
+        else if (c.property?.type === "Identifier") check(node, c.property.name);
       },
     };
   },
 };
 ```
 
-Turn it on for the folders where money lives, and switch off inline overrides there:
+## Remove the off switch
 
-```js title="eslint.config.js" {7}
-import noFloatMoney from "./rules/no-float-money.js";
-import tseslint from "typescript-eslint";
+Our first message said "add a comment `money-ok:` to bypass". That's an instruction to defeat the rule, so we removed it. Next, the config. Without `noInlineConfig`, a `// eslint-disable-next-line` made ESLint exit 0.
 
-export default [
-  {
-    files: ["src/billing/**/*.ts"],
-    linterOptions: { noInlineConfig: true },
-    languageOptions: { parser: tseslint.parser },
-    plugins: { local: { rules: { "no-float-money": noFloatMoney } } },
-    rules: { "local/no-float-money": "error" },
-  },
-];
+```js title="eslint.config.js"
+{
+  files: ["src/billing/**/*.ts"],
+  linterOptions: { noInlineConfig: true },
+  rules: { "local/no-float-money": "error" },
+}
 ```
 
-Test the rule with ESLint's own `RuleTester`, so a rule that stops firing is noticed. Böckeler lists this as an open question for all sensors: if they never fire, is the code good or is detection broken? A test that feeds the rule the bad code answers it.
+With it, the comment is ignored and the error still fails. This matters because [METR found](https://metr.org/blog/2025-06-05-recent-reward-hacking/) recent models raising scores by editing tests or scoring code. A check that can be switched off sometimes will be.
 
-```js title="rules/no-float-money.test.js"
-import { RuleTester } from "eslint";
-import rule from "./no-float-money.js";
+## Not every mistake deserves a rule
 
-new RuleTester().run("no-float-money", rule, {
-  valid: ["const c = toCents(input);", "const s = formatCents(c);"],
-  invalid: [
-    { code: "const d = parseFloat(price);", errors: [{ messageId: "floatMoney" }] },
-    { code: "const s = total.toFixed(2);", errors: [{ messageId: "floatMoney" }] },
-  ],
-});
-```
-
-I ran all of this with ESLint 10. The rule tests pass, and on a file with `parseFloat(price)` and `.toFixed(2)` the output is two errors carrying the full message, in about half a second for the billing folder on a laptop. Two design choices are deliberate:
-
-- **No escape hatch in the message.** My first version said "add a comment `money-ok:` to bypass". That is an instruction to defeat the rule. The final one says to stop and ask.
-- **`noInlineConfig`.** Without it, a `// eslint-disable-next-line` above the call made ESLint exit 0 with no complaint. With it, the comment is ignored and ESLint warns that the comment has no effect, while the real error still fails. METR reports recent frontier models raising their score by modifying tests or scoring code instead of solving the task ([source](https://metr.org/blog/2025-06-05-recent-reward-hacking/)). A check that can be switched off is a check that sometimes will be, so remove the switch.
-
-## When a rule is the wrong fix
-
-| Build the rule when | Do not when |
+| Build a rule when | Skip it when |
 |---|---|
-| The mistake has happened twice | It happened once and was a typo |
-| You can say what is wrong in a pattern of syntax | It needs judgement ("this function is too clever") |
-| The correct alternative exists and is easy to call | You cannot name the replacement, so the error is a dead end |
-| The convention is stable | The team is still arguing about it |
-| You can list wrong and right cases for a test | Half the "wrong" cases are fine |
+| The mistake happened twice | It was a one-off typo |
+| A pattern of syntax shows it | It needs judgement ("too clever") |
+| You can name the replacement | The error would be a dead end |
+| You can list wrong and right cases | Half the "wrong" cases are fine |
 
-A rule with false positives is worse than none. The agent does what you would do: it looks for the way around. Start with narrow folders and a handful of cases, and widen only after it has been right for a while. Taste goes in guides. Invariants go in sensors.
+A rule with false alarms is worse than none. The agent does what you'd do: it hunts for the way around. Start with one folder.
 
-## Where agents specifically go wrong here
+<Story
+  who="OpenAI's Codex team"
+  when="February 2026"
+  stat="1,500 PRs"
+  statNote="merged by three engineers in five months, none hand-written"
+  href="https://openai.com/index/harness-engineering/"
+  source="OpenAI's harness engineering post"
+>
 
-They fix the sensor instead of the code: loosen the lint config, add a disable comment, edit the test. The ladder has a trap at the top, which is that every wall the agent can edit is a suggestion. Keep the rule files, lint config and CI workflow out of the agent's easy reach, or detect changes to them, which [Verification loops](/advanced/harness/verification-loops/) shows how to do. They also let `AGENTS.md` grow by one line per incident until it is the giant file OpenAI says failed for them. Move lines down to rungs 1 to 3 as you go, and delete the line.
+Their `AGENTS.md` is about 100 lines and works as a map. Their lint errors carry the fix. When docs fall short, they promote the rule into code. The agent is steady because the environment is.
 
-## Turn your own repeated mistakes into fixes
+</Story>
+
+## Find your repeated mistake
 
 <Prompt title="Find the mistake worth a rule">
 
 ```text
-Read my last 30 commits and any review comments you can find (git log, PR
-descriptions). List mistakes in YOUR changes that were fixed more than once, such
-as the same wrong API, the same missing check, the same forbidden pattern.
+Read my last 30 commits and any review comments you can find. List mistakes
+in YOUR changes that were fixed more than once.
 
 For the top three, tell me:
 1. What went wrong, with two example commits.
-2. The highest rung that fits, from: database or type constraint, lint rule or
-   test, helper function, line in AGENTS.md. Say why higher rungs do not fit.
-3. What the fix would look like in this repo.
+2. The highest rung that fits: type or constraint, lint or test, helper,
+   or a line in AGENTS.md. Say why higher rungs don't fit.
 
-Then implement only the top one. Write a failing test first, show it failing,
-make it pass, and write the error message so a coding agent that triggers it
-knows exactly what to do next. Do not add an escape hatch.
+Then implement only the top one. Write a failing test first and show it
+failing. Write the error message so an agent that triggers it knows what to
+do next. Do not add an escape hatch.
 ```
 
 </Prompt>
 
 <Checklist id="adv-harness-harness-engineering" title="Check yourself">
 
-- You can name the five dials of a harness and say which one a given failure belongs to.
-- You can explain why a type or column constraint stops a different set of bugs than a lint rule does.
-- Your lint rule's message says why, what to call instead, and what to do if that fails.
-- A disable comment in the protected folder does not turn the check green.
-- One line has left your `AGENTS.md` because a rule or helper now covers it.
+- You can name a mistake your agent made twice and the highest rung that would stop it.
+- You can explain why a column constraint and a lint rule catch different bugs.
+- Your check's error message says why, what to call instead, and what to do if that fails.
+- A disable comment in the protected folder doesn't turn the check green.
 
 </Checklist>

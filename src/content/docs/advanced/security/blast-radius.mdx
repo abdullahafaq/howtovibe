@@ -1,169 +1,180 @@
 ---
-title: "Blast radius: assume one key is gone"
-description: "Limit what one stolen credential can do: narrow database roles, split keys, short-lived access, logs nobody can edit, and a rotation you have practised."
+title: "Blast radius: when one key leaks"
+description: "Assume one key is already stolen. Shrink what it can reach with narrow roles, per-job keys, short-lived access, and a rotation you've practised."
 sidebar:
   order: 4
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Story from "../../../../components/Story.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Replay from "../../../../components/Replay.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can list everything one of your keys can do, and you have narrowed at least one database role and one credential so a theft costs less." time="About 75 minutes" need="a Postgres you can experiment on, and access to your project's keys" />
+<Glance outcome="you can list what one of your keys can reach, and you've narrowed one database role and one credential so a theft costs less." time="About 30 minutes" need="a Postgres you can experiment on, and access to your project's keys" />
 
-The [supply chain lesson](/advanced/security/supply-chain/) ends with a worm that reads every credential on a machine in seconds. The previous one was about stopping the wrong person. This one starts from a different assumption: **one thing is already compromised**, a laptop, a CI job, a key pasted into the wrong chat. The question is what that gets the attacker. Your **blast radius** is everything one compromised thing can reach. You can't make it zero, but you can choose how big it is before the bad day.
+<Short>
 
-TanStack's postmortem states it in one line: seven maintainers on the npm scope meant seven separate credential-theft targets for the same blast radius ([postmortem](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem)). Every extra person or key with full power multiplies the odds of one bad day without changing what it costs.
+- **Assume one key is gone.** Then ask what it reaches. That number is your blast radius.
+- **One key per job.** When it leaks, you revoke one thing and one thing breaks.
+- **Practise the rotation.** A drill you've never run won't work at 2am.
+</Short>
 
-## Database roles that can only do their job
+<Story
+  who="CircleCI"
+  when="December 2022"
+  stat="19 days"
+  statNote="from stolen session to customer alert"
+  href="https://circleci.com/blog/jan-4-2023-incident-report/"
+  source="CircleCI's incident report"
+>
 
-Most apps connect as one powerful role. Everything that role can do, an attacker who steals its password can do. Instead, give each kind of caller its own role with only the grants it needs. I created three on Postgres 17 (an embedded server on a laptop) and tried the same eight statements as each:
+Malware on one engineer's laptop stole a login session that had already passed two-factor. That engineer could create production tokens, so the attacker reached customers' stored environment variables, tokens and keys. The advice to every customer: rotate all of them.
+
+</Story>
+
+You can't stop every theft. You can choose how much one theft is worth. Everything one stolen thing can reach is its **blast radius**.
+
+## What does this one key reach?
+
+<Quiz
+  question="A screenshot leaks your Supabase secret key. What can the person who finds it reach?"
+  answers={[
+    { text: "Every table, ignoring all your row level security", right: true, why: "The secret key maps to a role that bypasses every policy. It reads, edits and deletes anything." },
+    { text: "Only the data one signed-in user could see", why: "That's the publishable key, which is built to be public. The secret key isn't." },
+    { text: "Nothing, because it only runs on the server", why: "Where it runs doesn't matter. Whoever holds the string has the power." },
+  ]}
+/>
+
+The [Supabase docs](https://supabase.com/docs/guides/api/api-keys) say it plainly: policies never apply to a secret key. It's the master key. Keep it for the few jobs that need it.
+
+## A login that can only do its job
+
+Most apps connect as one powerful role. Instead, give each caller its own. We made three on Postgres 17 and tried the same statements as each.
 
 ```sql
-create role migrator login;   -- owns the tables, runs migrations
-create role app_rw   login;   -- what the web app connects as
-create role report_ro login;  -- what the dashboard connects as
-
+create role app_rw login;     -- the web app
+create role report_ro login;  -- the dashboard
 grant select, insert, update, delete on app.orders to app_rw;
-grant insert on app.audit_log to app_rw;           -- can write the log, cannot read or change it
-grant select on app.order_totals to report_ro;     -- one view, nothing else
+grant insert on app.audit_log to app_rw;      -- write the log, never read it
+grant select on app.order_totals to report_ro; -- one view, nothing else
 ```
 
-| Statement | app_rw | report_ro | migrator |
-|---|---|---|---|
-| `select count(*) from app.orders` | ok | denied | ok |
-| `insert into app.orders ...` | ok | denied | ok |
-| `select * from app.api_keys` | denied | denied | ok |
-| `drop table app.orders` | denied: must be owner | denied | blocked only by a dependent view |
-| `create table app.junk(i int)` | denied: no schema access | denied | ok |
-| `create role evil` | denied | denied | denied |
-| `select pg_read_file('/etc/passwd')` | denied | denied | denied |
+| Statement | `app_rw` | `report_ro` |
+|---|---|---|
+| `select count(*) from app.orders` | ok | denied |
+| `insert into app.orders ...` | ok | denied |
+| `select * from app.api_keys` | denied | denied |
+| `drop table app.orders` | denied | denied |
+| `create role evil` | denied | denied |
 
-Two things to notice. The web app's role can't change the schema, so SQL injection in your app can read and write orders but can't drop tables or read the `api_keys` table. And `report_ro` could read `order_totals` without any grant on `orders`, because a view runs with its owner's privileges. That's useful, since the view is a narrow, intentional door. Postgres has `security_invoker` views, which check the caller's rights instead, for cases where you want the opposite ([docs](https://www.postgresql.org/docs/17/sql-createview.html)).
+If someone injects SQL into your web app, they can touch orders. They can't drop tables or read `api_keys`. And `report_ro` read the view without any grant on `orders`, because a view runs with its owner's rights. That makes it a narrow, deliberate door.
 
-On Supabase, the secret key maps to the `service_role` Postgres role, which has full access and bypasses every RLS policy, by design ([Supabase](https://supabase.com/docs/guides/api/api-keys)). That's the right key for few things. A background job that only needs to call two functions shouldn't hold it. Create a role for it and expose only those functions.
+## Narrow or wide?
 
-## One key per job
+<Sort
+  title="How far does a leak of this reach?"
+  a="Narrow"
+  b="Wide"
+  items={[
+    { text: "An email key that can only send", answer: "a", why: "A thief can send email. They can't read your data." },
+    { text: "Your Supabase secret key", answer: "b", why: "It bypasses every policy in the project." },
+    { text: "A cloud trust rule: any workflow in the repo may deploy", answer: "b", why: "Unit 42 named this mistake in the TanStack attack: trust the whole repo, not one workflow." },
+    { text: "A cloud trust rule tied to the `prod` environment", answer: "a", why: "Only a reviewed deploy on that environment can mint a credential." },
+    { text: "An admin key that expires tomorrow", answer: "b", why: "Expiry shortens the time, not the reach. For a day, it's still everything." },
+    { text: "A login that can read one view", answer: "a", why: "That's the whole of what it can do." },
+  ]}
+/>
 
-A single shared key is cheap to set up and impossible to rotate calmly, because you can't tell what will break. Split by **job**, by **environment** and by **person**: the email provider gets a key that can only send, the worker gets a key that can only call its two functions, staging and production never share one, and each developer's laptop has its own. Name them so a leaked one tells you where to look. The cost of an extra key is a line in a settings page. The benefit is that revoking one breaks one thing.
+## Keys that expire on their own
 
-## Credentials that expire on their own
+A stolen password only hurts while it works. Postgres can end one: `create role job_a login password '...' valid until '2026-12-21T10:50:00Z'`. We set it three seconds ahead. The login worked, then 3.5 seconds later: `password authentication failed`.
 
-A stolen password is only dangerous while it works. Postgres can expire a role's password: `VALID UNTIL` sets a time after which password logins fail.
+For CI, the best version is **OIDC**: GitHub issues a short-lived token to one workflow, and your cloud trades it for a credential that lasts the job ([GitHub docs](https://docs.github.com/en/actions/concepts/security/openid-connect)). No long-lived secret sits in your repo. But the trust rule still has to be narrow.
 
-```sql
-create role job_a login password 'pw1' valid until '2026-12-21T10:50:00Z';
-```
-
-In my test the script filled in a timestamp three seconds ahead. At creation the login worked. Three and a half seconds later: `password authentication failed for user "job_a"`. A job that fetches a fresh credential at start-up from a secrets service is the same idea at scale.
-
-For CI, the best form is **OIDC**: instead of storing a cloud key in GitHub, you tell your cloud to trust tokens that GitHub issues to a specific workflow, and the workflow trades one for a credential valid for the length of the job ([GitHub docs](https://docs.github.com/en/actions/concepts/security/openid-connect)). There is then no long-lived secret to steal from the repository.
-
-The detail that matters is how narrow the trust is. The cloud checks the token's `sub` claim, and GitHub's own guide says to evaluate it in the trust policy ([guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)):
+GitHub's [AWS guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) says to check the token's `sub` claim, and to tie it to a named environment with protection rules:
 
 ```json
-"Condition": {
-  "StringEquals": {
-    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-    "token.actions.githubusercontent.com:sub": "repo:octo-org/octo-repo:environment:prod"
-  }
-}
+"token.actions.githubusercontent.com:sub": "repo:octo-org/octo-repo:environment:prod"
 ```
 
-Tie it to a named environment such as `prod`, and put protection rules on that environment, so only reviewed deploys on the right branch can mint the credential. Unit 42's analysis of the TanStack attack names exactly this mistake: the trusted-publisher binding trusted an entire repository instead of a specific workflow on a protected branch ([Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/)). OIDC removes the stored secret. It does not remove the need to scope who may ask for one.
+## Rotate before you need to
 
-## Egress, honestly
+<Replay
+  title="A key leaks at 2am and you revoke it"
+  lanes={["You", "Your apps"]}
+  state="Apps down"
+  labels={["One shared key", "One key per job"]}
+  steps={[
+    { lane: 0, text: "You revoke the shared key", state: "0 of 4" },
+    { lane: 1, text: "Web, worker, emails and cron all lose access", state: "4 of 4", tone: "bad" },
+    { lane: 0, text: "You can't tell which one leaked it", state: "4 of 4", tone: "bad" },
+    { lane: 0, text: "You paste a new key into four places", state: "4 of 4" },
+    { lane: -1, text: "Everything works again, after a long hour.", state: "0 of 4" },
+  ]}
+  fixed={[
+    { lane: 0, text: "The key's name says it's the email key", state: "0 of 4" },
+    { lane: 0, text: "You revoke only that key", state: "0 of 4" },
+    { lane: 1, text: "Only emails stop. Web, worker and cron carry on.", state: "1 of 4", tone: "good" },
+    { lane: 0, text: "You add a new email key and deploy once", state: "1 of 4" },
+    { lane: -1, text: "One thing broke, and one thing was fixed.", state: "0 of 4", tone: "good" },
+  ]}
+/>
 
-An attacker who runs code on your machine still needs to get data out. Limiting outbound connections from CI runners to your registry and deploy targets is one of Unit 42's recommended mitigations. It helps, with a limit worth knowing: the malware in that campaign sent stolen data to public GitHub repositories and used commit search as a message drop, so an allow-list that includes `github.com` can't stop it. Egress rules shrink the set of places data can go. They are not a seal.
-
-## Rotation you have practised
-
-A rotation plan that has never been run will fail the first time you need it. Supabase's key system shows the shape of a good one. New publishable and secret keys are added alongside the legacy `anon` and `service_role` keys, both sets work at once, and the old ones stop only when you disable them in a separate step ([docs](https://supabase.com/docs/guides/api/api-keys)). The same page says the legacy keys are being deprecated in early 2027, so a rotation drill pays off even without an incident. The general pattern:
+Run this drill on a staging key, with a timer:
 
 1. **Create** the new key beside the old one.
-2. **Deploy** the new one everywhere that uses it.
-3. **Check** that the old one is no longer being used (most providers show last use).
+2. **Deploy** it everywhere the old one is used.
+3. **Check** that the old one has stopped being used.
 4. **Revoke** the old one.
-5. **Confirm** nothing broke, and write down how long it took.
+5. **Write down** how long it took.
 
-Run it on a staging key this week with a timer. If rotating one key needs three deploys, a person who is asleep and forty minutes, you will not do it in an incident, and you'll be tempted to wait for the attacker to finish. Fix the process while nothing is on fire.
+Supabase's new keys work this way: they sit beside the legacy ones until you disable those. The same page says the legacy keys are going away in early 2027, so the drill pays off anyway.
 
-## Audit logs nobody can edit
+## Logs and backups nobody can edit
 
-After an incident, the question is what was done. If the attacker can edit the log, the answer is worthless. Make the log **append-only**: the app role may insert rows and nothing else, and triggers refuse updates, deletes and truncates even from the table's owner.
-
-```sql
-create function app.audit_no_change() returns trigger language plpgsql as $$
-begin raise exception 'audit_log is append-only (%)', tg_op using errcode = '42501'; end $$;
-create trigger audit_no_update_delete before update or delete on app.audit_log
-  for each row execute function app.audit_no_change();
-create trigger audit_no_truncate before truncate on app.audit_log
-  for each statement execute function app.audit_no_change();
-```
+After an incident you ask "what was done?" If the attacker can edit the log, the answer is worthless. Let the app insert and nothing more, and add triggers that refuse updates, deletes and truncates, even from the table's owner:
 
 ```text
 app_rw insert                 : ok
-app_rw select                 : DENIED: permission denied for table audit_log
 app_rw update                 : DENIED: permission denied for table audit_log
 migrator (the owner) update   : DENIED: audit_log is append-only (UPDATE)
 migrator truncate             : DENIED: audit_log is append-only (TRUNCATE)
 ```
 
-Someone with superuser rights can still switch the trigger off, edit a row and switch it back. So add **tamper evidence**: each row stores a hash covering its own contents and the previous row's hash, computed by an insert trigger that takes a lock so rows chain in order. Editing row 3 breaks every hash from row 3 on, and a verify function finds it:
+A superuser can still switch triggers off. So copy the log somewhere the database admin can't write, like [S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html), where even the account's root user can't delete a locked version.
 
-```text
-verify (clean)       : null
-verify after edit    : first bad row id = 3
-```
+Do the same for backups: store them in a different account, give the app write-only access, and restore one into an empty database to prove it works.
 
-That detects edits but doesn't prevent a determined admin from rewriting the whole chain. The real fix is to move the evidence out of reach: copy new rows, or just the latest chain hash, to storage the database admin can't write to. Amazon S3's Object Lock in compliance mode, for example, means that no user, including the account's root user, can overwrite or delete a locked object version until its retention period ends ([AWS docs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html)).
+## Find your widest key
 
-## Separate accounts, separate backups
-
-**Production in its own account or project**, with separate keys, so that a leaked staging key or a developer's laptop can't touch real data. Don't put production credentials in the shell where your agent runs. An agent that can read `.env.production` can be tricked, or can be wrong, with real consequences.
-
-**Backups the app can't delete.** If the app's credentials can delete its backups, a thief who steals those credentials, or a bug, deletes both. Put backups in a different account, give the app write-only access, and lock them with something like Object Lock. Then, and this is the part people skip, restore one into an empty database and run your test suite against it. A backup you have never restored is a hope.
-
-## Where agents widen the radius
-
-Agents optimise for "make the error go away". When a key lacks a permission they give it more: an `AWS` policy of `*` on `*`, the secret key where a publishable one would work, one `.env` holding every credential for every environment. They paste connection strings with the owner role into code. Ask for the inventory first.
+Agents widen the radius to make an error go away. They grant `*` on `*`, swap in the secret key, and keep every environment's keys in one `.env`. Ask for the inventory first.
 
 <Prompt title="Key inventory and narrowing plan">
 
 ```text
-Do not change anything. Find every credential this repo uses: environment variable
-names in code, .env.example, CI workflows, deploy config, MCP and agent config.
-Never print a value. For each, give a table row: name, where it's read, which
-environment, what privilege it has now (look at its policy, role or scope if you
-can see it), the minimum it needs for the code that uses it, and what the
-smallest replacement would be (a new role, a restricted key, OIDC). Flag any key
-shared between environments, any key used by more than one job, and any used in
-a place that doesn't need it. Then rank by "worst day if this leaks".
+Do not change anything. Never print a secret value.
+Find every credential this repo uses: env var names in code,
+.env.example, CI workflows, deploy config, MCP and agent config.
+Give a table: name, where it's read, which environment, what it can
+do now, the least it needs, and the smallest replacement (a new role,
+a restricted key, OIDC).
+Flag any key shared between environments or jobs, and any used where
+it isn't needed. Rank by "worst day if this leaks".
 ```
 
 </Prompt>
 
-## Ten minutes with one key
-
-Pick one key, the one you'd least like to lose. Set a ten-minute timer and answer, in writing:
-
-| Question | Where to look |
-|---|---|
-| Where does it live? List every copy. | `.env` files, hosting dashboard, CI secrets, teammates' laptops, agent config, old chat messages |
-| What can it do? | The provider's docs and permission page. Try read-only calls and see what answers |
-| What would the logs show if it were misused? | Provider audit log, your own audit table |
-| How fast could I revoke it, and what would break? | The rotation drill above |
-| Is there a narrower key that does 95 percent of the job? | Per-job keys, restricted roles, OIDC |
-
-If you can't answer the second question, that is the finding. Whatever you can't describe, an attacker will describe for you.
+If you can't say what your riskiest key can do, that's the finding.
 
 <Checklist id="adv-security-blast-radius" title="Check yourself">
 
-- Your web app connects to Postgres with a role that cannot drop tables or read tables it doesn't use.
-- No two jobs, two environments or two people share one key.
-- You have rotated one real key, end to end, with a timer, and know how long it takes.
-- Your audit log rejects updates and deletes, and some copy of it lives where a database admin can't edit.
-- Your backups can't be deleted with the app's own credentials, and you have restored one.
-- You wrote out, for one key, everything it can do and every place it lives.
+- Your web app's database role can't drop tables or read tables it doesn't use.
+- No two jobs, environments or people share one key.
+- You rotated one real key with a timer and know how long it took.
+- Your audit log rejects edits, and your backups can't be deleted with the app's own credentials.
 
 </Checklist>

@@ -1,95 +1,107 @@
 ---
 title: "Migrations on a live database"
-description: "How a one-second migration freezes your app, and the expand and contract pattern that avoids it."
+description: "An instant migration can still freeze your app. Learn the lock queue, then change columns safely with expand and contract."
 sidebar:
   order: 3
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Sort from "../../../../components/Sort.astro";
+import Flow from "../../../../components/Flow.astro";
+import Bars from "../../../../components/Bars.astro";
+import Story from "../../../../components/Story.astro";
 import Prompt from "../../../../components/Prompt.astro";
-import Compare from "../../../../components/Compare.astro";
-import Bad from "../../../../components/Bad.astro";
-import Good from "../../../../components/Good.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can change a column on a table that is serving traffic without a freeze, a long lock or a broken deploy." time="About 1.5 hours" need="Supabase CLI 3.x or any Postgres 15+, and Node 24 for the backfill script" />
+<Glance outcome="you can change a column on a table that's serving traffic without a freeze, a long lock or a broken deploy." time="About 25 minutes" need="Postgres 15 or newer, or the Supabase CLI" />
 
-On your laptop, a migration is a file that runs. On a live database, it is a request for a lock, and the lock is the part that hurts you. The usual advice ("do it at night", "it is only a tiny change") misses the mechanism, so start there.
+<Short>
 
-## The lock queue
+- **Start every risky migration with `set lock_timeout = '3s'`.** If it can't get the lock fast, it fails and you retry.
+- **Never rename a column in one deploy.** Add the new one, copy, switch the code, drop the old one later.
+- **Backfill in batches of 10,000 rows, outside the migration file.** A migration is one transaction, so it holds every lock until the end.
 
-Almost every `alter table` needs a lock that conflicts with everything else, called ACCESS EXCLUSIVE. It can only be granted when nobody else is using the table. Now watch what happens when somebody is.
+</Short>
 
-| Time | What happens |
-|---|---|
-| 0.0 s | A report query opens a transaction on `invoices` and keeps it open (it is slow, or the app forgot to commit) |
-| 0.0 s | Your migration runs `alter table invoices add column probe int` and has to wait for it |
-| 0.2 s | A completely normal `select` arrives |
-| 0.2 s to 2.0 s | The `select` waits too |
+The migration took about 3 milliseconds. The site was down for 2 seconds anyway. Nothing in the migration was slow. Watch who it was waiting for.
 
-The `select` does not conflict with the report query. It conflicts with your waiting migration. Postgres lines up lock requests in order, and anything that would conflict with a waiting request queues behind it. GoCardless wrote this up from production experience: a queued ACCESS EXCLUSIVE lock blocks every other operation on the table ([source](https://gocardless.com/blog/zero-downtime-postgres-migrations-the-hard-parts/)).
+<Replay
+  title="add column on a busy table"
+  lanes={["Slow report", "Your migration", "A normal select"]}
+  steps={[
+    { lane: 0, text: "Opens a transaction on `invoices`. It runs for 2 seconds." },
+    { lane: 1, text: "`alter table` needs an exclusive lock. Waits for the report.", tone: "bad" },
+    { lane: 2, text: "Arrives 200 ms later. Doesn't clash with the report.", tone: "bad" },
+    { lane: 2, text: "Queues behind your waiting migration anyway.", tone: "bad" },
+    { lane: 0, text: "Finishes after 2 seconds" },
+    { lane: 1, text: "Gets the lock, finishes at once" },
+    { lane: -1, text: "The select waited 1804 ms, for a query it never touched.", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Opens a transaction on `invoices`. It runs for 2 seconds." },
+    { lane: 1, text: "Starts with `set lock_timeout = '500ms'`, then waits." },
+    { lane: 2, text: "Arrives 200 ms later and queues behind the migration." },
+    { lane: 1, text: "Gives up after 501 ms with error `55P03`", tone: "good" },
+    { lane: 2, text: "Runs. It waited 300 ms in total.", tone: "good" },
+    { lane: -1, text: "A failed deploy you retry beats an outage. The report ends soon.", tone: "good" },
+  ]}
+  labels={["No timeout", "With lock_timeout"]}
+/>
 
-I measured it on Postgres 17 with a 500,000-row `invoices` table. The report held its transaction for 2 seconds. A `select` that arrived 200 ms after the migration started **waited 1804 ms**. The migration itself is instant once it gets the lock. Your app froze for the length of someone else's slow query.
+Postgres lines lock requests up in order, and anything that clashes with a waiting request waits behind it. That's the **lock queue**. We ran this on Postgres 17 with a 500,000-row table. The [`lock_timeout` setting](https://www.postgresql.org/docs/current/runtime-config-client.html) limits how long one statement waits for a lock.
 
-The fix is `lock_timeout`: give up if the lock is not granted quickly, so the queue clears. With `set lock_timeout = '500ms'` the migration failed with `55P03` after 501 ms, and the same `select` waited 300 ms. A failed deploy you retry is better than an outage. Postgres documents it as a per-lock-attempt limit ([docs](https://www.postgresql.org/docs/current/runtime-config-client.html)).
+<Story
+  who="GoCardless"
+  when="A January migration"
+  stat="15 seconds"
+  statNote="of unexpected API downtime"
+  href="https://gocardless.com/blog/zero-downtime-postgres-migrations-the-hard-parts/"
+  source="GoCardless's engineering blog"
+>
 
-```sql
--- first lines of every migration that takes a strong lock
-set lock_timeout = '3s';
-```
+A planned migration added foreign keys and needed an exclusive lock on a busy table. It queued behind one long read, and every other query queued behind the migration. Their fix was the one above: set `lock_timeout` in migration scripts.
 
-Retry the migration a few times. The slow query that blocked you will end.
+</Story>
 
-## What to avoid, as a table
+## Which statements are safe?
 
-These are the statements agents write, with the version to write instead. Tool support helps: the `squawk` linter flags all of them.
+<Sort
+  title="On a table with live traffic"
+  a="Safe"
+  b="Blocks writes"
+  items={[
+    { text: "`add column total_cents bigint`", answer: "a", why: "Only the catalogue changes. It took 0 to 1 ms." },
+    { text: "`create index on invoices (customer_id)`", answer: "b", why: "Writes wait while it builds. A write waited 79 ms on our small table." },
+    { text: "`alter column set not null`, no check first", answer: "b", why: "It scans the whole table under a strong lock." },
+    { text: "`validate constraint cents_present`", answer: "a", why: "It scans, but only takes a lock that lets writes continue." },
+    { text: "`drop column total`", answer: "a", why: "Postgres hides the column instead of rewriting the table. Still use `lock_timeout`." },
+  ]}
+/>
 
-| Agent writes | What goes wrong | Write this instead |
-|---|---|---|
-| `add constraint ... check (...)` | Scans the whole table, blocking writes | `... not valid`, then `validate constraint` |
-| `alter column set not null` | Scans the table with a strong lock | A validated check first, then `set not null` |
-| `create index ...` | Blocks writes while it builds | `create index concurrently` |
-| `rename column` | Old code running during the deploy breaks | Expand and contract (next section) |
-| Editing a migration that already ran | Your database and the file disagree | A new migration |
+Agents write the "blocks" versions by default. Run the `squawk` linter on every migration they produce: `npx squawk-cli supabase/migrations/*.sql` ([project](https://github.com/sbdchd/squawk)).
 
-Run squawk in CI, or on any file an agent writes. It is an npm package (`squawk-cli`, [project](https://github.com/sbdchd/squawk)):
+## Rename without breaking anyone
 
-```bash
-npx squawk-cli --exclude=prefer-robust-stmts --exclude=require-statement-timeout supabase/migrations/20261221120000_add_cents.sql
-```
+During a deploy, old code and new code run together against one database. A rename makes one of them wrong. Martin Fowler calls the safe version [parallel change](https://martinfowler.com/bliki/ParallelChange.html).
 
-On a file with the five patterns above it printed five warnings, each pointing to a rule page: `require-lock-timeout`, `constraint-missing-not-valid`, `adding-not-nullable-field`, `require-concurrent-index-creation` and `renaming-column` ([rules](https://squawkhq.com/docs/rules)). Treat a warning as "explain why this one is fine", not as an error to silence.
+<Flow
+  label="Turning total (dollars) into total_cents (bigint)"
+  items={[
+    { icon: "plus", label: "1. Expand", note: "Add nullable column and a sync trigger" },
+    { icon: "rocket", label: "2. Write both", note: "Deploy code that fills both columns" },
+    { icon: "copy", label: "3. Backfill", note: "Old rows, in batches" },
+    { icon: "shield-check", label: "4. Constrain", note: "Make it required, without a freeze" },
+    { icon: "database", label: "5. Read new", note: "Deploy code that reads only the new column" },
+    { icon: "trash-2", label: "6. Contract", note: "Drop the old column, on another day" },
+  ]}
+/>
 
-## Expand and contract: a rename that does not break
-
-You cannot rename a column atomically with a deploy. For some seconds or minutes, old code and new code run together against one database. Renaming makes one of them wrong. Martin Fowler's name for the safe version is **parallel change**, in three phases: expand, migrate, contract ([source](https://martinfowler.com/bliki/ParallelChange.html)).
-
-Here is a real one. `invoices.total` stores dollars as `numeric`. You want `total_cents` as a `bigint`. It is a rename and a type change, which is the case where `alter column type` would rewrite the table.
-
-<Compare>
-<Bad title="One migration, one deploy">
-
-```sql
-alter table invoices rename column total to total_cents;
-update invoices set total_cents = total_cents * 100;
-alter table invoices alter column total_cents type bigint;
-```
-
-Every request between the migration and the new code reading `total_cents` fails or reads dollars as cents.
-
-</Bad>
-<Good title="Six steps, each safe to stop at">
-
-Add the new column. Keep both in sync. Backfill. Constrain. Move reads. Drop the old one.
-
-</Good>
-</Compare>
-
-**Step 1, expand.** Add the new column, nullable, and a trigger so any write to the old column fills the new one. Order matters: the trigger exists before the backfill, so no row can be missed between them.
+Create the trigger before the backfill, so no row slips through between them:
 
 ```sql title="20261221120000_invoices_cents_expand.sql"
 set lock_timeout = '3s';
-
 alter table invoices add column total_cents bigint;
 
 create function sync_cents() returns trigger language plpgsql as $$
@@ -104,136 +116,72 @@ create trigger sync before insert or update of total on invoices
   for each row execute function sync_cents();
 ```
 
-Adding a nullable column took 0 to 1 ms in my run. It is a catalogue change, not a rewrite.
+Every step is safe to stop at. Only step 6 can't be undone, so it gets its own migration, a day later. For a new table, or a column nobody reads yet, a plain migration is fine.
 
-**Step 2, deploy code that writes `total_cents` as well** (and still reads `total`). Old instances keep working. New rows from either version are complete.
+## Backfill in small batches
 
-**Step 3, backfill existing rows** in batches (next section).
+Run the copy from a script, never inside the migration. Each batch is its own transaction:
 
-**Step 4, constrain** with the pattern below. **Step 5, deploy code that reads only `total_cents`.** **Step 6, contract**, in a later migration once nothing reads the old column:
-
-```sql title="20261222120000_invoices_cents_contract.sql"
-drop trigger sync on invoices;
-drop function sync_cents();
-alter table invoices drop column total;
+```sql
+update invoices set total_cents = round(total * 100)
+where id between $1 and $2 and total_cents is null;
+-- loop: next 10,000 ids, pause 50 ms, repeat
 ```
 
-Dropping the column took under 1 ms in my run. Dropping is cheap because Postgres hides the column rather than rewriting the table ([docs](https://www.postgresql.org/docs/current/sql-altertable.html)). You still wait: the data in it is gone for good, so it is the last step, on a different day from the first.
+The `total_cents is null` check makes it safe to stop and rerun. We copied 500,000 rows with the trigger on, while other writers kept going.
 
-The cost is real. It is six steps and two migrations for a change that looks like one line, and there are three code states to keep in your head. Use it when the table is live and the change touches something code reads. For a new table, or a column nobody uses yet, a plain migration is fine.
+<Bars
+  title="Longest wait for a concurrent writer"
+  items={[
+    { label: "One big update", value: 765, show: "765 ms", tone: "bad" },
+    { label: "50 batches, 50 ms pause", value: 19, show: "19 ms", tone: "good" },
+  ]}
+  note="500,000 rows, Postgres 17. Batching was slower overall (3.6 s against 1.1 s) but nobody waited."
+/>
 
-## Backfill in batches, outside the transaction
+Both versions doubled the table from 29 MB to 62 MB, because every row got a second copy. Vacuum reuses that space later. It doesn't hand it back to the disk.
 
-Backfilling means rewriting every old row. One big `update` holds a row lock on each row until it commits, and Postgres writes a new version of each row, so the table grows. Strong_migrations names three keys: batching, throttling, and running outside a transaction ([source](https://github.com/ankane/strong_migrations)). Here is a script that does all three:
+## Make it required, then index it
 
-```ts title="scripts/backfill.ts"
-// Usage: DATABASE_URL=postgres://... node scripts/backfill.ts
-import pg from "pg";
-
-const BATCH = 10_000;
-const PAUSE_MS = Number(process.env.PAUSE_MS ?? 50);
-
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
-await client.connect();
-await client.query("set lock_timeout = '2s'");
-
-const { rows } = await client.query("select min(id) as lo, max(id) as hi from invoices");
-let from = Number(rows[0].lo);
-const hi = Number(rows[0].hi);
-let done = 0;
-const started = performance.now();
-
-while (from <= hi) {
-  const to = from + BATCH - 1;
-  // Autocommit: each statement is its own transaction, so locks last for one batch.
-  const res = await client.query(
-    `update invoices
-        set total_cents = round(total * 100)
-      where id between $1 and $2
-        and total_cents is null`,
-    [from, to],
-  );
-  done += res.rowCount ?? 0;
-  from = to + 1;
-  if (PAUSE_MS > 0) await new Promise((r) => setTimeout(r, PAUSE_MS));
-}
-
-console.log(`updated ${done} rows in ${Math.round(performance.now() - started)} ms`);
-await client.end();
-```
-
-The `and total_cents is null` makes it safe to stop and rerun. The `id` range uses the primary key, so each batch is an index range scan and never rereads rows already done. I ran it on 500,000 rows with the trigger in place, against a copy of the table updated in one statement:
-
-| Method | Time | Longest wait for a writer | Table size |
-|---|---|---|---|
-| One `update` | 1067 ms | 765 ms (a write to row 1, arriving 300 ms in) | 29 MB to 62 MB |
-| 50 batches, 50 ms pause | 3560 ms | 19 ms (53,719 concurrent updates ran during it) | 29 MB to 62 MB |
-
-Two honest observations. First, batching did not make the work cheaper; with no pause it was about as fast as the single statement. What it changed is how long any row stays locked: a writer to a row the big update had already touched waited 765 ms, and during the batched run no write waited more than 19 ms. Second, the table doubled in size in both cases, because every row got a second version. That space is reclaimed by vacuum later; it is not returned to the disk. At 500,000 rows the single update is only an annoyance. The same statement on a table with a hundred times more rows holds those locks a hundred times longer, which is the case the batches are for.
-
-The pause is your throttle. Raise it if replication lag or CPU rises while you run. Never run a long backfill inside a migration file: a migration is a transaction, and so one slow backfill holds everything it touched until it ends.
-
-## Constraints without the freeze
-
-After the backfill, make the column required, in the order that avoids the long lock:
+Add the rule without checking old rows, check them separately, then set the column:
 
 ```sql
 alter table invoices add constraint cents_present check (total_cents is not null) not valid;
 alter table invoices validate constraint cents_present;
 alter table invoices alter column total_cents set not null;
-alter table invoices drop constraint cents_present;
 ```
 
-`not valid` adds the rule for new writes without scanning old rows. `validate` scans, but takes only a lock that lets writes continue. After that, `set not null` can skip its own scan because a valid check already proves there are no nulls ([Postgres docs](https://www.postgresql.org/docs/current/sql-altertable.html)). In my run on 500,000 rows: add `not valid` took 1 ms, `validate` 26 ms with a concurrent write unaffected, and `set not null` with the valid check took 1 ms. On a copy with no such check, `set not null` took 46 ms scanning the table. These numbers are small because the table is small; the scan cost grows with the table, the check route does not. Newer Postgres versions let `not null` itself be `not valid`. On 17, use the check.
+With the valid check in place, `set not null` took 1 ms. Without it, it took 46 ms scanning a small table, and the scan grows with the table ([docs](https://www.postgresql.org/docs/current/sql-altertable.html)).
 
-## Indexes: concurrently, and the Supabase directive
-
-A plain `create index` blocks writes until it finishes. On my table it took 83 ms, and a write that arrived during it waited 79 ms. `create index concurrently` took longer (132 ms) because it scans twice and waits for other transactions, and the write waited 1 ms ([docs](https://www.postgresql.org/docs/current/sql-createindex.html)). Longer, but nothing was blocked. The catch is that it cannot run inside a transaction block. I ran it inside `begin ... commit` and got `25001`. If it fails midway it leaves an `INVALID` index, which you drop and retry.
-
-Supabase migrations run in a transaction by default, so this needs the first line of the file to say otherwise. The docs describe the directive as `-- pg-delta: transaction=false`, and say it works with `supabase db push --remote`, but not when the GitHub integration's branching deploys it ([source](https://supabase.com/docs/guides/local-development/diff-engines)):
-
-```sql title="20261221130000_invoices_customer_index.sql"
--- pg-delta: transaction=false
-create index concurrently if not exists invoices_customer_idx on invoices (customer_id);
-```
-
-Put it alone in its own file. A non-transactional file that fails half way cannot be rolled back, so keep it to one statement.
+`create index concurrently` builds without blocking writes, but it can't run inside a transaction. On Supabase, put it alone in its own file with `-- pg-delta: transaction=false` as the first line ([docs](https://supabase.com/docs/guides/local-development/diff-engines)).
 
 ## Roll forward, not back
 
-A "down" migration is code nobody has run in production, written for the worst moment, so I do not write them. Position: **never revert the schema; revert the code.** Expand and contract makes this work, because after step 1 both old and new code run against the new schema. If step 2's deploy misbehaves, roll back the deploy and the database still fits it. If a migration itself was wrong, write a new migration that fixes it.
+Don't write "down" migrations. They're code nobody has run in production, written for the worst moment.
 
-This is also why you do not edit a migration that has run. The file's history is the record of what your database went through.
-
-## Where agents go wrong
-
-Agents default to the one-step version: rename, `not null default`, plain `create index`, a `down` section, and an edit to an old migration when they find a mistake. They also put the backfill in the same file as the schema change. Run squawk on every migration an agent writes, and require this sentence in the pull request: "which deploy step is this, and what do old and new code each do at this moment?"
-
-## Try it on your own code
+After step 1, old and new code both fit the schema. A bad deploy rolls back the code, and the database stays. If a migration was wrong, write a new one. Never edit one that already ran.
 
 <Prompt title="Plan a safe migration">
 
 ```text
-I want to change this column: <table.column and what to change>.
-Our database is live. Produce a plan before any SQL:
-1. The sequence of deploys and migrations, using expand and contract, with what old and new code each do at every step.
-2. For each migration file: the lock it takes, and whether it needs lock_timeout, not valid + validate, or create index concurrently.
-3. A backfill script with batches, a pause, and a rerunnable where clause, run outside any migration.
+I want to change <table.column and what to change>. The database is live.
+Before any SQL, give me:
+1. The deploys and migrations in order, using expand and contract,
+   with what old and new code each do at every step.
+2. For each migration file: the lock it takes, and whether it needs
+   lock_timeout, not valid + validate, or create index concurrently.
+3. A backfill script with batches, a pause and a rerunnable where clause.
 Then write the migrations as separate files and run squawk on them.
-Never edit a migration that has already been applied. Never write a down migration.
+Never edit an applied migration. Never write a down migration.
 ```
 
 </Prompt>
 
-Then do a 20-minute check on your own project: list your last five migrations and mark each one that would have taken a strong lock on a large table without `lock_timeout`.
-
 <Checklist id="adv-data-live-migrations" title="Check yourself">
 
-- You can explain why an instant migration can still freeze reads, using the lock queue.
-- Every migration that alters a busy table starts with `set lock_timeout`.
-- You can write the six steps of a rename, and say which one is irreversible.
-- Your backfills run in batches outside a migration file, and can be rerun safely.
-- `create index concurrently` lives alone in its own file, with the directive on its first line.
-- You have run squawk on your migrations folder and decided about each warning.
+- You can explain why an instant migration can still freeze reads.
+- Every migration on a busy table starts with `set lock_timeout`.
+- You can list the six rename steps and say which one can't be undone.
+- Your backfills run in batches, outside a migration, and can be rerun.
 
 </Checklist>

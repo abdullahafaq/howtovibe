@@ -1,64 +1,98 @@
 ---
-title: "Reading list: 25 things worth the time"
-description: "Books, papers, essays and talks, each with what you get from it and who should skip it. Every link was opened."
+title: "Twelve things worth reading"
+description: "A short reading list grouped by the problem you have, with what each gives you and roughly how long it takes."
 sidebar:
   order: 2
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="a short, honest reading list, with a first five if you only have a weekend." time="Skim in 10 minutes, read over months" />
+<Glance outcome="you know the one thing to read next for the problem you have right now." time="Skim in 5 minutes, read over months" />
 
-This list is deliberately short. Each entry says what you get and who should skip it, because a reading list that recommends everything helps nobody. Lessons in this course link to many of these in context. If you read only five, read these: **A Philosophy of Software Design**, **How Complex Systems Fail**, **Parse, don't validate**, **Agentic Code Review** and **The lethal trifecta**. They are short, they change how you look at code, and each connects to a chapter here.
+<Short>
 
-## Books
+- **Read for the problem you have now.** Not the list top to bottom.
+- **If you only read three,** read the lethal trifecta, How Complex Systems Fail and Agentic Code Review.
+- **Write one change per reading.** Reading with no change is how a list becomes a pile.
 
-- **[Designing Data-Intensive Applications, 2nd edition](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html)**, Martin Kleppmann and Chris Riccomini, O'Reilly, March 2026, 670 pages. You get the mechanics and trade-offs behind databases, replication, transactions and streams, and why each system makes the choices it does. Skip it if you only need to use one Postgres well for now. Read the Postgres concurrency docs below first, then come back for the distributed parts.
-- **[A Philosophy of Software Design](https://web.stanford.edu/~ouster/cgi-bin/book.php)**, John Ousterhout, 2nd edition, 2021. You get a clear vocabulary for complexity, deep versus shallow modules and where to spend design effort. It is short and opinionated, and the author says the second edition is not worth buying again if you own the first. Skip it if you disagree with the argument that tiny functions are a smell and you do not want to be argued with.
-- **[Site Reliability Engineering](https://sre.google/sre-book/table-of-contents/) and [The Site Reliability Workbook](https://sre.google/workbook/table-of-contents/)**, Google, free online. You get the working definitions of SLOs and error budgets, how to alert on symptoms, how to run an incident and write a blameless postmortem. Skip the chapters on running a fleet at Google scale. Read monitoring, service level objectives, overload, cascading failures and postmortem culture.
-- **[Release It!, 2nd edition](https://pragprog.com/titles/mnee2/release-it-second-edition/)**, Michael Nygard, Pragmatic Bookshelf, 2018. You get named patterns for how production systems fail (stability antipatterns) and what to do about each. Skip it if you have not yet shipped something with real users. It lands harder after your first bad night.
-- **[Software Engineering at Google](https://abseil.io/resources/swe-book)**, Winters, Manshreck and Wright, 2020, free online. You get how a very large organisation keeps code healthy: testing, code review, dependency management, deprecation. Skip most of it unless you work on a team. Even then, treat it as a catalogue of problems you may get, and not as advice to copy.
+</Short>
 
-## Papers and classics
+Twelve items, picked because each one changes how you look at code. Times are rough estimates for your first read.
 
-- **[On the Criteria To Be Used in Decomposing Systems into Modules](https://www.jezuk.co.uk/files/parnas-on-the-criteria-to-be-used-in-decomposing-systems-into-modules.pdf)**, David Parnas, 1972. Six pages that compare two ways of splitting one small program, using a keyword index as the example. You get one of the clearest arguments for what a module boundary should hide. Skip it if you already split code by what is likely to change.
-- **[No Silver Bullet](https://worrydream.com/refs/Brooks_1986_-_No_Silver_Bullet.pdf)**, Fred Brooks, 1986. You get the split between essential and accidental difficulty, and a reason to doubt any tool that promises to remove all of it. Read the first half. The second half assesses the 1986 candidates for a silver bullet, which is history now.
-- **[Out of the Tar Pit](https://curtclifton.net/papers/MoseleyMarks06a.pdf)**, Ben Moseley and Peter Marks, 2006. You get an argument that most remaining complexity comes from managing mutable state, and a framework for thinking about it. It is 66 pages, and the proposed functional-relational design is not something most teams will adopt. Read the first third and skip the rest.
-- **[How Complex Systems Fail](https://www.adaptivecapacitylabs.com/HowComplexSystemsFail.pdf)**, Richard Cook, a five page paper with eighteen points. You get a corrective to "find the root cause": failures usually need several small things to line up, and the system is mostly kept safe by people. Skip it if you want a checklist. It is a way of seeing.
+<Quiz
+  question="Your agent can now read your inbox and browse the web. What do you read first?"
+  answers={[
+    { text: "Designing Data-Intensive Applications", why: "Great for databases, but it won't tell you about an agent leaking your mail." },
+    { text: "The lethal trifecta for AI agents", right: true, why: "Private data plus untrusted content plus a way to send data out is the exact combination you just built. It takes 10 minutes." },
+    { text: "Simple Made Easy", why: "A fine talk about design, but it's not your problem today." },
+  ]}
+/>
 
-## Design essays and talks
+## My agent might leak something
 
-- **[Simple Made Easy](https://www.infoq.com/presentations/Simple-Made-Easy/)**, Rich Hickey, talk. You get the distinction between simple (not entangled) and easy (nearby), which names why the quickest change is often the worst one. Skip it if you will not sit through an hour. The page has a time-stamped outline, so you can jump to the parts on complecting.
-- **[Choose Boring Technology](https://mcfunley.com/choose-boring-technology)**, Dan McKinley. You get the idea of a small budget of novelty to spend where it differentiates you. Skip it if you are doing research, where the novel tool is the point.
-- **[Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/)**, Alexis King. You get a way to make illegal states unrepresentable by checking input once and carrying the proof in a type. The examples are in Haskell, but the idea transfers to TypeScript with a schema library. Skip it if the type system in your language cannot express it, and use database constraints instead.
+| Read | You get | Time |
+|---|---|---|
+| [The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), Simon Willison | A test for when an agent can leak your data | 10 min |
 
-## Running things
+## Things break in production
 
-- **[Dan Luu's postmortem collection](https://github.com/danluu/post-mortems)**. You get a long list of real outage write-ups, grouped by cause: configuration errors, hardware and power, time, databases and more. Skip it as a book. Pick five a month and compare them to your own system.
-- **[Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)**, Amazon Builders' Library. You get why retries are "selfish" (they spend a struggling server's time to improve your own odds), why APIs with side effects are not safe to retry without idempotency, and the standard defences: timeouts on every remote call, capped retries, jittered backoff. Skip it if you already set timeouts on every client you create.
-- **[Use The Index, Luke](https://use-the-index-luke.com/)**, Markus Winand, free online. You get SQL indexing explained from first principles, across databases, and not stopping at what an ORM hides. Skip it if you can already read an `explain analyze` plan and say why it chose a scan.
-- **[PostgreSQL: Concurrency Control](https://www.postgresql.org/docs/current/mvcc.html)**, the official docs. You get what each isolation level really allows, and which locks your statements take. Read the transaction isolation chapter first and come back to explicit locking when a lock bites you. Skip it only if you have never had two requests touch the same row.
+| Read | You get | Time |
+|---|---|---|
+| [How Complex Systems Fail](https://www.adaptivecapacitylabs.com/HowComplexSystemsFail.pdf), Richard Cook | Why "find the root cause" misleads. Failures need several small things to line up. | 15 min |
+| [Dan Luu's postmortems](https://github.com/danluu/post-mortems) | Real outages grouped by cause. Pick five. | 30 min each |
+| [Timeouts, retries and backoff](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/), Amazon | Why retries pile onto a struggling server, and how to cap them | 30 min |
+
+## My database is slow or wrong
+
+| Read | You get | Time |
+|---|---|---|
+| [Use The Index, Luke](https://use-the-index-luke.com/), Markus Winand | Indexing from first principles. Start with the first chapters. | 2 hours |
+| [Postgres concurrency control](https://www.postgresql.org/docs/current/mvcc.html) | What each isolation level really allows | 40 min |
+| [Designing Data-Intensive Applications, 2nd edition](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html), Kleppmann and Riccomini | Why databases make the trade-offs they do | Months |
+
+## Code that's hard to change
+
+| Read | You get | Time |
+|---|---|---|
+| [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/), Alexis King | Check input once, carry the proof in a type | 25 min |
+| [A Philosophy of Software Design](https://web.stanford.edu/~ouster/cgi-bin/book.php), John Ousterhout | A vocabulary for complexity and deep modules | A weekend |
 
 ## Working with agents
 
-- **[Agentic Code Review](https://addyosmani.com/blog/agentic-code-review/)**, Addy Osmani. You get an argument that the constraint on shipping has moved from writing code to being confident in it, with several datasets and a candid note about which come from vendors. Skip it if you work alone on a side project. Parts are written for teams.
-- **[Harness engineering](https://openai.com/index/harness-engineering/)**, Ryan Lopopolo, OpenAI. You get an account of a small team shipping a large codebase with agents, and the repo structure, linters and doc habits that made it work. Skip it if your project is small. The setup is heavy, so take the ideas and not the scale.
-- **[Harness engineering for coding agent users](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)**, Birgitta Boeckeler, on martinfowler.com. You get a clean frame: guides that steer before the agent acts, sensors that check after, and the difference between fast deterministic checks and model-based review. Skip it if you have already built both kinds.
-- **[Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)**, Anthropic. You get why context is a finite resource and how to keep it small and relevant. Skip it if you only use agents through a chat window.
-- **[Demystifying evals for AI agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)**, Anthropic, and **[AI Evals: Everything You Need to Know](https://hamel.dev/blog/posts/evals-faq/)**, Hamel Husain and Shreya Shankar. The first says to start with 20 to 50 simple tasks drawn from real failures. The second says to begin with error analysis, by reading real outputs, before building infrastructure. Together they give you a way to start. Skip both if your AI feature is a single prompt with no users yet.
-- **[The lethal trifecta for AI agents](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)**, Simon Willison. You get a test for when an agent can leak your data: private data, untrusted content and a way to send data out, all in one session. Skip it only if your agent can touch none of the three.
-- **[State of AI-assisted Software Development 2025](https://dora.dev/research/2025/dora-report/)**, DORA. You get the research on what AI does to delivery at team level, with abridged versions for a quick read. Skip it if you are a team of one. The findings are about systems and organisations.
+| Read | You get | Time |
+|---|---|---|
+| [Agentic Code Review](https://addyosmani.com/blog/agentic-code-review/), Addy Osmani | Why shipping is now limited by confidence, not typing | 20 min |
+| [Harness engineering](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html), Birgitta Böckeler | Guides before the agent acts, sensors after | 25 min |
+| [Demystifying evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents), Anthropic | Start with 20 to 50 real failures | 25 min |
+
+## How to read them
+
+Pick one item, open your repo beside it, and look for the one place the idea applies. Stop when you find it.
+
+Some of these are long books. For those, read the first chapters, solve your problem, and come back later. A book you finish in a year beats three you abandon in a week.
 
 ## Use the list
 
-Pick the item from your weakest chapter, read it with a pen, and then write three lines in your repo's `docs/` folder: one thing you will change, one you disagree with, one you want to test. Reading without a change is how a list like this becomes a pile.
+<Prompt title="Turn a reading into a change">
+
+```text
+I just read <title>. My repo is open.
+1. Find the one place in this code where its main idea applies.
+2. Show me the smallest change that applies it. Don't make it.
+3. Tell me one thing in the piece that might not fit my project.
+```
+
+</Prompt>
 
 <Checklist id="adv-next-reading-list" title="Check yourself">
 
-- You have a first five chosen, and a date to finish them.
-- You can say, for the next book on your list, who should skip it and whether that is you.
-- You read one item and made one concrete change to a repo or a habit.
-- You are keeping a list of what you disagree with, not only what you agree with.
+- You picked the one item for your biggest problem right now.
+- You know who each piece is for and whether that's you.
+- You read one item and changed one thing in a repo or a habit.
+- You wrote down one thing you disagree with.
 
 </Checklist>

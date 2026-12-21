@@ -1,62 +1,82 @@
 ---
 title: "Flaky tests are a maths problem"
-description: "Small flake rates multiply into a red suite. Find the real causes, make time and randomness inputs, and quarantine with a deadline."
+description: "See how small flake rates turn a suite red, find the usual causes, and quarantine a flaky test with a deadline."
 sidebar:
   order: 4
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Story from "../../../../components/Story.astro";
+import Sort from "../../../../components/Sort.astro";
+import Bars from "../../../../components/Bars.astro";
+import Replay from "../../../../components/Replay.astro";
 import Prompt from "../../../../components/Prompt.astro";
-import Compare from "../../../../components/Compare.astro";
-import Bad from "../../../../components/Bad.astro";
-import Good from "../../../../components/Good.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can calculate how often a flaky suite goes red, name the cause of a flake from its symptoms, and enforce a quarantine policy with a deadline." time="About 45 minutes" need="a project with a test runner, and a terminal" />
+<Glance outcome="you can work out how often a flaky suite goes red, name a flake's cause, and fix it instead of re-running it." time="About 25 minutes" need="a project with a test runner, and a terminal" />
 
-A **flaky test** passes and fails on the same code. It looks like a nuisance and behaves like a tax: people re-run, then stop reading failures, then merge a real bug under a red build because "it's always red". The way to take it seriously is to see how fast small rates add up.
+<Short>
 
-## The maths
+- **Small rates add up.** 300 tests that each flake one run in a thousand make every fourth push red.
+- **Never fix a flake with a sleep.** Wait for the thing, and pass time and randomness in as inputs.
+- **Quarantine with a deadline.** An owner, a date within a week, and a separate job that can't block merges.
 
-If each test independently has a chance `p` of flaking in a run, the chance that at least one of `n` tests flakes is `1 - (1 - p)^n`. Here it is for suites of different sizes, computed in Node:
+</Short>
 
-| Tests | Flake rate per test | Chance the whole run is red |
-|---|---|---|
-| 100 | 0.1% | 9.5% |
-| 300 | 0.1% | 25.9% (about one run in four) |
-| 300 | 0.01% | 3.0% |
-| 1,000 | 0.1% | 63.2% |
-| 1,000 | 0.15% | 77.7% |
+Your push goes red. You press re-run, it goes green, and you merge. Do that often enough and one day the red was real.
 
-A test that fails one run in a thousand sounds fine. Three hundred of them make your CI red every fourth push. Google's numbers are the same story at scale: across its corpus about 1.5 percent of test runs showed a flaky result, and about 84 percent of the pass-to-fail transitions seen after a change involved a flaky test. For a project with a thousand tests, they point out, that means roughly fifteen failures to investigate on every release ([source](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html)).
+A **flaky test** passes and fails on the same code. Try the maths: a suite goes red if any one test flakes.
 
-**Retries look like a cure and are a patch.** Give each test two retries and, if flakes were independent, the same 300-test suite at 0.1 percent would go red about 0.003 percent of the time. But real flakes aren't independent: a slow CI machine makes many tests slow at once, and a shared database row breaks every test that touches it. Retries also hide the signal, because the test that needed three tries is still flaky. Google found that marking tests flaky so that they fail only after three failures encouraged developers to ignore their own flakiness, and that a quarantine tool could mask a real race condition ([same post](https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html)).
+<Dial kind="flaky" />
 
-## What actually causes them
+The formula is `1 - (1 - p)^n`. With a flake rate `p` of 0.1% per test, 100 tests go red 9.5% of the time, 300 tests 25.9%, and 1,000 tests 63.2%.
 
-Luo, Hariri, Eloussi and Marinov studied 201 commits that fixed flaky tests in 51 open-source projects ([paper](http://mir.cs.illinois.edu/marinov/publications/LuoETAL14FlakyTestsAnalysis.pdf)). Of the 161 they could classify, **45 percent were async waits** (the test doesn't wait correctly for something to finish), **20 percent concurrency** and **12 percent test order dependency**. Smaller groups were resource leaks, network, time, IO, randomness, floating point and unordered collections. Three more findings change how you work:
+<Story
+  who="Google"
+  when="2016"
+  stat="16% of tests"
+  statNote="had some flakiness"
+  href="https://testing.googleblog.com/2016/05/flaky-tests-at-google-and-how-we.html"
+  source="Google's testing blog"
+>
 
-- 78 percent of flaky tests were flaky the first time they were written. Catch them at birth by running every new test many times.
-- About a third of the async-wait flakes used a fixed time delay to order events, and 54 percent were fixed by waiting on a condition instead.
-- 24 percent of the fixes changed the code under test, and 94 percent of those fixed a real bug in it. **A flaky test is sometimes a correct report of a race in your app.**
+About 1.5% of all test runs showed a flaky result, and almost 16% of tests had some flakiness. A project with 1,000 tests would see around 15 failures per release. Their warning: people dismiss a failure as flaky, then find it was real.
 
-Google's data adds that size matters: in a week, 0.5 percent of small tests, 1.6 percent of medium and 14 percent of large tests were flaky ([post](https://testing.googleblog.com/2017/04/where-do-our-flaky-tests-come-from.html)). That is the cost argument from [what to test where](/advanced/testing/what-to-test-where/) again.
+</Story>
 
-## Four causes, reproduced and fixed
+## Is the test wrong, or the app?
 
-Everything below was run on Node 26 and Vitest 5.
+Researchers studied [201 commits that fixed flaky tests](http://mir.cs.illinois.edu/marinov/publications/LuoETAL14FlakyTestsAnalysis.pdf). Of 161 they could classify, 45% were async waits, 20% concurrency and 12% test order. And 24% of the fixes changed the app itself. Nearly all of those (94%) fixed a real bug.
 
-### Waiting for the wrong thing
+<Sort
+  title="Fix the test, or fix the app?"
+  a="Fix the test"  b="Fix the app"
+  items={[
+    { text: "Sleeps 10 ms for a job that takes 0 to 20 ms", answer: "a", why: "The wait is a guess. Wait for the job instead." },
+    { text: "Two tests sign up the same email", answer: "a", why: "Shared data. Give each test its own." },
+    { text: "Fails only when two requests overlap", answer: "b", why: "That is a race condition. The test found a real bug." },
+    { text: "Charges twice only when the network drops", answer: "b", why: "A missing guard against retries. The test is right to be unhappy." },
+    { text: "Passes at 08:00, fails at 10:00", answer: "a", why: "It reads the real clock. Pass the time in." },
+  ]}
+/>
 
-A job finishes in a random 0 to 20 ms, like an email arriving or a queue picking up work. Three ways to wait for it, 500 runs each:
+78% of the flaky tests were flaky from the day they were written. So run every new test many times before you trust it.
 
-| Wait | Failed | Total time |
-|---|---|---|
-| `sleep(10)` | 224 of 500 | 5.3 s |
-| `sleep(25)` | 0 of 500 | 12.9 s |
-| poll until done | 0 of 500 | 4.9 s |
+## Wait for the thing, not the time
 
-The fixed sleep is wrong in both directions: either it flakes, or you pad it until it is slow. Polling is correct and also fastest, because it waits exactly as long as needed.
+A job finishes in a random 0 to 20 ms, like an email arriving. We waited three ways, 500 runs each.
+
+<Bars
+  title="Total time for 500 runs"
+  items={[
+    { label: "sleep(10)", value: 5.3, show: "5.3 s, 224 failed", tone: "bad" },
+    { label: "sleep(25)", value: 12.9, show: "12.9 s, 0 failed", tone: "bad" },
+    { label: "Poll until done", value: 4.9, show: "4.9 s, 0 failed", tone: "good" },
+  ]}
+  note="Node 26 and Vitest 5. The fixed sleep flakes when short and wastes time when long."
+/>
 
 ```ts
 async function waitFor(check: () => boolean, timeoutMs = 2000) {
@@ -68,135 +88,90 @@ async function waitFor(check: () => boolean, timeoutMs = 2000) {
 }
 ```
 
-In Playwright, web-first assertions and `expect.poll` do this for you ([browser tests](/advanced/testing/browser-tests/)).
+In Playwright, [web-first assertions](/advanced/testing/browser-tests/) do this for you.
 
-### Order dependence and shared data
+## Two tests, one row
 
-```ts title="src/cart.ts"
-const items: string[] = []; // module-level: shared by every test in the file
-export const addItem = (sku: string) => { items.push(sku); };
-export const count = () => items.length;
-```
+Run in parallel, or in shuffled order, two tests that share data pass and fail by luck.
 
-A test "a new cart is empty" and a test "adding one item gives a count of one" pass in file order. Shuffle them:
+<Replay
+  title="Both tests sign up test@example.com"
+  lanes={["Test A", "Test B"]}
+  state="Rows"
+  steps={[
+    { lane: 0, text: "Signs up test@example.com", state: "1" },
+    { lane: 1, text: "Signs up test@example.com", state: "1" },
+    { lane: 1, text: "Fails: email already taken", state: "1", tone: "bad" },
+    { lane: -1, text: "Run it again and B may get there first. Then A fails.", state: "1", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Signs up a-7f3@example.com", state: "1" },
+    { lane: 1, text: "Signs up b-91c@example.com", state: "2" },
+    { lane: 0, text: "Passes", state: "2", tone: "good" },
+    { lane: 1, text: "Passes", state: "2", tone: "good" },
+    { lane: -1, text: "No shared row, so the order stops mattering.", state: "2", tone: "good" },
+  ]}
+  labels={["Shared email", "Own email"]}
+/>
+
+Shuffle your suite to find these. Vitest prints the seed, which replays the failure.
 
 ```bash
 npx vitest run --sequence.shuffle.tests --sequence.seed=3
 ```
 
-Seed 3 fails. Across seeds 1 to 20, 8 of 20 runs failed. Because two tests have only two orders, the flake looks random, when it is really one hidden dependency. Run your suite shuffled in CI and the seed in the failure output reproduces it. The fix, as 74 percent of fixed order-dependent tests in the study did, is to clean or avoid the shared state: build a fresh cart per test. The same applies to database rows. Two tests that both sign up `test@example.com` in parallel are a flake waiting for a busy CI day. Generate data per test.
+In our two-test example, 8 of 20 seeds failed.
 
-### The clock
+## Make time and dice inputs
 
-```ts title="src/booking.ts"
-/** Bookings close 24 hours before the slot starts. */
-export function isBookable(slotStart: Date): boolean {
-  return slotStart.getTime() - Date.now() > 24 * HOUR;
-}
-```
-
-A test builds "tomorrow at 09:00" and expects it to be bookable. It passes at 08:00 and fails at 10:00, because after 09:00 tomorrow is under 24 hours away. I froze the clock to prove it: at `2026-12-21T08:00` it passes, at `10:00` it fails. The failing test is correct about a rule nobody wrote down.
-
-The fix is to make time an input:
+A test builds "tomorrow at 09:00" and expects it to be bookable more than 24 hours ahead. At 08:00 it passes. At 10:00 it fails, because tomorrow 09:00 is under 24 hours away. The test was right about a rule nobody wrote down. Pass the clock in:
 
 ```ts
 export function isBookableAt(slotStart: Date, now: Date): boolean {
   return slotStart.getTime() - now.getTime() > 24 * HOUR;
 }
 
-const slot = new Date("2026-12-22T09:00:00");
-expect(isBookableAt(slot, new Date("2026-12-21T08:59:00"))).toBe(true);
 expect(isBookableAt(slot, new Date("2026-12-21T09:00:00"))).toBe(false); // exactly 24h left
 ```
 
-Now the test says exactly what it means, including the boundary. Where you can't change the signature, Vitest's `vi.useFakeTimers()` with `vi.setSystemTime(...)` freezes the clock. Time zones and daylight saving cause the same class of flake: a test that builds dates in local time passes on a laptop and fails on a UTC server, so build test dates with explicit offsets.
-
-### Randomness
-
-Pass the random source in, and use a seeded one in tests:
-
-```ts
-export type Rng = () => number; // returns a number in [0, 1)
-export function pickWinner<T>(entries: T[], rng: Rng = Math.random): T {
-  return entries[Math.floor(rng() * entries.length)];
-}
-
-expect(pickWinner(["a", "b", "c"], () => 0.999)).toBe("c"); // the edge
-```
-
-A seeded generator gives the same winner every run, and a fake that returns `0.999` or `0` checks the edges deliberately. For property tests, fast-check prints the seed of any failure so you can replay it ([tests that can fail](/advanced/testing/tests-that-bite/)). The pattern is general: **every ambient input becomes a parameter.** `Date.now()`, `Math.random()`, `crypto.randomUUID()`, environment variables and the network are inputs your function didn't declare.
-
-The fifth big cause, concurrency, is often the app's bug and not the test's. If a test fails one run in fifty, only when two requests overlap, see [race conditions](/advanced/data/race-conditions/) before you touch the test.
+Do the same for randomness: `pickWinner(entries, rng = Math.random)`, and test with `() => 0.999`. Every ambient input, such as `Date.now()`, `crypto.randomUUID()` or the network, becomes a parameter.
 
 ## Quarantine with a deadline
 
-Fowler's advice has held up: keep non-deterministic tests in a separate suite so the healthy tests stay trusted, fix quarantined tests quickly, and cap the quarantine, either by a number (they suggest something like eight tests) or by time (no longer than a week) ([source](https://martinfowler.com/articles/nonDeterminism.html)). Turn that into a policy people can follow:
+[Fowler's advice](https://martinfowler.com/articles/nonDeterminism.html): keep unreliable tests apart, fix them fast, and cap the quarantine, say a week.
 
-1. **A pass-after-retry is a bug.** File it the same day. Playwright already labels these "flaky" in its report ([retries](https://playwright.dev/docs/test-retries)).
-2. **Quarantine within a day**, with an owner and an expiry date at most a week away written next to the test.
-3. **Quarantined tests still run**, in a separate job that doesn't block merging, so you notice when one starts passing or fails differently.
-4. **When the expiry date arrives**, fix it or delete it. A test nobody will fix isn't protecting you.
-5. **Look at the cause before the quarantine.** If it's concurrency, you may be quarantining a production bug.
-
-In Playwright, tag the test in its title and exclude it from the blocking run:
+1. **A pass-after-retry is a bug.** File it the same day.
+2. **Quarantine within a day.** Write an owner and an expiry date next to the test.
+3. **Keep running it** in a separate job that can't block merges.
+4. **At the expiry, fix it or delete it.**
+5. **Find the cause first.** If it's a race, you may be hiding a production bug.
 
 ```bash
 npx playwright test --grep-invert @quarantine   # blocks merging
 npx playwright test --grep @quarantine          # separate job, allowed to fail
 ```
 
-I checked both commands list the right tests. In Vitest, name the file `*.quarantine.test.ts` and give the quarantine job its own config that includes only those files.
-
-## Where agents make it worse
-
-Agents handed a flaky test reach for the cheapest edit that makes one run pass. That means raising a timeout, adding `retry: 3`, inserting a sleep, or marking the test skipped and reporting success. None of these touch the cause. Ask for a reproduction first.
-
-<Compare>
-<Bad title="A brief that produces a patch">
-
-```text
-This test is flaky, please fix it.
-```
-
-</Bad>
-<Good title="A brief that produces a diagnosis">
-
-```text
-Reproduce first. Run the test 200 times in isolation and 20 times with the
-whole suite shuffled and tell me the failure rate. Name the cause: async wait,
-order or shared data, clock, randomness, concurrency, or resource leak. Fix the
-cause, not the symptom: no new sleeps, retries, or timeout increases. Then show
-me the same 200 runs all passing. If the cause is a race in app code, stop and
-tell me instead of editing the test.
-```
-
-</Good>
-</Compare>
-
-Agents also create order dependence on their own, by writing a shared fixture at the top of a file and mutating it in tests.
-
-## Measure your own flake rate
+Agents handed a flaky test reach for the cheapest edit: a longer timeout, `retry: 3`, a sleep, or a skip. None touch the cause.
 
 <Prompt title="Find my flaky tests">
 
 ```text
-Run the whole test suite 20 times, shuffled each time with a different seed
-(for Vitest: --sequence.shuffle.tests --sequence.seed=N). Record every test that
-failed at least once and in how many runs. For each, classify the likely cause
-(async wait, shared state or order, clock, randomness, concurrency, resource leak)
-by reading the test. Report the suite-level red rate and compute what it would be
-with a per-test rate of 0.1 percent for our test count. Do not fix anything. Give
-me the list ranked by failure count.
+Run the whole suite 20 times, shuffled each time with a different seed.
+List every test that failed at least once and how many times.
+For each, name the likely cause: async wait, shared data or order, clock,
+randomness, concurrency, or resource leak. Do not fix anything.
+Then give the suite's red rate, and what it would be at 0.1 percent per test.
+When I ask for fixes: reproduce first, never add sleeps, retries or longer
+timeouts, and if the cause is a race in app code, stop and tell me.
 ```
 
 </Prompt>
 
 <Checklist id="adv-testing-flaky-tests" title="Check yourself">
 
-- You can compute the chance that a suite of your size goes red for a given per-test flake rate.
-- You ran your suite shuffled at least 20 times and know how many tests failed at least once.
-- You can show one fixed sleep in your repo replaced with a condition, and one `Date.now()` or `Math.random()` replaced with an input.
-- Quarantined tests in your repo have an owner and an expiry date, and run in a separate job.
-- Your agent brief says to reproduce first and never to add retries, sleeps or longer timeouts.
+- You can compute the chance your suite goes red at a given per-test flake rate.
+- You ran your suite shuffled 20 times and know which tests failed.
+- You replaced one fixed sleep with a condition, and one `Date.now()` with an input.
+- Quarantined tests have an owner and an expiry date, and run in a separate job.
 
 </Checklist>

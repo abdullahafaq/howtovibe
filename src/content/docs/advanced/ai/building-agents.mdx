@@ -1,195 +1,168 @@
 ---
 title: "An agent is a loop"
-description: "Write the loop in about sixty lines, run it against a scripted model, then see why tools, limits and permissions are the real work."
+description: "Write the agent loop yourself, see what stops it running away, and decide whether your task needs one at all."
 sidebar:
   order: 4
 ---
 
 import Glance from "../../../../components/Glance.astro";
-import Checklist from "../../../../components/Checklist.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Spot from "../../../../components/Spot.astro";
+import Quiz from "../../../../components/Quiz.astro";
 import Prompt from "../../../../components/Prompt.astro";
-import Compare from "../../../../components/Compare.astro";
-import Bad from "../../../../components/Bad.astro";
-import Good from "../../../../components/Good.astro";
+import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can write an agent loop from scratch, say what each guard in it is for, and decide whether a task needs one at all." time="40 minutes to read, 30 to apply" need="you have used tool calling in any model API" />
+<Glance outcome="you can write an agent loop with the right brakes, and decide whether a task needs one at all." time="About 25 minutes" need="you've used tool calling in any model API" />
 
-Anthropic's working definition separates two things. **Workflows** are systems where models and tools are orchestrated through code paths you wrote. **Agents** are systems where the model directs its own process and tool use ([Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)). The same post says to find the simplest solution that works, and that this may mean not building an agentic system at all, because agents trade latency and cost for task performance.
+<Short>
 
-Hold that, because it is the decision you make before writing any code. After you decide you need one, an agent is smaller than the frameworks make it look.
+- **An agent is a `while` loop.** Ask the model, run the tool it asked for, show it the result, repeat.
+- **Every loop needs a step limit.** Without one, a confused model runs until your budget does.
+- **Try a fixed chain of calls first.** Use a loop only for tasks whose steps you can't write down in advance.
 
-## The whole thing is a loop
+</Short>
 
-Call the model with some tools. If it asks for a tool, run it, append the result, call the model again. If it says it's done, stop. The API contract, from Anthropic's docs: a reply with `stop_reason` of `tool_use` carries `tool_use` blocks; you send the reply back unchanged as an assistant message, then a user message with one `tool_result` per call, with the results first and no text before them ([handle tool calls](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls)). Errors go back as a result with `is_error: true`, and the docs warn that the model may call the tool again, so cap the retries.
+Strip away the framework and this is all an agent does.
 
-Here is that, plus the four guards a production loop needs: a step limit, tool errors turned into results, stop reasons other than `tool_use`, and a per-tool approval hook. It type-checks against `@anthropic-ai/sdk` 1.23.
+<Replay
+  title="One question, one tool call, one answer"
+  lanes={["Your code", "Model", "Tool"]}
+  state="Messages"
+  steps={[
+    { lane: 0, text: "Sends the question and the list of tools.", state: "1" },
+    { lane: 1, text: "Asks to call `find_order` with 4817.", state: "2" },
+    { lane: 2, text: "Looks up order 4817. It shipped Monday.", state: "2" },
+    { lane: 0, text: "Sends the result back, plus the whole history.", state: "3" },
+    { lane: 1, text: "Answers in words. No more tool requests.", state: "4" },
+    { lane: 0, text: "Sees no tool request, so the loop ends.", state: "4", tone: "good" },
+  ]}
+/>
+
+Each round re-sends the whole history, so long runs get slower and pricier with every step ([see cost](/advanced/ai/cost-and-latency/)). The API is strict about the shape: send the model's reply back unchanged, then one `tool_result` per request, results first ([docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls)).
+
+## The loop nobody stopped
+
+<Spot
+  title="This is the loop from most tutorials. What's missing?"
+  code={`
+  async function run(task: string) {
+    const messages = [{ role: "user", content: task }];
+    while (true) {
+      const res = await create({ messages, tools });
+      if (res.stop_reason !== "tool_use") return res;
+      messages.push({ role: "assistant", content: res.content });
+      messages.push({ role: "user", content: await runTools(res.content) });
+    }
+  }
+`}
+  line={3}
+  hint="Look at what decides when the loop ends. Who is in control of that?"
+  why="Only the model can end it. A confused model loops until your budget does. Two quieter bugs: a thrown tool error kills the whole task, and `max_tokens` or `refusal` get returned as if they were answers."
+/>
+
+A real loop adds four brakes:
+
+- **A step limit**, with a named exit when it's hit.
+- **Tool errors become results** (`is_error: true`) the model can read and react to.
+- **Other stop reasons** such as `max_tokens` and `refusal` get their own exits.
+- **Approval for outward tools**, decided in code.
 
 ```ts title="src/agent/loop.ts"
-import Anthropic from "@anthropic-ai/sdk";
-
-export type Create = (p: Anthropic.MessageCreateParamsNonStreaming) => Promise<Anthropic.Message>;
-export type AgentTool = {
-  def: Anthropic.Tool;
-  run: (input: Record<string, unknown>) => Promise<string>;
-  needsApproval?: boolean; // permission is per tool, decided in code
-};
-export type Outcome =
-  | { status: "done"; text: string; steps: number }
-  | { status: "stopped"; reason: "step_limit" | "refusal" | "truncated" | "denied"; steps: number };
-
-export async function runAgent(o: {
-  create: Create; model: string; system: string; task: string;
-  tools: AgentTool[]; maxSteps?: number;
-  approve?: (tool: string, input: unknown) => Promise<boolean>;
-}): Promise<Outcome> {
-  const byName = new Map(o.tools.map((t) => [t.def.name, t]));
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: o.task }];
-  const maxSteps = o.maxSteps ?? 8;
-
-  for (let step = 1; step <= maxSteps; step++) {
-    const res = await o.create({
-      model: o.model, max_tokens: 1024, system: o.system, messages,
-      tools: o.tools.map((t) => t.def),
-    });
-    if (res.stop_reason === "refusal") return { status: "stopped", reason: "refusal", steps: step };
-    if (res.stop_reason === "max_tokens") return { status: "stopped", reason: "truncated", steps: step };
-    if (res.stop_reason !== "tool_use") {
-      const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("\n");
-      return { status: "done", text, steps: step };
+for (let step = 1; step <= maxSteps; step++) {
+  const res = await create({ model, max_tokens: 1024, system, messages, tools });
+  if (res.stop_reason === "refusal") return { status: "stopped", reason: "refusal", steps: step };
+  if (res.stop_reason === "max_tokens") return { status: "stopped", reason: "truncated", steps: step };
+  if (res.stop_reason !== "tool_use") return { status: "done", text: textOf(res), steps: step };
+  messages.push({ role: "assistant", content: res.content }); // unchanged, as the docs require
+  const results: Anthropic.ToolResultBlockParam[] = [];
+  for (const block of res.content) {
+    if (block.type !== "tool_use") continue;
+    const tool = byName.get(block.name);
+    const input = block.input as Record<string, unknown>;
+    if (!tool) { results.push(fail(block.id, `No tool named ${block.name}`)); continue; }
+    if (tool.needsApproval && !(await approve(block.name, input))) {
+      return { status: "stopped", reason: "denied", steps: step };
     }
-    messages.push({ role: "assistant", content: res.content }); // unchanged, as the docs require
-    const results: Anthropic.ToolResultBlockParam[] = [];
-    for (const block of res.content) {
-      if (block.type !== "tool_use") continue;
-      const tool = byName.get(block.name);
-      const input = block.input as Record<string, unknown>;
-      const fail = (content: string): Anthropic.ToolResultBlockParam =>
-        ({ type: "tool_result", tool_use_id: block.id, is_error: true, content });
-      if (!tool) {
-        results.push(fail(`No tool named ${block.name}. Available: ${[...byName.keys()].join(", ")}`));
-        continue;
-      }
-      if (tool.needsApproval && !(await o.approve?.(block.name, input))) {
-        return { status: "stopped", reason: "denied", steps: step };
-      }
-      try {
-        results.push({ type: "tool_result", tool_use_id: block.id, content: await tool.run(input) });
-      } catch (e) {
-        results.push(fail(`${block.name} failed: ${e instanceof Error ? e.message : String(e)}`));
-      }
+    try {
+      results.push({ type: "tool_result", tool_use_id: block.id, content: await tool.run(input) });
+    } catch (e) {
+      results.push(fail(block.id, `${block.name} failed: ${String(e)}`));
     }
-    messages.push({ role: "user", content: results }); // tool_result blocks only, no extra text
   }
-  return { status: "stopped", reason: "step_limit", steps: maxSteps };
+  messages.push({ role: "user", content: results }); // tool_result blocks only, no extra text
 }
+return { status: "stopped", reason: "step_limit", steps: maxSteps };
 ```
 
-The model call is a parameter (`create`), not an import. That one choice lets you run the loop without a model. To use the real thing, pass `(p) => client.messages.create(p)`.
+The model call is passed in, so you can test the loop with a scripted fake and no API key. We type-checked this against `@anthropic-ai/sdk` 1.23 and ran five scripts:
 
-## Running it against a fake model
-
-I wrote a scripted model that returns canned replies and records what it was sent, and ran five scenarios. No model was called, so this shows the control flow, not how well a real model behaves.
-
-| Scenario | What the script did | Result |
-|---|---|---|
-| Happy path | Calls `find_order`, then says done | `done` in 2 steps; second request ended with a `tool_result` for the right id |
-| Tool throws | `find_order` raises "order service timed out" | Sent back as `is_error: true` with the message; loop carried on |
-| Unknown tool | Model asks for `nope` | Result lists the real tool names, so the model can correct itself |
-| Runaway | Model asks for a tool five times in a row, limit 3 | Stopped with `step_limit`; the script was called exactly 3 times |
-| Approval denied | Model asks to `refund`, approver says no | Stopped with `denied`; the refund function never ran |
-
-Scripted models are how you test an agent's plumbing in CI for free. Real-model behaviour needs [evals](/advanced/ai/evals/), because the plumbing can be perfect and the agent still picks the wrong tool.
-
-## Code that looks right and is wrong
-
-<Compare>
-<Bad title="The tutorial loop">
-
-```ts
-while (true) {
-  const res = await create({ model, messages, tools });
-  if (res.stop_reason !== "tool_use") return res;
-  messages.push({ role: "assistant", content: res.content });
-  messages.push({ role: "user", content: await runAll(res.content) });
-}
-```
-
-No limit, so a confused model loops until your budget does. A thrown tool error escapes the loop and the whole task dies. `max_tokens` and `refusal` are returned as if they were answers.
-
-</Bad>
-<Good title="The loop above">
-
-Bounded steps. Every failure becomes data the model can react to, or a named stop reason your code can handle. A write tool can't run without a yes.
-
-</Good>
-</Compare>
-
-There are quieter mistakes too. Anthropic's docs say that putting text after a `tool_result` can make the model end its turn early, and that a missing result for any `tool_use` id is a 400 error. Both are easy to cause when an agent "improves" the loop.
-
-## Tools are the interface you actually design
-
-Anthropic's engineering post on writing tools for agents makes a point that changes how you build ([Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents)): a tool is a contract between a deterministic system and a non-deterministic caller, so you design it for the model, not as a thin wrapper over your REST API. The practical rules:
-
-- **Fewer, better tools.** Their example: not `list_users`, `list_events` and `create_event`, but `schedule_event`, which finds availability and books. Not `get_customer_by_id` plus `list_transactions` plus `list_notes`, but `get_customer_context`. Each extra overlapping tool is one more wrong choice.
-- **Search, don't list.** A tool that returns every contact makes the model read them all token by token. Give it `search_contacts`.
-- **Return meaning, not ids.** Names beat UUIDs. They report that resolving opaque ids to readable values improves retrieval precision, and suggest a `response_format` switch (concise or detailed) so the model asks for ids only when it needs to chain a call. In their Slack example the concise form used about a third of the tokens.
-- **Cap what comes back.** Paginate, filter, truncate with sensible defaults, and say so in the truncation message ("showing 10 of 340, narrow with `status`"). Claude Code limits tool responses to 25,000 tokens by default.
-- **Errors that teach.** `"failed"` teaches nothing. `"No order 9918. Order numbers are 6 digits, try find_order with the number from the email"` does.
-- **Descriptions are prompts.** Write them as you would for a new hire. Name parameters `user_id`, not `user`. They found small description edits produced large gains.
-
-For a shop, that looks like this:
-
-| Weak | Better |
+| Script | Result |
 |---|---|
-| `get_order(id)`, `get_customer(id)`, `list_shipments(order_id)` | `order_context(number)`: order, customer name, shipments, refund state in one result |
-| `query_db(sql)` | Named tools that run fixed, reviewed queries |
-| Returns `{ cust_id: "c_91f..." }` | Returns `{ customer: "Ana Ruiz" }` and the id only in `detailed` |
-| `refund(order, amount)` open to all | `propose_refund(number)` that queues a request a human approves |
+| Calls a tool, then answers | `done` in 2 steps |
+| The tool throws | Error goes back as `is_error`, loop carries on |
+| Asks for a tool that doesn't exist | Error goes back, the model can correct itself |
+| Never stops, limit of 3 | `step_limit`, model called exactly 3 times |
+| Asks for `refund`, approver says no | `denied`, the refund never ran |
 
-## Permission belongs to the tool
-
-The loop's `needsApproval` flag is the simplest honest model of permissions: decided in code, per tool, not negotiated in the prompt. Sort tools into reads (free to run), reversible writes (log them), and irreversible or outward actions (approve them, or don't expose them). Then apply the [Rule of Two](/advanced/ai/injection-by-design/): if a tool result can contain text from strangers, the same session shouldn't hold both private data and an outward action. A tool description saying "only refund if the customer is verified" is advice. A tool that cannot refund unless a human clicked is a control.
+A fake only tests the plumbing. Whether the agent picks the right tool is a job for [evals](/advanced/ai/evals/).
 
 ## Agent or workflow?
 
-| Situation | Use | Why |
-|---|---|---|
-| Steps known in advance, order fixed | Workflow (chain of calls in code) | Cheaper, testable, same path every time |
-| One input, a few categories, different handling | Routing: classify, then fixed branches | Anthropic's pattern; see [one small job](/advanced/ai/one-small-job/) |
-| Number of steps unknown, depends on what is found (debugging, research, multi-file edits) | Agent | You can't write the path ahead of time |
-| High stakes, low volume | Workflow plus human review | Autonomy buys little |
-| You can't state what "done" looks like | Neither yet | You can't write the evals |
+[Anthropic's split](https://www.anthropic.com/engineering/building-effective-agents): a **workflow** follows code paths you wrote. An **agent** lets the model direct its own steps. Their advice is to find the simplest thing that works, because agents trade speed and cost for flexibility.
 
-My position: start with one model call, add retrieval or examples, then a fixed chain, then routing. Move to a loop only when you can name the task that the chain can't express. A coding agent will reach for a loop first because the examples do; push back.
+<Quiz
+  question="Support emails are a refund, a shipping question, or something else. Each kind is handled the same way every time. What do you build?"
+  answers={[
+    { text: "An agent with lookup, refund and reply tools", why: "The steps are known in advance, so the model's freedom only adds cost, risk and a path for hostile text to your refund button." },
+    { text: "One classify call, then fixed code for each kind", right: true, why: "This is routing. It's cheaper, testable and takes the same path every time." },
+    { text: "Three agents, one per kind", why: "That's three loops to brake, three sets of tools to approve, and the same unknown path in each." },
+  ]}
+/>
 
-## MCP: when and when not
+| Situation | Build |
+|---|---|
+| Steps known, order fixed | A chain of calls in code |
+| Number of steps depends on what's found (debugging, research) | An agent loop |
+| High stakes, low volume | A workflow plus human review |
+| You can't say what "done" looks like | Neither yet. You can't write the evals |
 
-The Model Context Protocol is a standard way to expose tools to many clients, so a tool written once works in an editor, an app and an agent. Anthropic's tools post says MCP can give an agent potentially hundreds of tools, and that is also the danger.
+A coding agent will reach for a loop first, because the examples do. Push back until you can name a task a fixed chain can't express. Classify-then-branch is [one small job](/advanced/ai/one-small-job/).
 
-- **Use it** when the tool should be reusable across clients, or when you want to use a maintained server for a service (a database, a tracker) in your editor agent.
-- **Skip it** for tools only your own loop calls. A plain function is simpler, faster to debug and has no extra process to secure.
-- **Treat every server as code that runs with your permissions**, and every tool result as untrusted text. Willison's point stands: it is easy to combine three servers into the lethal trifecta by accident ([source](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/)).
+## Design tools for the model
 
-## Memory and state
+A tool is a contract with a caller that can misread it. Anthropic's [advice on writing tools](https://www.anthropic.com/engineering/writing-tools-for-agents) is to design for the model, not as a thin wrapper over your REST API.
 
-The loop's state is the `messages` array. That has three consequences. It grows every step, so cost and latency grow with it (see [cost and latency](/advanced/ai/cost-and-latency/)). It vanishes when the process dies, so any agent that runs for minutes needs its messages, or better its progress, saved somewhere. And anything the model must remember across runs belongs in your database, loaded on purpose, not hoped for in a long context.
+| Weak | Better |
+|---|---|
+| `get_order`, `get_customer`, `list_shipments` | One `order_context(number)` with all three |
+| `query_db(sql)` | Named tools that run fixed, reviewed queries |
+| Returns `{ cust_id: "c_91f..." }` | Returns `{ customer: "Ana Ruiz" }` |
+| Error: `"failed"` | `"No order 9918. Numbers have 6 digits."` |
 
-Anthropic's long-running agent write-up uses plain files for this: a progress notes file, a JSON feature list with a pass/fail flag per item, and a clean commit at the end of each session ([post](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)). Boring state, written by code, beats clever memory. See [long-running agents](/advanced/harness/long-running-agents/).
+Fewer, better tools means fewer wrong choices. A tool that lists every contact makes the model read them all, so give it `search_contacts`. Cap what comes back and say so: "showing 10 of 340".
 
-## Review your own agent
+## Permission belongs to the tool
+
+Sort every tool into reads (free to run), reversible writes (log them), and irreversible or outward actions (approve them, or don't expose them). A tool description saying "only refund verified customers" is advice. A tool that can't refund until a human clicked is a control.
+
+If a tool's result can contain a stranger's text, apply the [Rule of Two](/advanced/ai/injection-by-design/). And since the `messages` array dies with the process, save progress as plain files, as [Anthropic's long-running agents](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents) do.
+
+## Audit your own loop
 
 <Prompt title="Audit an agent loop">
 
 ```text
-Find the code in this repo that calls a model in a loop with tools. Report, with file and line:
-1. Is there a maximum number of steps? What happens when it is hit?
+Find the code in this repo that calls a model in a loop with tools.
+Report, with file and line:
+1. Is there a maximum number of steps? What happens when it's hit?
 2. What happens if a tool throws? If it returns 50,000 tokens?
-3. Are stop reasons other than tool_use handled (max_tokens, refusal)?
-4. List each tool. Mark each read, reversible write, or irreversible/outward. Which of
-   those can run without a human approving?
-5. Which tools return raw ids or whole rows where a name or a short summary would do?
-6. Which tools overlap enough that a model could pick the wrong one?
-Do not change code. Propose the smallest set of tools that covers the real tasks.
+3. Are max_tokens and refusal handled?
+4. List each tool: read, reversible write, or irreversible/outward.
+   Which can run without a human approving?
+5. Which tools return raw ids or whole rows where a name would do?
+Don't change code. Propose the smallest set of tools that covers the
+real tasks.
 ```
 
 </Prompt>
@@ -198,11 +171,9 @@ If the answer to question 1 is "no limit", fix that today.
 
 <Checklist id="adv-ai-building-agents" title="Check yourself">
 
-- You can explain the difference between a workflow and an agent, and say which your feature is.
-- Your loop has a step limit, turns tool errors into `is_error` results, and handles `max_tokens` and `refusal`.
-- You can test the loop's control flow with a scripted model and no API key.
-- Each tool is marked read, reversible write or outward, and the last kind needs approval in code.
-- No tool returns a whole table or unreadable ids, and the errors say what to try next.
-- You can name the task your agent does that a fixed chain could not.
+- You can say whether your feature is a workflow or an agent, and why.
+- Your loop has a step limit, turns tool errors into results, and handles `max_tokens` and `refusal`.
+- Each tool is marked read, reversible write or outward, and outward ones need approval in code.
+- You can name a task your agent does that a fixed chain couldn't.
 
 </Checklist>

@@ -1,72 +1,30 @@
 ---
 title: "What to test, and where"
-description: "Every test is a purchase. Learn where tests pay for themselves, where mocks lie, and how to stop agents writing tests that prove nothing."
+description: "Pick the cheapest test that can actually fail: when a mock lies, when to use a real database, and what to tell your agent."
 sidebar:
   order: 1
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Bars from "../../../../components/Bars.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
 import Prompt from "../../../../components/Prompt.astro";
-import Compare from "../../../../components/Compare.astro";
-import Bad from "../../../../components/Bad.astro";
-import Good from "../../../../components/Good.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can decide which layer a test belongs in, spot a mock that is lying to you, and brief an agent so its tests can fail." time="About 40 minutes" need="a project with a test runner and a database, and an agent" />
+<Glance outcome="you can pick the cheapest layer where a test can really fail, and spot a mock that is lying to you." time="About 20 minutes" need="a project with a test runner and a database" />
 
-The [beginner lesson on checks](/structure/tests-and-checks/) says to test what would hurt most if it broke. This lesson is about the next question: tested *how*, and at what level. Get that wrong and you end up with a suite that is slow, breaks every refactor, and still lets bugs through.
+<Short>
 
-## A test is a purchase
+- **Mock where your system ends.** Fake Stripe and email. Never fake your own database or your own modules.
+- **A real database test is cheap.** About a fifth of a millisecond each, so most of your tests can use one.
+- **Make the agent break its code.** A test you have never seen fail has not been tested.
 
-Think of each test as something you buy. It costs run time, paid on every run by every person and every agent. It costs maintenance, paid whenever the code around it changes. And it costs false alarms, paid whenever it fails for a reason that isn't a bug. What you get back is one thing: a clear failure when real behaviour breaks.
+</Short>
 
-So the useful measure is **confidence per second of run time and per hour of maintenance**. A test that exercises a lot of real code, never fails by accident, and survives a refactor is a bargain. A test that mirrors the implementation is expensive, because it fails on every harmless change and says nothing about whether the app works.
-
-Cost depends on your stack, and that is why the famous shapes disagree.
-
-## Test at boundaries, not internals
-
-A **boundary** is a place where your code meets something that can change on its own: a function other code calls, an HTTP route, a database, a third-party API. Google's testing team gives the rule in plain words: test the public behaviour, so that changing the implementation doesn't force you to change the test ([source](https://testing.googleblog.com/2013/08/testing-on-toilet-test-behavior-not.html)). They note that there are cases where an implementation detail matters, such as reading from a cache instead of the datastore, but those should be the exception.
-
-Enter through an input boundary (call the server function, hit the route) and assert on what comes out of an output boundary (the response, the rows in the database, the email that was queued). Don't assert that a private helper was called twice.
-
-## The shapes, and what decides between them
-
-Martin Fowler's [test pyramid](https://martinfowler.com/bliki/TestPyramid.html) says to write many fast low-level tests and few slow UI tests. Google suggests a first guess of 70 percent unit, 20 percent integration and 10 percent end to end ([source](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)). Kent C. Dodds drew a [trophy](https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications): static checks at the base, then mostly integration tests, with few unit and few end to end. Spotify, for microservices, drew a [honeycomb](https://engineering.atspotify.com/2018/01/testing-of-microservices): mostly integration tests, because the hard part of a small service is how it talks to others.
-
-They look like a fight, but they share one premise: **put the bulk of your tests where cost per unit of confidence is lowest.** The pyramid assumed that anything touching a database or a browser is slow and flaky. Fowler himself adds a footnote to the pyramid: if your high-level tests are fast, reliable and cheap to change, you don't need lower-level ones.
-
-So measure your own costs. I ran a small test of this on an embedded Postgres 17 on an M-series laptop: starting the database took about half a second once, then 300 cycles of "insert a coupon, redeem it, roll back" took **54 ms** in total. That is under a fifth of a millisecond each, with real SQL, real constraints and real types. The pyramid's cost premise is false for that layer, so tests that hit the real database belong in the wide part of your shape. A browser test of a two-person flow in my small app took about 1.2 seconds. That premise is still true, so those stay few.
-
-| Layer | Typical cost | What it can't see | Count |
-|---|---|---|---|
-| Types and lint | Free | Wrong logic | Everything |
-| Pure functions | Microseconds | How pieces fit | A few, for real logic |
-| Server code on a real database | About a millisecond | Browser behaviour | Most of your tests |
-| Browser | Seconds, plus flake risk | Nothing, but expensive | The few journeys that matter |
-
-Definitions are slippery. Fowler says "unit test" is [ill-defined](https://martinfowler.com/bliki/UnitTest.html), and Dodds says they made up their own categories. Classify by cost and by what the test cannot see, not by name.
-
-## Sociable or solitary
-
-A **solitary** test replaces every collaborator with a stand-in. A **sociable** test uses the real ones. Fowler's own default is sociable: use real collaborators, and use doubles only when talking to a collaborator is awkward, such as a remote service or a source of randomness ([source](https://martinfowler.com/bliki/UnitTest.html)). Mock where your system ends (payments, email, someone else's API). Don't mock the boundary between two of your own modules, because that boundary is exactly where bugs live.
-
-## A mock that passes while the real thing fails
-
-Here is a shop function that redeems a coupon. Its test replaces the database with a stand-in that returns what the test author expects.
-
-```ts title="src/coupons.ts"
-export async function redeemCoupon(db: Db, code: string, orderId: string): Promise<number> {
-  const res = await db.query(
-    `update coupons set used = true, order_id = $2
-     where code = $1 and used = false
-     returning percent_off`,
-    [code, orderId],
-  );
-  if (res.rows.length === 0) throw new Error("coupon invalid or already used");
-  return res.rows[0].percent_off as number;
-}
-```
+Your agent wrote `redeemCoupon` and a test for it. Green. The shop goes live, and every coupon fails with `column "used" does not exist`.
 
 ```ts title="test/coupons.mock.test.ts"
 it("returns the discount when the coupon is valid", async () => {
@@ -75,28 +33,54 @@ it("returns the discount when the coupon is valid", async () => {
 });
 ```
 
-Green. Now the same test against the real table, where the column is called `redeemed_at`, not `used`:
+<Quiz
+  question="The real table calls that column redeemed_at. What does this test say?"
+  answers={[
+    { text: "It fails with a column error", why: "Only a real database can complain about a column. The stand-in never looks at the SQL." },
+    { text: "It passes", right: true, why: "The stand-in returns 10 whatever the query says. The test only checks that your code can read a number out of an object." },
+    { text: "It fails, because the query text changed", why: "Nothing compares the query to anything. The mock accepts every query." },
+  ]}
+/>
 
-```text
-FAIL  returns the discount when the coupon is valid
-error: column "used" does not exist
-```
+## Real database, real cost
 
-The mock could not fail, because it returns whatever you told it to return. It tests that your code can read a number out of an object. The real database test also found the concurrency bug class for free: ten connections redeeming the same code at once, and exactly one wins.
+The old advice says database tests are slow, so mock them. We ran it: an embedded Postgres 17 started in about half a second, once. Then 300 rounds of "insert a coupon, redeem it, roll back" took 54 ms in total.
 
-```ts title="test/coupons.real.test.ts"
-it("lets exactly one of ten simultaneous orders use the coupon", async () => {
-  // ten separate connections, each calling redeemCoupon("RACE", ...)
-  const results = await Promise.allSettled(conns.map((c, i) => redeemCoupon(c, "RACE", `order-${i}`)));
-  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
-});
-```
+<Bars
+  title="Time for one test"
+  items={[
+    { label: "Server code on a real database", value: 0.18, show: "0.18 ms", tone: "good" },
+    { label: "Browser test, two people", value: 1200, show: "1,200 ms", tone: "bad" },
+  ]}
+  note="Embedded Postgres 17 on a laptop, 300 rounds. One two-person browser test in a small app."
+/>
 
-A mock can't express that, because the race is in the database. The pattern for the rest: one real database per test run, each test inside a transaction that rolls back, and a few tests that open their own connections when the point is concurrency. See [race conditions](/advanced/data/race-conditions/) for why that last test matters.
+So test your server code against a real database, and keep browser tests for the few journeys that need one. The famous shapes (the [pyramid](https://martinfowler.com/bliki/TestPyramid.html), the [trophy](https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications)) disagree because their stacks cost different amounts. Measure yours.
 
-## Contract tests: when you must mock
+| Layer | What it cannot see | How many |
+|---|---|---|
+| Types and lint | Wrong logic | Everything |
+| Plain function | How pieces fit together | A few, for real logic |
+| Server code and real database | What the browser does | Most of them |
+| Browser | Nothing, but it is slow | Only key journeys |
 
-You can't run Stripe in your test suite. You mock it, so the mock needs a reason to stay honest. A **contract** is a written description of the shape your code relies on. Use it twice: your unit tests validate their fixtures against it, and a separate test checks the real provider (or its sandbox) against the same contract.
+## Which layer is this?
+
+<Sort
+  title="Plain test or real database?"
+  a="Plain test"  b="Real database"
+  items={[
+    { text: "Ten buyers redeem one coupon at once", answer: "b", why: "The race lives in the database. A stand-in cannot race." },
+    { text: "Split a bill into cents", answer: "a", why: "Only arithmetic. No database needed, so it runs in microseconds." },
+    { text: "A query returns only this user's rows", answer: "b", why: "A mock returns whatever you tell it to. Only the real policy can say no." },
+    { text: "Is exactly 50.00 free shipping?", answer: "a", why: "A pure rule. Test the edge with 5000 and 4999." },
+    { text: "Order total with 20% tax", answer: "a", why: "Pure maths. Agents often mock a database here that was never needed." },
+  ]}
+/>
+
+## Mock where your system ends
+
+You can't run Stripe inside your tests, so you mock it. The mock needs a reason to stay honest: a written **contract**, which is just the shape your code relies on.
 
 ```ts title="src/payments.contract.ts"
 export const ChargeResponse = z.object({
@@ -106,80 +90,54 @@ export const ChargeResponse = z.object({
 });
 ```
 
-When the provider renames a field, the provider-side test fails with `amount_cents: expected number, received undefined`, and the fixtures can no longer drift. With several teams, a tool like [Pact](https://docs.pact.io/) automates the exchange of contracts. For one app and one provider, a schema file does most of the job.
+Check your fixtures against it, and check the provider's sandbox against it in a separate test. When they rename `amount_cents`, one test fails and says which field. Don't mock the line between two of your own modules. That line is where bugs live, and Fowler's [default is real collaborators](https://martinfowler.com/bliki/UnitTest.html).
 
-## What not to test
+<Story
+  who="Mars Climate Orbiter"
+  when="September 1999"
+  stat="2 unit systems"
+  statNote="one spacecraft"
+  href="https://science.nasa.gov/mission/mars-climate-orbiter/"
+  source="NASA's mission page"
+>
 
-Don't test the framework, the library, or a type. Don't test that a constant equals itself, a getter returns the field, or generated code is generated. Don't write a test you would delete at the next refactor without noticing. And don't test visual layout by pixels unless you have a design system that deserves it.
+Ground software used English units. The spacecraft's own software worked in metric. The trajectory came out wrong, and the orbiter burned up in Mars' atmosphere. Each side was fine alone. The bug lived in the hand-off between them.
 
-## What agents write by default
+</Story>
 
-Left alone, an agent writes tests that are easy to make pass. Three kinds show up constantly. Here they are against `orderTotal`, which has a bug (it ignores quantity):
+## Three tests that cannot fail
 
-```ts
-// 1. The tautology: the test repeats the code, bug included.
-const expected = Math.round(lines.reduce((s, l) => s + l.priceCents, 0) * 1.2);
-expect(orderTotal(lines, 0.2)).toBe(expected);
+An agent left alone writes tests that are easy to pass. Picture an `orderTotal` that ignores quantity. All three of these still pass.
 
-// 2. Testing the mock: nothing real runs.
-const pricing = { orderTotal: vi.fn().mockReturnValue(3600) };
-charge(pricing.orderTotal([], 0.2));
-expect(charge).toHaveBeenCalledWith(3600);
+| Kind | What it looks like | Why it cannot fail |
+|---|---|---|
+| Tautology | Expected value uses the same formula as the code | The bug is on both sides |
+| Mock test | `mockReturnValue(3600)`, then asserts 3600 | Nothing real runs |
+| Accepted snapshot | `vitest -u` after the first red | It records the bug as correct |
 
-// 3. The snapshot, accepted after the first failure with `vitest -u`.
-expect({ total: orderTotal(lines, 0.2) }).toMatchInlineSnapshot(`{ "total": 1200 }`);
-```
+A number worked out by hand fails properly: three items at 10.00 plus 20% is 36.00, and the code returned 1200.
 
-All three pass. A test with a number worked out by hand fails, as it should: `3 x 10.00 plus 20% = 36.00`, received `1200`.
-
-<Compare>
-<Bad title="A brief that invites tautologies">
-
-```text
-Write tests for orderTotal.
-```
-
-</Bad>
-<Good title="A brief that forces the test to bite">
+<Prompt title="Make tests that can fail">
 
 ```text
 Write tests for orderTotal that call it the way the checkout route does.
-Work out each expected value by hand in a comment, never by calling the
-code or copying its formula. Do not mock anything we own. After the tests
-pass, break the function on purpose (ignore qty, flip a sign) and show me
-which test goes red for each break.
-```
+Work out each expected value by hand in a comment. Never copy the code's
+formula. Do not mock anything we own, and use the real database.
 
-</Good>
-</Compare>
-
-The last sentence is the important one. A test you have never seen fail is a test you haven't tested. The [next lessons](/advanced/testing/tests-that-bite/) make that automatic.
-
-## Audit your own suite
-
-<Prompt title="Audit my tests by boundary">
-
-```text
-Read every test file. Make a table with one row per test file: what boundary
-it enters through, what it asserts on, what it mocks, and run time from one
-run of the suite with timings. Then list:
-1. Every mock of code we own (not a third-party service).
-2. Every test whose expected value is computed with the same logic as the code.
-3. Every snapshot over 10 lines.
-4. Our three most important behaviours (money, access, the main journey) and
-   whether a test would fail if each one broke.
-Do not change anything yet. Propose deletions and replacements, ranked by
-confidence gained per second of run time.
+After the tests pass, break the function on purpose (ignore qty, flip a
+sign). Show me which test goes red for each break. If none does, the
+test is useless: rewrite it.
 ```
 
 </Prompt>
 
+Skip tests for the framework, for a getter, or for a constant. If you would delete it at the next refactor without noticing, it was never protecting you.
+
 <Checklist id="adv-testing-what-to-test-where" title="Check yourself">
 
-- You can say, for one test in your repo, which boundary it enters through and what it cannot see.
-- Your suite has at least one test that runs your server code against a real database, and it finishes in well under a second per test.
-- You found every mock of code you own, and replaced or deleted at least one.
-- For your most important behaviour, you have seen a test go red when you broke the code on purpose.
-- Every third-party mock in your suite has fixtures checked against a schema or a sandbox.
+- You can name, for one test in your repo, the layer it runs at and what it cannot see.
+- You have at least one test that runs your server code on a real database.
+- You found a mock of your own code and replaced it.
+- You watched a test go red after you broke the code on purpose.
 
 </Checklist>

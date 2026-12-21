@@ -1,113 +1,60 @@
 ---
-title: "Twelve exercises that make it stick"
-description: "Twelve graded exercises, one to four hours each: read, build and break. Each says what good looks like and which lesson it practises."
+title: "Ten drills for your own app"
+description: "Ten small drills, 15 to 60 minutes each, that break or test your own app on purpose. Pick one and do it today."
 sidebar:
   order: 1
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you have a plan of twelve small projects that turn this course into habits, each with a clear test of whether you did it well." time="One exercise a week, 1 to 4 hours each" need="a laptop, a local Postgres or Supabase, and an agent" />
+<Glance outcome="you've broken your own app on purpose at least once and written down what happened." time="15 to 60 minutes per drill" need="your app running locally, and an agent" />
 
-Reading about a race condition and being bitten by one are different things. The exercises below are ordered by difficulty and fall into three kinds: **read** (learn from other people's systems), **build** (make something small with a hard edge) and **break** (hurt your own system on purpose). Each has a way to tell if you did it well, because "I finished" is not the test.
+<Short>
 
-One rule for all of them, since you work with agents: **write the failing condition yourself, before the agent writes anything.** A test, a number or a drill you can run. The agent can do the typing. If you let it also decide what counts as passing, you have learned what it learned, which is nothing new.
+- **Pick one drill and do it today.** Reading about a race condition isn't the same as being bitten by one.
+- **Write the failing condition yourself.** If the agent writes the test, you skip the part that teaches you.
+- **Every drill ends with a note.** One line: what surprised you.
 
-| # | Exercise | Kind | Time | Practises |
-|---|---|---|---|---|
-| 1 | Map a codebase you did not write | Read | 2 h | [Boundaries](/advanced/design/boundaries/) |
-| 2 | Read five postmortems | Read | 2 h | [Incidents](/advanced/production/incidents/) |
-| 3 | Find the hidden state machines in your schema | Read | 1 h | [Model the states](/advanced/design/model-the-states/) |
-| 4 | Design doc, then attack it | Build | 2 h | [Design docs](/advanced/design/design-docs/) |
-| 5 | A rate limiter with a contract test | Build | 2 h | [Overload](/advanced/failure/overload/) |
-| 6 | A job queue that survives `kill -9` | Build | 3 h | [Queues and jobs](/advanced/failure/queues-and-jobs/) |
-| 7 | A tiny agent with a budget | Build | 3 h | [Building agents](/advanced/ai/building-agents/) |
-| 8 | One boundary rule, with a baseline | Build | 2 h | [Boundaries](/advanced/design/boundaries/) |
-| 9 | Race your own limit | Break | 2 h | [Race conditions](/advanced/data/race-conditions/) |
-| 10 | The chaos drill | Break | 3 h | [Timeouts and retries](/advanced/failure/timeouts-and-retries/) |
-| 11 | Migrate a big table while it is being read | Break | 3 h | [Live migrations](/advanced/data/live-migrations/) |
-| 12 | Restore a backup, then write it up as an incident | Break | 4 h | [Incidents](/advanced/production/incidents/) |
+</Short>
 
-## Read
+Nobody learns restoring a backup from reading about it. You learn it at 2 a.m., or you learn it on a Tuesday afternoon with a timer running. These drills are the Tuesday version.
 
-**1. Map a codebase you did not write.** Pick an open source app that uses a database, such as [Umami](https://github.com/umami-software/umami), and answer six questions in your own words: where does a request enter, where is state stored, what happens when the database is unreachable, which module hides which decision, what would you change to add a feature, and what would break. *Good looks like:* a one page map plus three questions you could not answer, and one claim you checked by running the app and not by reading it.
+## Pick your drill
 
-**2. Read five postmortems.** Dan Luu keeps a [collection of postmortems](https://github.com/danluu/post-mortems). Pick five with different causes. For each, write a six line timeline, then say which of the three questions failed: how it failed, who noticed, how it was undone. Tally how many were first noticed by a customer before you decide whether detection is your weak spot. *Good looks like:* causes stated as systems and conditions, not as someone's mistake, and one change you would make to your own app per postmortem.
+| # | Drill | Time | You find out |
+|---|---|---|---|
+| 1 | Fire 8 requests at once at a "only N allowed" rule | 20 min | If [it holds](/advanced/data/race-conditions/) |
+| 2 | Press Pay twice, fast | 15 min | If you [charge twice](/advanced/failure/idempotency/) |
+| 3 | Cut the database connection mid-checkout | 20 min | What users see, what's left half done |
+| 4 | Restore your latest [backup](/after-launch/backups/) into a fresh project | 45 min | How many minutes, and what's missing |
+| 5 | Rename a column on a million rows while reading it | 60 min | The [real lock time](/advanced/data/live-migrations/) |
+| 6 | Run `EXPLAIN ANALYZE` on your slowest page | 30 min | Whether it [scans the table](/advanced/data/query-plans/) |
+| 7 | List what your agent can see: `env \| cut -d= -f1` | 15 min | Whether it holds a [production key](/advanced/harness/walls-not-rules/) |
+| 8 | Ask a fresh agent to review your last branch | 30 min | What [nobody read](/advanced/harness/review-at-scale/) |
+| 9 | Read three postmortems, score who noticed first | 40 min | If your weak spot is [detection](/advanced/production/incidents/) |
+| 10 | Get an agent to list every side effect of one action | 20 min | What runs twice if the request does |
 
-**3. Find the hidden state machines.** Run the audit prompt from [Make illegal states impossible](/advanced/design/model-the-states/) on your schema. *Good looks like:* a list of tables with the number of representable states against the number that make sense, and one query that finds real rows in states that should not exist.
+## Which one first?
 
-## Build
+<Quiz
+  question="Your app takes payments and has never been load tested. Which drill first?"
+  answers={[
+    { text: "5: migrate a million rows", why: "Useful, but only when you have a big table to change." },
+    { text: "2: press Pay twice, fast", right: true, why: "It takes 15 minutes and finds the failure that costs real money and trust. Do the cheap, costly-if-wrong one first." },
+    { text: "9: read three postmortems", why: "Good habit, but you learn less than from breaking your own app." },
+  ]}
+/>
 
-**4. Design doc, then attack it.** Take a feature you have not built and follow [Design docs that change the design](/advanced/design/design-docs/), including the review in a fresh session. *Good looks like:* at least two non-goals someone would have assumed, and one change to the design that came from the review.
+**Rule of thumb:** start with the drill that is cheapest and most likely to find something. If that's close, pick the one where being wrong costs most.
 
-**5. A rate limiter with a contract test.** Write the test first. This one pins down behaviour that a naive fixed-window counter gets wrong.
+## Break the network
 
-```ts title="limiter.test.ts"
-import { test } from "node:test";
-import assert from "node:assert/strict";
-import { createLimiter } from "./limiter.ts";
-
-const setup = () => {
-  let t = 0;
-  const limiter = createLimiter({ limit: 5, windowMs: 60_000, now: () => t });
-  return { limiter, advance: (ms: number) => (t += ms) };
-};
-
-test("allows the limit, then refuses", () => {
-  const { limiter } = setup();
-  const results = Array.from({ length: 7 }, () => limiter.allow("a"));
-  assert.deepEqual(results, [true, true, true, true, true, false, false]);
-});
-
-test("keys do not affect each other", () => {
-  const { limiter } = setup();
-  for (let i = 0; i < 5; i++) limiter.allow("a");
-  assert.equal(limiter.allow("a"), false);
-  assert.equal(limiter.allow("b"), true);
-});
-
-test("refills gradually, not all at once at the window edge", () => {
-  const { limiter, advance } = setup();
-  for (let i = 0; i < 5; i++) limiter.allow("a");
-  advance(12_000); // one token's worth (60s / 5)
-  assert.equal(limiter.allow("a"), true);
-  assert.equal(limiter.allow("a"), false);
-});
-
-test("a burst straddling a window boundary cannot double the limit", () => {
-  const { limiter, advance } = setup();
-  advance(59_000);
-  const first = Array.from({ length: 5 }, () => limiter.allow("a")).filter(Boolean).length;
-  advance(2_000); // just past where a fixed window would reset
-  const second = Array.from({ length: 5 }, () => limiter.allow("a")).filter(Boolean).length;
-  assert.equal(first, 5);
-  assert.ok(second <= 1, `second burst let ${second} through`);
-});
-
-test("memory stays bounded: idle keys are forgotten", () => {
-  const { limiter, advance } = setup();
-  for (let i = 0; i < 10_000; i++) limiter.allow(`ip-${i}`);
-  advance(120_000);
-  limiter.sweep();
-  assert.equal(limiter.size(), 0);
-});
-```
-
-I ran it against a token bucket I wrote (about 25 lines, time injected, idle keys swept) and all five passed. I then ran it against a plain fixed-window counter: two passed and three failed, including the one where a burst straddles the window edge. That is what the tests are for. *Good looks like:* all five pass, and then you make the same contract hold across two processes by keeping the bucket in Postgres, and 50 parallel requests never get more than the limit.
-
-**6. A job queue that survives `kill -9`.** One table, workers that claim a row with `for update skip locked`, a lease so a dead worker's job comes back, retries with backoff, and a dead-letter state. *Good looks like:* start three workers, put 1,000 jobs in, kill workers at random while it runs, and end with every job done exactly once as far as its effect is concerned, which means you needed [idempotency](/advanced/failure/idempotency/) as well.
-
-**7. A tiny agent with a budget.** Anthropic's own description is that agents are typically just a model using tools in a loop, so the loop is short ([Building effective agents](https://www.anthropic.com/engineering/building-effective-agents)). Write one in under 150 lines with two tools, `read_file` and `run_tests`, in a scratch folder. *Good looks like:* it stops at a step budget, logs every tool call, refuses a tool that is not on its allowlist, and does not call a forbidden tool when a file it reads says to.
-
-**8. One boundary rule, with a baseline.** Do the exercise at the end of [Boundaries that hold](/advanced/design/boundaries/). *Good looks like:* the violation count you started with, the count now, and CI failing on a new bad import.
-
-## Break
-
-**9. Race your own limit.** Find one rule in your app of the form "no more than N" or "only one of", write the test that fires 8 requests at once, watch it fail, then fix it with a constraint or a lock ([Race conditions](/advanced/data/race-conditions/)). *Good looks like:* a test that fails before the fix and passes 20 times in a row after it.
-
-**10. The chaos drill.** Put a proxy between your app and its dependencies and make the network misbehave. This one is about 20 lines and has no dependencies.
+Drill 3 needs no tools beyond Node. This proxy sits between your app and its database and misbehaves.
 
 ```js title="chaos-proxy.mjs"
 // node chaos-proxy.mjs <listenPort> <targetHost:targetPort> <mode> [ms]
@@ -115,59 +62,66 @@ I ran it against a token bucket I wrote (about 25 lines, time injected, idle key
 //   cut        accept the connection, then destroy it after ms
 //   blackhole  accept the connection and never answer
 import net from "node:net";
-
 const [listen, target, mode, msArg] = process.argv.slice(2);
 const [host, port] = target.split(":");
 const ms = Number(msArg ?? 0);
-
 net.createServer((client) => {
-  if (mode === "blackhole") return; // hold the socket open, say nothing
-  const upstream = net.connect(Number(port), host);
-  const pipe = (from, to) => from.on("data", (d) => (mode === "delay" ? setTimeout(() => to.write(d), ms) : to.write(d)));
-  pipe(client, upstream);
-  pipe(upstream, client);
-  if (mode === "cut") setTimeout(() => { client.destroy(); upstream.destroy(); }, ms);
-  for (const s of [client, upstream]) s.on("error", () => {}).on("close", () => { client.destroy(); upstream.destroy(); });
-}).listen(Number(listen), () => console.error(`chaos-proxy ${mode} ${ms}ms: :${listen} -> ${target}`));
+  if (mode === "blackhole") return;
+  const up = net.connect(Number(port), host);
+  const pipe = (a, b) => a.on("data", (d) => (mode === "delay" ? setTimeout(() => b.write(d), ms) : b.write(d)));
+  pipe(client, up); pipe(up, client);
+  if (mode === "cut") setTimeout(() => { client.destroy(); up.destroy(); }, ms);
+  for (const s of [client, up]) s.on("error", () => {}).on("close", () => { client.destroy(); up.destroy(); });
+}).listen(Number(listen));
 ```
 
-Run `node chaos-proxy.mjs 5433 localhost:5432 delay 100` and point your app at port 5433, then try `blackhole` and `cut 5`. I tried it against a local Postgres 17 with a plain client. A direct connect and `select 1` took 17 ms. With 100 ms of delay per chunk the same thing took 627 ms, because the connection handshake needs several round trips. Through `blackhole` the client waited until its own 3 second connect timeout and then failed. With `cut 5` it failed in 7 ms with "Connection terminated unexpectedly". You can also drop every other connection from the database side:
+Run `node chaos-proxy.mjs 5433 localhost:5432 delay 100`, then point your app at port 5433. Try `blackhole` and `cut 5` too.
 
-```sql
-select pg_terminate_backend(pid) from pg_stat_activity
-where datname = current_database() and pid <> pg_backend_pid();
-```
+On a local Postgres 17, a direct connect and `select 1` took 17 ms. With 100 ms of delay per chunk it took 627 ms, because the handshake needs several round trips.
 
-The victim's next query fails with "terminating connection due to administrator command". *Good looks like:* for each of the four faults, you wrote down what your app did, how long a user waited, what the logs said, and whether anything was left half done. Any fault that produced no log line is the finding.
+Through `blackhole`, the client waited for its own 3 second timeout. With `cut 5` it failed in 7 ms with "Connection terminated unexpectedly".
 
-**11. Migrate a big table while it is being read.** Fill a table with a million rows, run a loop in a second terminal that reads it every 100 ms and prints the slowest gap, then run the migration the way your agent would write it. *Good looks like:* a measured worst gap for the naive version and for the expand and contract version from [Live migrations](/advanced/data/live-migrations/), and a lock timeout set so the migration gives up before it blocks everyone.
+For each fault, write down what your app did, how long a user waited, what the logs said, and whether anything was left half done. A fault with no log line is the finding.
 
-**12. Restore a backup, then write it up as an incident.** Restore your latest backup into a fresh project ([backups](/after-launch/backups/)), time it, and verify that the restored data is usable by logging in to a copy of the app. Then write the postmortem as though it had been a real outage ([Incidents](/advanced/production/incidents/)). *Good looks like:* a number of minutes, steps another person or an agent could follow without you, and at least two things that were wrong, because the first drill always finds something.
+## Safe here, or use a copy?
 
-## Make them count
+<Sort
+  title="Where should this drill run?"
+  a="Safe on your real app"
+  b="Use a copy first"
+  items={[
+    { text: "Ask an agent to list a function's side effects", answer: "a", why: "It reads code and changes nothing." },
+    { text: "Fire 8 parallel requests at an \"only one\" rule", answer: "b", why: "It writes rows. Run it against a local or test database." },
+    { text: "Restore a backup into a fresh project", answer: "a", why: "The restore goes into a new project. Your live one isn't touched." },
+    { text: "Cut the database connection mid-checkout", answer: "b", why: "Use a local database and a test card." },
+    { text: "Fill a table with a million rows and migrate it", answer: "b", why: "It holds locks and fills your disk." },
+    { text: "Read three postmortems", answer: "a", why: "Nothing to break." },
+  ]}
+/>
 
-<Prompt title="Plan my next three exercises">
+## Keep a log
+
+<Prompt title="Pick my next three drills">
 
 ```text
-Read AGENTS.md, the schema and the folder structure. I want to practise on this repo.
-From these twelve exercises (paste the table), pick the three that would expose the most
-risk in this codebase, in an order that builds up. For each, tell me:
+Read AGENTS.md, the schema and the folder structure. Here are ten drills
+(paste the table). Pick the three that would expose the most risk in this
+repo, in an order that builds up. For each:
 - the exact file or table it would touch
 - the failing condition I should write first
-- what a good result looks like as a number or a test
-Do not start any of them. Do not write the failing condition for me.
+- what a good result looks like, as a number or a test
+Don't start any of them. Don't write the failing condition for me.
 ```
 
 </Prompt>
 
-Keep a log of what each exercise taught you in `docs/practice-log.md`: the date, the exercise, the surprise, the change you made. In three months, the surprises are your real syllabus.
+Keep `docs/practice-log.md`: the date, the drill, the surprise, the change you made. In three months, your surprises are your real syllabus. For postmortems, [Dan Luu's collection](https://github.com/danluu/post-mortems) has hundreds, grouped by cause. For drill 3, the [Amazon Builders' Library on timeouts and retries](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) tells you what good behaviour looks like.
 
 <Checklist id="adv-next-practice" title="Check yourself">
 
-- You picked three exercises and wrote the failing condition for each before opening an agent.
-- You have run the rate limiter tests against two different implementations and seen both pass and fail.
-- You have tried at least one fault from the chaos drill against your own app and know what it logged.
-- You read at least two postmortems and named what failed in each in terms of systems, not people.
-- You have a dated practice log with at least one surprise in it.
+- You picked three drills and wrote each failing condition before opening an agent.
+- You've run at least one drill against your own app.
+- You know what your app logged during a fault, or that it logged nothing.
+- You have a dated practice log with one surprise in it.
 
 </Checklist>

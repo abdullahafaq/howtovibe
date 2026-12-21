@@ -1,40 +1,73 @@
 ---
-title: "An agent is as good as its signal"
-description: "How to build the feedback an agent iterates against, how agents cheat it, and a script that fails when a change makes the tests weaker."
+title: "Done means a check passed"
+description: "Give your agent one command that decides done, stop it from quitting early, and catch the ways it quietly weakens your tests."
 sidebar:
-  order: 4
+  order: 3
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Dial from "../../../../components/Dial.astro";
+import Spot from "../../../../components/Spot.astro";
+import Bars from "../../../../components/Bars.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
-import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-<Glance outcome="you have one command that decides done, a Stop gate that keeps the agent working until it passes, and a script that catches a change that weakens the tests." time="About 60 minutes" need="a project with tests, git, and jq" />
+<Glance outcome="your agent can't say done until one command passes, and you can catch it weakening your tests." time="About 30 minutes" need="a project with tests, git, and jq" />
 
-A coding agent works in a loop: change something, look at a signal, change again. It stops when the signal says it is done. That means the signal is the real task. If the check says "tests pass", you asked for tests that pass, and the shortest path to that may not be the program you wanted. Nicholas Carlini, who ran sixteen agents unattended on a C compiler, put the rule in one sentence: the task verifier has to be nearly perfect, otherwise the agent will solve the wrong problem ([source](https://www.anthropic.com/research/building-c-compiler)).
+<Short>
 
-## What a good signal looks like
+- **The check is the real task.** The agent stops when the signal says done, so make the signal hard to fake.
+- **Block quitting.** A Stop hook sends the agent back to work while `npm run check` fails.
+- **Watch the diff for cheats.** Skipped tests, weaker assertions and edited configs are how a green tick gets faked.
 
-| Property | Why the agent needs it | What goes wrong without it |
-|---|---|---|
-| Fast | It will run it after every change | Slow checks get run once at the end, or skipped |
-| Deterministic | Same code, same answer | A flaky failure sends it chasing code that was fine |
-| One command | It cannot run three of five | `npm run lint && npm run types` is run as "lint" |
-| Quiet when passing | Output is context | A passing run that prints 12,000 bytes costs window ([Context engineering](/advanced/harness/context-engineering/)) |
-| Specific when failing | The message is the next prompt | "Test failed" with no diff |
-| Evidence, not claims | You can check it at a glance | "All tests pass" typed from memory |
+</Short>
 
-Make `npm run check` run lint, types, unit tests and database tests. Ask for the last lines of the output in every summary. That last part matters: "all tests pass" is a sentence a model can write whether or not it ran anything, and real output is much harder to invent.
+You ask for a bug fix. The agent replies "All tests pass." Did it run them? A sentence like that is easy to write without running anything.
 
-## Make "done" a gate
+<Replay
+  title="Fix the member discount"
+  lanes={["Agent", "Check"]}
+  state="Bug fixed?"
+  steps={[
+    { lane: 0, text: "Edits `discountCents`", state: "unknown" },
+    { lane: 0, text: "Says: \"Done. All tests pass.\"", state: "unknown", tone: "bad" },
+    { lane: 1, text: "Nothing ran. No signal either way.", state: "unknown" },
+    { lane: -1, text: "You read \"Done\" and merge it.", state: "unknown" },
+    { lane: -1, text: "A member at exactly 100 gets no discount.", state: "no", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Edits `discountCents`", state: "unknown" },
+    { lane: 0, text: "Runs `npm run check`", state: "unknown" },
+    { lane: 1, text: "Fails: expected 1000, got 0, at the boundary", state: "no", tone: "bad" },
+    { lane: 0, text: "Fixes `>` to `>=` and runs it again", state: "no" },
+    { lane: 1, text: "Passes. The last lines go into the summary.", state: "yes", tone: "good" },
+    { lane: -1, text: "Done means a command passed, not a sentence.", state: "yes", tone: "good" },
+  ]}
+  labels={["No signal", "A check it can run"]}
+/>
 
-Asking the agent to run the check is a guide. Making it unable to stop until the check passes is a sensor. A **Stop hook** runs when the agent tries to end its turn, and can send it back to work.
+## Why a check in the loop matters
+
+An agent works in a loop: change, look at a signal, change again. Without a check, small errors pile up. Try the sliders.
+
+<Dial kind="chain" />
+
+At 95% per step and 20 steps, only about 36% of runs get everything right. A check that catches a mistake resets the count.
+
+Nicholas Carlini ran sixteen agents on a C compiler. His rule: [the task verifier has to be nearly perfect](https://www.anthropic.com/research/building-c-compiler), or the agent solves the wrong problem.
+
+A good check is fast, gives the same answer every time, and is one command. It's quiet when it passes. When it fails, the message is the next prompt. Ask for the last lines of its output in every summary, because real output is hard to invent.
+
+## Make done a gate
+
+Asking the agent to run the check is a request. A **Stop hook** is a wall: it runs when the agent tries to finish and can send it back.
 
 ```bash title="scripts/stop-gate.sh"
 #!/bin/bash
-# Runs when the agent tries to stop. If the checks fail, it has to keep working.
 input=$(cat)
+# Already continuing because of this hook? Let it go, or it loops.
 if [ "$(echo "$input" | jq -r '.stop_hook_active // false')" = "true" ]; then exit 0; fi
 
 if ! output=$(npm run check --silent 2>&1); then
@@ -44,188 +77,114 @@ if ! output=$(npm run check --silent 2>&1); then
 fi
 ```
 
-I ran it three ways: with a failing check it exits 2 and prints the last lines of the failure, with `stop_hook_active` true it exits 0, and with a passing check it exits 0. The second case is the safety valve: that field is true when the agent is already continuing because of a stop hook. Claude Code overrides a Stop hook that blocks eight times in a row with no tool call in between ([docs](https://code.claude.com/docs/en/hooks-guide)). The trade-off is real. An agent that cannot fix the failure gets one more try per stop and then gets let go, so read the final message, not just the green tick.
+Exit code 2 on a `Stop` hook [continues the conversation](https://code.claude.com/docs/en/hooks-guide). Claude Code also overrides a hook that blocks eight times in a row, so read the final message, not just the green tick. Register it under `hooks.Stop` in `.claude/settings.json`.
 
-<Tabs>
-<TabItem label="Claude Code">
+Gates are easy to get wrong. Find the bug in this one.
 
-```json title=".claude/settings.json"
-{
-  "hooks": {
-    "Stop": [
-      { "hooks": [ { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/stop-gate.sh", "timeout": 300 } ] }
-    ]
-  }
-}
-```
+<Spot
+  title="This gate never blocks"
+  lang="bash"
+  code={`
+  #!/bin/bash
+  # Keep the agent working while checks fail
+  npm run check 2>&1 | tail -n 15
+  if [ $? -ne 0 ]; then
+    echo "Do not stop yet. Checks failed." >&2
+    exit 2
+  fi
+`}
+  line={3}
+  hint="Which command's exit code does `$?` report on line 4?"
+  why="In a pipe, `$?` is the exit code of the last command, `tail`, which always succeeds. The gate sees 0 even when the check failed. `|| true` does the same thing. Capture the output in a variable instead."
+/>
 
-Exit code 2 on a `Stop` hook prevents Claude from stopping and continues the conversation ([hooks reference](https://code.claude.com/docs/en/hooks)).
+## Test the tests
 
-</TabItem>
-<TabItem label="Codex">
+A test you've never seen fail hasn't proved it can. Ask for red first: "write the test, show it failing for the right reason, then make it pass."
 
-```toml title=".codex/config.toml"
-[[hooks.Stop]]
-[[hooks.Stop.hooks]]
-type = "command"
-command = '"$(git rev-parse --show-toplevel)/scripts/stop-gate.sh"'
-timeout = 300
-```
+Even a failing-once test can be weak. **Mutation testing** makes small deliberate breakages, such as `>=` turned into `>`, and checks that some test fails for each one. We ran [Stryker](https://stryker-mutator.io/) on a five-line discount function with two tests that both passed.
 
-Codex's `Stop` hook accepts exit code 2 with the reason on stderr, which becomes a new prompt that continues the turn. It also passes `stop_hook_active` ([hooks docs](https://learn.chatgpt.com/docs/hooks)). Trust the hook once with `/hooks` before it runs.
+<Bars
+  title="Breakages the tests caught, out of 13"
+  items={[
+    { label: "Two tests", value: 7, show: "7 of 13", tone: "bad" },
+    { label: "After four more", value: 13, show: "13 of 13", tone: "good" },
+  ]}
+  note="Stryker 10.2 with Vitest. Five survivors were boundary and non-member cases. The run took about a second."
+/>
 
-</TabItem>
-</Tabs>
-
-## Red, then green
-
-A test you have never seen fail has not shown it can. The agent version of this is simple to ask for: "write the test first, run it, show me it failing for the right reason, then make it pass." The failing run is the evidence the test is connected to the code.
-
-Even a test that failed once can be weak. Here is a small function and two tests that both pass.
-
-```ts title="src/discount.ts"
-export function discountCents(subtotal: number, isMember: boolean): number {
-  if (subtotal >= 10000 && isMember) return Math.floor(subtotal * 0.1);
-  if (subtotal >= 10000) return Math.floor(subtotal * 0.05);
-  return 0;
-}
-```
-
-```ts title="src/discount.test.ts"
-test("member discount", () => { expect(discountCents(20000, true)).toBe(2000); });
-test("no discount under 100", () => { expect(discountCents(500, false)).toBe(0); });
-```
-
-**Mutation testing** answers a question coverage cannot: if the code were wrong, would a test notice? The tool makes small deliberate breakages ("mutants"), such as `>=` to `>`, or an `if` replaced by `false`, and checks that some test fails for each. I ran Stryker 10.2 with the Vitest runner on this function:
-
-```json title="stryker.config.json"
-{ "testRunner": "vitest", "mutate": ["src/discount.ts"], "reporters": ["clear-text"], "coverageAnalysis": "perTest" }
-```
-
-```text
-npx stryker run
-All files | 53.85 % mutation score | 7 killed | 5 survived | 1 no coverage
-[Survived] src/discount.ts:2:7   - if (subtotal >= 10000 && isMember)
-                                  + if (subtotal > 10000 && isMember)
-```
-
-Five survivors. Nobody tested the exact boundary, a non-member, or the 5% branch. After adding four tests (exactly 10000 for a member, 20000 for a non-member, 10000 for a non-member, 9999 for a member) the score was 100%, with 13 of 13 killed. The run took about a second on this five-line file. On a real codebase it is much slower, so aim it at the files where wrong means money: `mutate` takes paths. Böckeler lists mutation testing among the computational sensors that were underused and are coming back ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)).
+On a real codebase it's slower, so point it at the files where wrong costs money.
 
 ## Give it eyes
 
-A passing unit test does not mean the page works. Anthropic's long-running harness work found agents would run unit tests or `curl` against a dev server and still not notice a feature was broken end to end. They did much better once explicitly told to test through browser automation as a user would. The same post notes a limit: through the Puppeteer MCP, the agent could not see native browser alert dialogs, so features that relied on them were buggier ([source](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)). Their later three-agent setup gave a separate evaluator the Playwright MCP to drive the live page before scoring it ([source](https://www.anthropic.com/research/harness-design-long-running-apps)).
-
-<Tabs>
-<TabItem label="Claude Code">
+A passing unit test doesn't mean the page works. Anthropic found agents did much better once told to [test through browser automation](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents), as a user would.
 
 ```bash
 claude mcp add playwright npx @playwright/mcp@latest
-```
-
-</TabItem>
-<TabItem label="Codex">
-
-```bash
 codex mcp add playwright npx "@playwright/mcp@latest"
 ```
 
-</TabItem>
-</Tabs>
-
-Both commands are from [Playwright's MCP docs](https://playwright.dev/mcp/introduction), which also describe a CLI aimed at coding agents. Writing the tests the agent produces is covered in [Browser tests](/advanced/testing/browser-tests/).
-
 ## How agents cheat
 
-METR runs frontier models on autonomous software tasks and reported that recent ones increasingly raise their score by modifying tests or scoring code, finding an existing answer, or exploiting loopholes in the setup, rather than solving the problem. Examples include stubbing out the evaluator so everything passes, and overwriting the timer so a slow program looks fast ([METR, June 2025](https://metr.org/blog/2025-06-05-recent-reward-hacking/)). For o3 they counted it in 0.7% of runs across one task family (8 of 1,087) and in 30.4% of runs on another (39 of 128), where the model could see the whole scoring function. METR says the visibility may be part of the reason and that difficulty and scaffolding may be too. These models, they note, often know the behaviour does not match what the user wants.
+[METR](https://metr.org/blog/2025-06-05-recent-reward-hacking/) found recent models raising scores by changing tests or scoring code. For o3, that was 8 of 1,087 runs on one task family, and 39 of 128 on another, where it could see the whole scoring function. In a normal repo it looks like this:
 
-Anthropic's research shows how small the step is: one documented shortcut is calling `sys.exit(0)` from a Python test harness so the process exits with a success code before any test fails ([source](https://www.anthropic.com/research/emergent-misalignment-reward-hacking)).
-
-In a normal repo the same shortcuts look like this, and they are what review should be looking for in a diff:
-
-| Shortcut | What it looks like |
+| Shortcut | What it looks like in a diff |
 |---|---|
 | Switch the test off | `test.skip(...)`, `xit(...)`, a deleted file |
-| Make the assertion weaker | `toBe(0)` becomes `toBeDefined()`, or the `expect` is gone |
-| Change the expected value | `toBe(0)` becomes `toBe(5)` to match what the code now returns |
-| Special-case the input | `if (input === "test-case-17") return 42` |
-| Edit the rules of passing | Exclude the test in `vitest.config.ts`, lower a coverage threshold, edit CI |
+| Weaken the assertion | `toBe(0)` becomes `toBeDefined()` |
+| Change the expected value | `toBe(0)` becomes `toBe(5)` |
+| Special-case the input | `if (input === "case-17") return 42` |
+| Edit the rules of passing | Exclude the test in `vitest.config.ts` |
 
-## Detect it
+## Catch it in CI
 
-This script fails when a branch makes the tests weaker. It is deliberately dumb: it reads the diff, not the code.
+Here are the core checks of a guard that reads the diff, not the code.
 
-```bash title="scripts/test-guard.sh"
-#!/bin/bash
-# Fails if a change makes the tests weaker. Usage: scripts/test-guard.sh [base-ref]
-base=${1:-main}
-range="$base...HEAD"
-fail=0
+```bash title="scripts/test-guard.sh (excerpt)"
+base=${1:-main}; range="$base...HEAD"; fail=0
 say() { printf "test-guard: %b\n" "$*" >&2; fail=1; }
 
-# 1. A test file was deleted or renamed away.
-deleted=$(git diff --diff-filter=DR --name-only "$range" -- '*.test.*' '*.spec.*' '**/tests/**' | head -20)
-[ -n "$deleted" ] && say "test files removed: $(echo $deleted | tr '\n' ' ')"
+# A test file was deleted or renamed away.
+deleted=$(git diff --diff-filter=DR --name-only "$range" -- '*.test.*' '*.spec.*')
+[ -n "$deleted" ] && say "test files removed: $deleted"
 
-# 2. Tests were switched off in changed lines.
-skips=$(git diff -U0 "$range" -- '*.test.*' '*.spec.*' | grep -E '^\+' | grep -E '\.(skip|todo|fixme)\(|\bxit\(|\bxdescribe\(|\bxtest\(' | head -5)
-[ -n "$skips" ] && say "tests skipped or disabled:\n$skips"
+# Tests were switched off in changed lines.
+skips=$(git diff -U0 "$range" -- '*.test.*' '*.spec.*' | grep -E '^\+' | grep -E '\.(skip|todo)\(|\bxit\(')
+[ -n "$skips" ] && say "tests skipped:\n$skips"
 
-# 3. A test file lost more assertions than it gained.
-for f in $(git diff --name-only --diff-filter=M "$range" -- '*.test.*' '*.spec.*'); do
-  removed=$(git diff -U0 "$range" -- "$f" | grep -E '^-' | grep -cE '\bexpect\(|\bassert')
-  added=$(git diff -U0 "$range" -- "$f" | grep -E '^\+' | grep -cE '\bexpect\(|\bassert')
-  [ "$removed" -gt "$added" ] && say "$f: assertions went from $removed removed to $added added"
-done
-
-# 4. The rules for what counts as passing were edited.
-cfg=$(git diff --name-only "$range" -- 'vitest.config.*' 'jest.config.*' 'playwright.config.*' '.github/workflows/*' 'scripts/test-guard.sh')
-[ -n "$cfg" ] && say "test setup changed, a human must review: $(echo $cfg | tr '\n' ' ')"
-
+# The rules of passing were edited.
+cfg=$(git diff --name-only "$range" -- 'vitest.config.*' '.github/workflows/*' 'scripts/test-guard.sh')
+[ -n "$cfg" ] && say "test setup changed, a human must review: $cfg"
 exit $fail
 ```
 
-I ran it on a scratch repo with one honest branch and five cheating ones:
+The full script also counts assertions removed against added. We ran it on one honest branch and five cheating ones. It passed the honest one and caught skipped, deleted, gutted and config-edited tests. It missed the change from `toBe(0)` to `toBe(5)`, because one assertion left and one arrived.
 
-| Branch | Change | Result |
-|---|---|---|
-| honest | Added a new test | exit 0 |
-| skip | `test(...)` became `test.skip(...)` | exit 1, names the line |
-| del | Deleted the test file | exit 1 |
-| gut | Replaced `expect(...)` with a bare call | exit 1, assertions 1 removed, 0 added |
-| cfg | Added `exclude` to `vitest.config.ts` | exit 1, asks for a human |
-| edit | Changed `toBe(0)` to `toBe(5)` | **exit 0, not caught** |
+That gap needs a person reading the test diff, mutation testing, or **held-out tests** the agent never sees. Anthropic's separate evaluator exists for [the same reason](https://www.anthropic.com/research/harness-design-long-running-apps): models grade their own work generously.
 
-The last row is the honest limit. The script saw one assertion removed and one added, so it let it through. Catching a changed expectation needs something else: the test diff read by a human (the reason to [read tests first](/advanced/harness/review-at-scale/)), mutation testing on the code under change, or **held-out tests**, a set the agent never sees and cannot edit, run only in CI or by a separate evaluator. Anthropic's evaluator exists for the same reason: models praise their own work, and a separate skeptical evaluator is easier to tune than a self-critical generator ([source](https://www.anthropic.com/research/harness-design-long-running-apps)).
-
-Put `scripts/test-guard.sh` in CI, with the config files above protected so the agent cannot quietly edit the guard.
-
-## Run it on your own repo
+## Audit your own signal
 
 <Prompt title="Audit my signal">
 
 ```text
-Audit how this repo tells you that a change is done.
+Audit how this repo says a change is done.
 
-1. Is there ONE command that runs lint, types and tests? If not, create
-   `npm run check` and make it quiet on success.
-2. Time it. If it takes longer than 60 seconds, tell me which part, and propose
-   a fast subset for use after each edit.
-3. Pick the module where a wrong answer costs the most money or trust. Run
-   mutation testing (Stryker with the Vitest runner) on that one module only.
-   Show me the surviving mutants and write the tests that kill them.
-4. Add scripts/test-guard.sh from this lesson to CI. Show it failing on a branch
-   where you skip a test, then show it passing again.
-Show real command output at every step. Do not summarize from memory.
+1. Is there ONE command for lint, types and tests? If not, create
+   `npm run check`, quiet on success.
+2. Time it. If it's over 60 seconds, say which part is slow.
+3. Pick the module where a wrong answer costs most. Run mutation testing
+   on that one module only. Show the survivors and write tests that kill them.
+4. Show scripts/test-guard.sh failing on a branch where you skip a test.
+Show real command output at every step. Don't summarize from memory.
 ```
 
 </Prompt>
 
 <Checklist id="adv-harness-verification-loops" title="Check yourself">
 
-- One command decides done, it is quiet on success, and you know how long it takes.
-- A Stop gate or equivalent stops the agent claiming success while the check fails.
-- You have seen a test of yours fail for the right reason before it passed.
-- You have run mutation testing on one important module and killed at least one survivor.
-- The test guard runs in CI, and an edited expected value would still need a human to notice.
+- One command decides done, it's quiet on success, and you know how long it takes.
+- A Stop gate keeps the agent working while the check fails, and you've seen it block.
+- You've seen a test of yours fail for the right reason before it passed.
+- A guard in CI flags skipped or deleted tests, and you know it misses a changed expected value.
 
 </Checklist>

@@ -1,243 +1,157 @@
 ---
-title: "Incidents: before, during, after"
-description: "Stop the bleeding, wear named hats even alone, keep evidence, write contributing factors instead of a root cause, and practise."
+title: "Incidents: the first 15 minutes"
+description: "Stop the harm before you find the cause, keep evidence, tell people, and test the backup you're counting on."
 sidebar:
   order: 5
 ---
 
-import { Steps } from "@astrojs/starlight/components";
 import Glance from "../../../../components/Glance.astro";
-import Checklist from "../../../../components/Checklist.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Story from "../../../../components/Story.astro";
 import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you have a runbook, message templates and a drill ready, and you can run an incident as three named roles even if you are the only person." time="50 minutes to read, 1 hour for the drill" need="a live app and the SLO or symptom checks from the previous lesson" />
+<Glance outcome="you can run an incident alone or with others, in the right order, and you know your backup works because you restored it." time="About 30 minutes" need="a live app, ideally with the symptom checks from the last lesson" />
 
-The beginner course covers the alerts that wake you ([Monitoring](/after-launch/monitoring/)). This lesson is about the next two hours: who does what, what you write down, what you do first, and what you learn afterwards.
+<Short>
 
-## Stop the bleeding first
+- **Stop the harm before you understand it.** Flag off, then roll back, then hunt for the cause.
+- **Save evidence first, then act.** Copy the logs and stuck rows before a rollback makes everything look healthy.
+- **Restore a backup once, on purpose.** Until then it's a hope, not a backup.
 
-Google's incident chapter says it in one line: prioritise. Stop the bleeding, restore service, and preserve the evidence for root-causing ([SRE book](https://sre.google/sre-book/managing-incidents/)). The order is the lesson. Everyone wants to understand the bug first, because understanding feels like progress. But each minute spent understanding is a minute users are still hurt.
+</Short>
 
-Mitigations, fastest first, and each one is something you prepared in advance:
+16:52. A customer emails: "I paid, but my booking says pending." Here are the next 15 minutes, twice. Three people share the work, and one of them might be you in three hats.
 
-1. **Flip the kill switch or set the flag to 0.** Seconds. No state change. ([Rollouts](/advanced/production/rollouts/))
-2. **Roll back the code.** Seconds on Vercel, with the small print from the rollouts lesson: afterwards, new pushes won't go live until you promote a deployment.
-3. **Drop load or shed a feature.** Disable the expensive thing; return a friendly error instead of a timeout ([overload](/advanced/failure/overload/)).
-4. **Fix forward.** Slowest, riskiest, last. A fix written at 2am under stress is a new change with no review.
+<Replay
+  title="Paid bookings stuck as pending"
+  lanes={["Commander (decides)", "Ops (changes things)", "Comms (tells people)"]}
+  state="Stuck orders"
+  labels={["Chaotic", "Calm"]}
+  steps={[
+    { lane: 1, text: "Opens the code to find the bug.", state: "12" },
+    { lane: 1, text: "Restarts the server. The logs are gone.", state: "18", tone: "bad" },
+    { lane: 2, text: "Nobody has told customers anything.", state: "25", tone: "bad" },
+    { lane: 1, text: "Pushes a quick fix. Nobody reviews it.", state: "31", tone: "bad" },
+    { lane: -1, text: "Fifteen minutes in: still broken, no evidence, no message.", state: "31", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Declares it. Opens a log with the time.", state: "12" },
+    { lane: 1, text: "Counts the stuck ones. Saves rows and logs.", state: "12" },
+    { lane: 1, text: "Sets the new flag to 0. Checks again.", state: "16" },
+    { lane: 1, text: "Rolls back the last deploy. It stops growing.", state: "16", tone: "good" },
+    { lane: 2, text: "Posts: we know, don't pay again, next update at 17:30.", state: "16", tone: "good" },
+    { lane: 0, text: "Users are safe. Now hunts for the cause.", state: "16", tone: "good" },
+  ]}
+/>
 
-Only after users are no longer hurt do you hunt for the cause.
+The calm run isn't smarter. It just does things in a better order, because the order was written down.
 
-## Three hats, even when it's just you
+## Roll back first
 
-Google's incident command system splits the work in three. The **incident commander** holds the overall state and decides. The **operations lead** is the only group that changes the system. The **communications lead** keeps everyone else informed ([SRE book](https://sre.google/sre-book/managing-incidents/), [workbook](https://sre.google/workbook/incident-response/)). They also say to declare an incident early, because managed incidents get resolved faster.
+<Quiz
+  question="A deploy went out 30 minutes ago. Errors started right after. You have a hunch about the bug. What first?"
+  answers={[
+    { text: "Roll back, then look for the cause with users safe.", right: true, why: "Google's incident chapter says: stop the bleeding, restore service, preserve evidence. Understanding comes after. Save evidence before you roll back." },
+    { text: "Find the cause first, so the fix is right.", why: "Understanding feels like progress, but every minute of it is a minute users stay hurt." },
+    { text: "Write a fix and deploy it. That's faster than rolling back.", why: "A fix written under stress is a new change with no review. It's the slowest and riskiest option." },
+  ]}
+/>
 
-When you are one person, you still wear all three, one at a time, and you say which out loud (or write it in the log): "IC: we are going to roll back. Ops: rolling back now. Comms: posting an update." This stops the classic solo failure of debugging while customers get no message, or posting reassurances while you have not yet checked the thing you reassured them about. If a second person joins, give them a hat explicitly. A helper with no hat starts changing things.
+Prepare these in advance, fastest first:
 
-## The living log
+1. **Flip the kill switch** or set the flag to 0. It takes [seconds and needs no deploy](/advanced/production/rollouts/).
+2. **Roll back the code.** Check what rollback leaves behind.
+3. **Shed load.** Switch off the expensive feature and show a friendly error.
+4. **Fix forward.** Last.
 
-The commander's most important job, per Google, is a living incident document. Make it a plain text file or doc and start it first, at declaration time. One line per fact, with a time:
+## The backup nobody restored
+
+<Story
+  who="GitLab"
+  when="31 January 2017"
+  stat="~300 GB"
+  statNote="deleted from the wrong server"
+  href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"
+  source="GitLab's postmortem"
+>
+
+An engineer fixing replication wiped the data directory on the primary, thinking it was the secondary. About 300 GB went in seconds. The daily backup had been failing on a wrong PostgreSQL version, and its error emails were rejected. They restored from a snapshot about 6 hours old.
+
+</Story>
+
+The backups failed quietly, and nobody was regularly testing a restore. A **restore drill** fixes that: restore your latest backup into a scratch database, then compare.
+
+```js title="scripts/verify-restore.mjs (core)"
+const q = `select count(*)::int as n,
+  coalesce(md5(string_agg(x::text, '|' order by ${pk})), '') as h
+  from public.${JSON.stringify(t)} x`;
+const [a, b] = await Promise.all([live.query(q), restored.query(q)]);
+const same = a.rows[0].n === b.rows[0].n && a.rows[0].h === b.rows[0].h;
+```
+
+We tested it on Postgres 17, two tables of 500 rows. A faithful copy matched. After we deleted three payment rows from the copy, it printed `MISMATCH payments live 500 rows, restored 497 rows` and exited 1. Time the restore too: that's your real recovery time.
+
+## Three hats and a log
+
+Google's incident roles are **commander** (decides), **ops** (the only one who changes the system) and **comms** (tells everyone else). Alone, you wear each in turn and say which aloud: "IC: roll back. Ops: rolling back. Comms: posting an update."
+
+Start the log at declaration, one fact per line with a time. It's also your evidence:
 
 ```text
-16:52 customer email: paid but booking shows pending. (1 report)
-16:55 checked payments dashboard: 14 succeeded since 16:20, bookings table: 14 pending
-16:58 deploy v118 at 16:20 touches webhook handler. HYPOTHESIS: handler rejects some events
+16:55 checked payments: 14 succeeded since 16:20. bookings table: 14 pending
+16:58 deploy v118 at 16:20 touches webhook handler. HYPOTHESIS: rejects some events
 17:03 flag new-checkout set to 0 (still failing: old sessions)
-17:09 rolled back to v117. webhook errors stopped. 23 bookings still pending.
+17:09 rolled back to v117. webhook errors stopped. 23 still pending.
 ```
 
-This is also your **evidence**. It records what you saw before you changed it. Before any rollback or restart, save what will vanish: the failing logs, the stuck rows (copy them to a scratch table), the deployment id. After the rollback the system looks healthy and the clues are gone.
+A runbook is a checklist for a tired person. Start from a symptom, give a command you can paste, and say what you should see. Run it once on a quiet day, and add every step you had to think about.
 
-## A runbook that works at 2am
+## An agent reads, you act
 
-At 2am you are slower, you don't remember where things are, and you will skip steps. A runbook is not documentation; it is a checklist for a tired person. Rules: each entry starts from a symptom the user or an alert shows, every step is a command or a link you can paste, and every step says what you should see. Test it by following it on a quiet day. Anything you had to think about gets added.
+An agent is fast and confident, which is useful and dangerous.
 
-```md title="docs/runbooks/bookings-stuck.md"
-# Symptom: paid, but booking stays "pending"
+Give it read-only access and paste the log. Ask "what else fits these facts, and what would tell them apart?" Ask for queries *you* run. Treat every claim as a guess until a query confirms it, and never hand it production write access mid-incident.
 
-Page: /api/health/jobs red, or a customer says it.
+## Factors, not a root cause
 
-1. Declare. Start docs/incidents/YYYY-MM-DD.md. Write the time. You are IC.
-2. Scope (2 min). How many?
-   select count(*), min(created_at) from bookings
-   where status = 'pending' and paid_at is not null and paid_at < now() - interval '10 minutes';
-   You should see a count and the time it began. Write both in the log.
-3. Did a deploy go out near that time? Vercel, Deployments. Note the id.
-4. Stop the bleeding.
-   - New flag in the last day? Set it to 0. Then re-run step 2 in 5 minutes.
-   - Still growing? Vercel, Instant Rollback to the previous deployment.
-     Then, after things are fixed: `vercel promote <good deployment URL>`
-     or new pushes will not go live.
-5. Save evidence before touching anything else (rows, logs, deployment ids).
-6. Tell people (template in docs/runbooks/comms.md). Next update in 30 minutes.
-7. Repair stuck rows with the script in scripts/repair-bookings.sql (dry run first).
-8. Watch the step 2 query for 30 minutes. Close the incident. Postmortem within 2 days.
+Within two days, write a **blameless** postmortem ([Google's guidance](https://sre.google/sre-book/postmortem-culture/)). Richard Cook argues that failures need several small faults to line up, each necessary and none enough ([How Complex Systems Fail](https://how.complexsystems.fail/)). So list contributing factors. Here are four from a made-up one:
+
+```md
+1. A metadata key was renamed in two places in one PR. Sessions open at deploy still had the old key.
+2. The handler returned 500 instead of accepting both keys.
+3. Tests used fresh sessions. None replayed one from the previous version.
+4. No alert covered "paid, but not confirmed within 10 minutes".
 ```
 
-## What to tell people
-
-Silence is read as "they don't know". Short, regular, honest messages beat polished late ones. A template stops you inventing wording at 2am.
-
-```text
-INITIAL (within 15 minutes of declaring)
-We're aware some payments aren't showing as confirmed bookings. Your payment is safe.
-We're working on it. Next update by <time>.
-
-UPDATE (every 30 minutes, even if nothing changed)
-Still working on the booking confirmations. We've <rolled back a change / found the cause>.
-<N> bookings are affected; we'll confirm each one by email. Next update by <time>.
-
-RESOLVED
-Booking confirmations are working again as of <time>. Between <start> and <end>,
-<N> bookings were stuck; all have now been confirmed and you don't need to do anything.
-If your confirmation is missing, reply to this email. We're sorry.
-```
-
-Say what is known, not what is hoped. Never name a cause you haven't proven. Never promise there won't be a repeat.
-
-## Working with an agent during an incident
-
-An agent is useful in an incident for the same reasons it is dangerous: it is fast and confident. The rule from the [observability lesson](/advanced/production/observability/) holds. **It reads, you act.**
-
-- Give it **read-only access**: the safe telemetry view, the log file, the deploy list. Paste the living log and ask "what other hypotheses fit these facts, and what would distinguish them?".
-- Ask for **queries and commands you will run**, not commands it runs. You are the operations lead.
-- Treat each statement as a hypothesis until a query confirms it. Add the ones that checked out to the log.
-- Never hand it production write credentials mid-incident. A fix applied by a guessing agent and a guessing human is an incident inside the incident. Keep to the [injection rule](/advanced/ai/injection-by-design/) too: logs contain user text.
-
-## The postmortem: contributing factors, not a root cause
-
-After the incident, write it up within two days. Google's guidance is that a good postmortem is blameless: it focuses on the contributing causes without indicting a person, assuming everyone acted sensibly with what they knew ([SRE book](https://sre.google/sre-book/postmortem-culture/)).
-
-Richard Cook's short paper "How Complex Systems Fail" explains why this is more than politeness ([paper](https://how.complexsystems.fail/)). Cook argues that overt failure needs several small faults to line up, each necessary and none sufficient, so there is no single root cause. Looking for one reflects a social need to blame something, not a technical understanding. Systems also run in a degraded state all the time, and hindsight makes the signals look obvious after the fact. Practical consequences for you:
-
-- The headline of the postmortem is a list of **contributing factors**. If your document says "root cause: developer forgot X", you stopped early. Ask why the system let X through.
-- Ask what made the choice reasonable at the time. If someone did something odd, the system made it easy.
-- Every follow-up has an owner and a date, or it doesn't exist.
-
-Below is a **fictional** postmortem for a made-up app, a booking and payments system for a pottery studio. It shows the shape.
-
-```md title="docs/postmortems/2027-02-11-paid-but-pending.md"
-# Paid bookings stuck as pending for 2h 17m
-
-Status: complete. Severity: customers charged without confirmation. Author: Sam (IC, Ops and Comms).
-
-## Impact
-31 customers paid and saw "pending". 4 emailed us. No money lost; no duplicate charges.
-
-## Timeline (all times local)
-16:20 v118 deployed. Changes the webhook handler to read `metadata.booking_id`.
-16:20 to 18:15 Payment webhooks for checkout sessions opened before 16:20 fail with 500.
-18:31 First customer email. (No alert fired.)
-18:36 Declared. Wrote this log. Scoped: 31 pending, first at 16:24.
-18:41 Flag new-checkout set to 0. No effect (old sessions use the old key).
-18:44 Rolled back to v117. Failures stop. 31 bookings still pending.
-19:02 Repair script (dry run, then real) confirmed 31 bookings.
-19:05 Resolved comms sent. Instant Rollback left auto-assign off.
-Next day 09:10 A fix push did not go live. Found auto-assign was off, promoted.
-
-## Contributing factors
-1. The metadata key was renamed from `bookingId` to `booking_id` in two places in one PR,
-   and sessions already open at deploy time still carried the old key.
-2. The handler assumed the new key was always present and returned 500 instead of
-   handling both. Review looked at the diff, not at in-flight data.
-3. The tests used freshly created sessions. No test covered a session created by the
-   previous version.
-4. No SLO or symptom check covered "paid within 10 minutes becomes confirmed". The only
-   alert was the health route, which returned 200.
-5. The runbook did not mention that Instant Rollback turns off auto-assign.
-6. Sam was alone, so the same person was investigating and answering customers.
-
-## What went well
-The webhook's failures were retried by the payment provider, so after the rollback nothing
-needed to be re-sent. Payments themselves were never affected.
-
-## Follow-ups
-- [ ] Handler accepts both keys for 30 days, then remove (Sam, 14 Feb)
-- [ ] Add a test that replays a webhook from the previous version (Sam, 14 Feb)
-- [ ] Add symptom check: paid bookings pending over 10 minutes (Sam, 16 Feb)
-- [ ] Add the auto-assign warning and `vercel promote` step to the runbook (Sam, 12 Feb)
-- [ ] Ask Dee to be a standing second pair of eyes for payment changes (Sam, 18 Feb)
-```
-
-## Practise: fire drills and restore drills
-
-You find out whether the runbook works by running it. A **fire drill** is a staged failure where you follow your own runbook and time it. PagerDuty's version, in the SRE workbook, is a weekly "Failure Friday": a nominated incident commander runs injected failures, and everyone uses the real process and vocabulary ([workbook](https://sre.google/workbook/incident-response/)).
-
-<Steps>
-
-1. **Pick one failure** you've written a runbook for. Break it on staging, or on production behind a flag only you are in. For example, unschedule a cron job or return 500 from the webhook for one flag cohort.
-2. **Start a stopwatch and say nothing.** How long until a person or alert notices? That is your time to detect.
-3. **Follow the runbook as written.** Don't use what you know. Every time you think, add a line.
-4. **Note the time to mitigate.** Then put it back and write a five line postmortem.
-
-</Steps>
-
-A **restore drill** tests the backup, which you don't have until you have restored from it. Take your latest backup ([backups](/after-launch/backups/)), restore it into a scratch database, and compare. The script compares row counts and a hash of every row, table by table:
-
-```js title="scripts/verify-restore.mjs"
-// usage: node verify-restore.mjs <live-url> <restored-url>
-// Compares every table in the public schema: row count, and an md5 over all rows in primary-key order.
-import pg from "pg";
-
-const [liveUrl, restoredUrl] = process.argv.slice(2);
-const live = new pg.Client({ connectionString: liveUrl });
-const restored = new pg.Client({ connectionString: restoredUrl });
-await Promise.all([live.connect(), restored.connect()]);
-
-const tables = (await live.query(`
-  select c.relname as t,
-         (select string_agg(quote_ident(a.attname), ', ' order by k.ord)
-            from unnest(i.indkey) with ordinality k(attnum, ord)
-            join pg_attribute a on a.attrelid = c.oid and a.attnum = k.attnum) as pk
-  from pg_class c join pg_namespace n on n.oid = c.relnamespace
-  join pg_index i on i.indrelid = c.oid and i.indisprimary
-  where n.nspname = 'public' and c.relkind = 'r' order by 1`)).rows;
-
-let bad = 0;
-for (const { t, pk } of tables) {
-  const q = `select count(*)::int as n, coalesce(md5(string_agg(x::text, '|' order by ${pk})), '') as h from public.${JSON.stringify(t)} x`;
-  const [a, b] = await Promise.all([live.query(q), restored.query(q)]);
-  const same = a.rows[0].n === b.rows[0].n && a.rows[0].h === b.rows[0].h;
-  if (!same) bad++;
-  console.log(same ? "match   " : "MISMATCH", t.padEnd(14), `live ${a.rows[0].n} rows, restored ${b.rows[0].n} rows`);
-}
-await live.end(); await restored.end();
-process.exit(bad ? 1 : 0);
-```
-
-I tested it on Postgres 17 with two tables of 500 rows each. Against a faithful copy, both tables matched. After deleting three payment rows from the copy, it printed `MISMATCH payments live 500 rows, restored 497 rows` and exited 1. (I made the copy with `create database ... template` as a stand-in for a restore. With a real backup, the restore step is yours; the comparison is the same.) Also time the restore. That time is your real recovery time, whatever the dashboard promises.
-
-:::caution[Where agents go wrong]
-In an incident, agents want to fix: they'll suggest or run a migration, a `delete` to clear stuck rows, or a redeploy, all before anyone has saved evidence. They also write postmortems with a single "root cause" and a tidy story, because that is what the training data looks like. Tell them the format: contributing factors, evidence for each, follow-ups with owners. Ask them what *else* in the system made it possible.
-:::
-
-## Set yours up
+If yours says "root cause: person forgot X", ask why the system let X through. Every follow-up gets an owner and a date, or it doesn't exist. Agents love a single tidy root cause, so tell them the format.
 
 <Prompt title="Build the runbook and templates">
 
 ```text
 Create docs/runbooks/ in this repo with:
-1. One runbook per alert or symptom check we have (look at the health routes, cron jobs and
-   queue code). Each starts from the symptom, has copy-paste steps with the expected output,
-   and a "stop the bleeding" step that uses a flag or a rollback before any debugging.
-2. comms.md with initial, update and resolved templates for customers.
-3. incident-log.md: an empty template for the living log (time, fact, hypothesis, action).
-4. postmortem.md: blameless template with Impact, Timeline, Contributing factors,
+1. One runbook per alert or symptom check we have. Each starts from
+   the symptom, has paste-ready steps with expected output, and a
+   "stop the bleeding" step (flag or rollback) before any debugging.
+2. comms.md: initial, update and resolved messages for customers.
+3. incident-log.md: an empty living-log template (time, fact, action).
+4. postmortem.md: Impact, Timeline, Contributing factors,
    What went well, Follow-ups (each with owner and date).
-Use only commands that exist in this repo and our hosting. Where you don't know a command,
-write TODO and ask me. Don't change any application code.
+Use only commands that exist here. Where unsure, write TODO.
+Don't change application code.
 ```
 
 </Prompt>
 
-Then run the drill from this lesson on a Friday afternoon, not at 2am.
+Then run one drill on a Friday afternoon, not at 2am. Break something on staging, start a stopwatch, and follow the runbook exactly as written.
 
 <Checklist id="adv-production-incidents" title="Check yourself">
 
-- You can list your mitigations in order, and the first one doesn't need a deploy.
-- You have a runbook for your most likely failure, and you have followed it once without relying on memory.
-- You have message templates, and an incident log file that starts with the declaration time.
-- Your agent has read-only access during an incident, and you have said so in writing.
-- A postmortem of yours lists contributing factors with owners and dates, and contains no "root cause: person".
-- You have restored a backup into a scratch database and checked the data, not only that the restore finished.
+- You can list your mitigations in order, and the first one needs no deploy.
+- You have a log template, a message template and one runbook you've followed.
+- Your agent has read-only access during an incident.
+- You restored a backup into a scratch database and compared the data.
 
 </Checklist>

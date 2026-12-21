@@ -1,228 +1,191 @@
 ---
 title: "Agents that run for hours"
-description: "Why long runs fail, the initialiser and worker pattern, a loop script with budgets and stop conditions, and when an unattended loop just burns money."
+description: "Leave an agent running overnight and come back to progress: a notes file, a checkable feature list, and hard limits."
 sidebar:
   order: 5
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Bars from "../../../../components/Bars.astro";
 import Prompt from "../../../../components/Prompt.astro";
-import Flow from "../../../../components/Flow.astro";
 import Checklist from "../../../../components/Checklist.astro";
-import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-<Glance outcome="you can set up an unattended multi-session run with a feature list, a progress file, hard limits, and a loop that does not trust the agent's word." time="About 60 minutes" need="Claude Code or Codex, git, jq, and a project with a check command" />
+<Glance outcome="you can leave an agent running for hours and come back to progress, not a mess." time="About 25 minutes" need="Claude Code or Codex, git, and a project with a check command" />
 
-A single agent session lasts minutes. A real feature can take hours, and a window holds only so much, so a long job is a **relay**: many sessions, each starting with no memory of the last. Anthropic describes it as engineers working shifts where each arrives with amnesia ([source](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)). Most of what goes wrong comes from the handoff, and almost none of it from the model's raw ability.
+<Short>
 
-## How long runs fail
+- **Make the agent write things down.** Each new session knows only git and a notes file.
+- **"Done" is a command, not an opinion.** Re-run every feature's check yourself.
+- **Set three numbers before you start.** Most sessions, most dollars, most stalls.
 
-Anthropic's engineers ran the Claude Agent SDK in a loop across many windows, told to build a clone of claude.ai, and saw the same failures repeatedly ([source](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)):
+</Short>
 
-| Failure | What it looks like | The fix they used |
-|---|---|---|
-| One-shotting | Tries to build everything in one go, runs out of context mid-feature, leaves it half done and undocumented | A feature list, and one feature per session |
-| Declaring victory | A later session sees progress and announces the job finished | The feature list shows what "finished" means |
-| Marking things done untested | Passes unit tests or `curl`, never checks it works end to end | Browser automation, "test as a user would" |
-| Starting blind | Each session spends its time working out how to run the app | An `init.sh` and a progress file |
+It's 2 a.m. Session 7 of your overnight build starts. It has no idea what sessions 1 to 6 did. Watch what it does with and without a note left behind.
 
-A separate failure shows up near the limit. Anthropic's later harness post describes "context anxiety": some models start wrapping up as they believe they are near the end of the window. Compaction, which keeps the same agent going on a summary, did not fix it for the model they tested, but a **reset**, a fresh agent plus a structured handoff, did, at the cost of more orchestration ([source](https://www.anthropic.com/research/harness-design-long-running-apps)).
-
-## Initialiser, then workers
-
-The pattern is two kinds of session. The first sets up. Every later one works.
-
-<Flow
-  label="One worker session"
-  items={[
-    { icon: "compass", label: "Orient", note: "pwd, git log, progress file, feature list" },
-    { icon: "shield-check", label: "Smoke test", note: "Run init.sh. Is it already broken?" },
-    { icon: "hammer", label: "One feature", note: "The highest priority one that fails" },
-    { icon: "list-checks", label: "Verify", note: "Check as a user would" },
-    { icon: "git-commit", label: "Leave it clean", note: "Commit, update the progress file" },
+<Replay
+  title="Session 6 runs out of room. Session 7 takes over."
+  lanes={["Session 6", "Session 7"]}
+  state="Features done"
+  steps={[
+    { lane: 0, text: "Builds the cart. Window fills up mid-feature.", state: "0" },
+    { lane: 0, text: "Stops. No commit, no notes.", state: "0", tone: "bad" },
+    { lane: 1, text: "Starts fresh. Finds a half-built cart.", state: "0" },
+    { lane: 1, text: "Spends 20 minutes guessing how to run the app.", state: "0" },
+    { lane: 1, text: "Sees code everywhere. Announces: all done.", state: "claims 12", tone: "bad" },
+    { lane: -1, text: "You wake up to a green summary and a broken cart.", state: "claims 12", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Builds the cart. Runs its check. It passes.", state: "1" },
+    { lane: 0, text: "Commits. Writes: cart done, checkout is next.", state: "1", tone: "good" },
+    { lane: 1, text: "Reads the notes and git log first.", state: "1", tone: "good" },
+    { lane: 1, text: "Runs `init.sh`. App starts, smoke test passes.", state: "1" },
+    { lane: 1, text: "Picks checkout, the next failing feature.", state: "1" },
+    { lane: -1, text: "Each session is a shift change. The notes are the handover.", state: "2", tone: "good" },
   ]}
 />
 
-The **initialiser** writes three things: an `init.sh` that starts the app, a progress file, and a feature list where every item starts as failing. Anthropic's list had over 200 entries for the claude.ai clone, each with steps and a `passes` flag the worker may change and nothing else. They chose JSON because the model was less likely to overwrite it carelessly than Markdown, and used strong wording: it is unacceptable to remove or edit tests ([source](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)). Here is the shape I use for a small shop app, with one addition of mine, a `verify` command that I will use below:
+A long job is a relay of sessions, each with no memory. [Anthropic compares it to engineers working shifts where everyone arrives with amnesia](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents). Most failures happen in the handoff, not in the model.
 
-```json title="feature_list.json"
-[
-  {
-    "id": "cart-add",
-    "description": "A shopper can add an item to the cart and see the count change",
-    "steps": ["Open /shop", "Click Add on any item", "Header cart count shows 1"],
-    "verify": "npx playwright test -g cart-add",
-    "passes": false
-  },
-  {
-    "id": "checkout-total",
-    "description": "Checkout shows the total in cents-exact dollars",
-    "steps": ["Add two items", "Open /checkout", "Total equals the sum"],
-    "verify": "npx vitest run checkout-total",
-    "passes": false
-  }
-]
+## Four ways a relay goes wrong
+
+Anthropic ran an agent in a loop to build a claude.ai clone and saw the same four failures.
+
+| What goes wrong | What you see | The fix |
+|---|---|---|
+| One-shotting | Builds everything at once, runs out of room | One feature per session |
+| Declaring victory | A later session sees progress, says it's finished | A list that defines finished |
+| Done but untested | Unit tests pass, nobody tried it as a user | Drive a real browser |
+| Starting blind | Every session relearns how to run the app | `init.sh` plus a progress file |
+
+Near the end of a window, some models also start wrapping up early. [A reset](https://www.anthropic.com/research/harness-design-long-running-apps), meaning a fresh agent plus a written handoff, fixed that where summarising the old session didn't.
+
+## Make done a command
+
+The first session only sets up. It writes `init.sh`, a progress file, and a feature list where everything starts failing. Anthropic's list had over 200 entries and used JSON, because the model was less likely to overwrite it carelessly than Markdown.
+
+```json title="feature_list.json (one entry)"
+{
+  "id": "cart-add",
+  "description": "A shopper can add an item and see the count change",
+  "steps": ["Open /shop", "Click Add", "Header cart count shows 1"],
+  "verify": "npx playwright test -g cart-add",
+  "passes": false
+}
 ```
 
-**Clean state** is Anthropic's term for code you would be willing to merge: no half-built feature, notes up to date, nothing for the next session to clean up first. They found the best way to get it was to ask for a descriptive commit and a progress summary at the end of every session, because git then lets the next session revert a bad change ([source](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)).
+The `verify` line is our addition. Workers may flip `passes` and nothing else. Now your script can check the claim instead of trusting it.
 
-## A loop that does not take your word
+## Don't believe the agent
 
-Nicholas Carlini's compiler project used the smallest loop: start a session, let it finish, start another. They ran it in containers and warned to do the same, because the loop used a flag that skips permission prompts. In one run the agent killed its own shell with `pkill -9 bash` and ended the loop ([source](https://www.anthropic.com/research/building-c-compiler)).
+After every session, re-run the `verify` command of anything marked passing. If it fails, mark it failing again.
 
-Mine adds limits and a referee. The agent says `"passes": true`. The script does not believe it, and re-runs each feature's own `verify` command.
-
-```bash title="scripts/run-loop.sh"
-#!/bin/bash
-# Fresh agent sessions in a row, until every feature passes or a limit trips.
-# Run it in a container or a throwaway worktree, never in your main checkout.
-set -u
-MAX_SESSIONS=${MAX_SESSIONS:-12}        # hard cap on sessions
-SESSION_TIMEOUT=${SESSION_TIMEOUT:-40m} # wall-clock cap per session
-STALL_LIMIT=${STALL_LIMIT:-2}           # stop after this many sessions with no progress
-AGENT=${AGENT:-claude}                  # swap in your own command to test the loop
-TIMEOUT=$(command -v timeout || command -v gtimeout) || { echo "need timeout (coreutils)"; exit 1; }
-
-# The agent says "passes": true. We do not take its word: re-run each feature's own check.
+```bash title="scripts/run-loop.sh (the referee)"
 audit() {
-  jq -r '.[] | select(.passes == true) | [.id, .verify] | @tsv' feature_list.json | while IFS=$'\t' read -r id cmd; do
+  jq -r '.[] | select(.passes == true) | [.id, .verify] | @tsv' feature_list.json |
+  while IFS=$'\t' read -r id cmd; do
     if ! bash -c "$cmd" > /dev/null 2>&1; then
-      echo "  audit: '$id' claims to pass but '$cmd' fails, marking it failing again"
-      jq --arg id "$id" 'map(if .id == $id then .passes = false else . end)' feature_list.json > .fl.tmp && mv .fl.tmp feature_list.json
+      echo "audit: $id claims to pass but fails, marking it failing"
+      jq --arg id "$id" 'map(if .id == $id then .passes = false else . end)' \
+        feature_list.json > .fl.tmp && mv .fl.tmp feature_list.json
     fi
   done
-  git diff --quiet feature_list.json || git commit -qm "audit: reset unverified features" feature_list.json
 }
-
-remaining() { jq '[.[] | select(.passes == false)] | length' feature_list.json; }
-
-stalled=0
-for i in $(seq 1 "$MAX_SESSIONS"); do
-  before=$(remaining)
-  [ "$before" -eq 0 ] && { echo "done: every feature passes"; exit 0; }
-  echo "session $i: $before features left"
-
-  $TIMEOUT "$SESSION_TIMEOUT" $AGENT -p "$(cat AGENT_PROMPT.md)" \
-    --max-turns 80 --max-budget-usd 8 \
-    --permission-mode dontAsk \
-    --allowedTools "Read,Edit,Write,Bash(npm run *),Bash(npx vitest *),Bash(git add *),Bash(git commit *),Bash(git status),Bash(git diff *),Bash(git log *)" \
-    > "logs/session_$i.log" 2>&1
-  echo "  agent exit $?"
-
-  # Evidence, not claims: our own check decides, not the agent's summary.
-  if ! npm run check --silent > "logs/check_$i.log" 2>&1; then
-    echo "stop: npm run check fails after session $i (see logs/check_$i.log)"; exit 2
-  fi
-  audit
-  if [ -n "$(git status --porcelain)" ]; then
-    echo "stop: session $i left uncommitted changes"; exit 3
-  fi
-
-  after=$(remaining)
-  if [ "$after" -lt "$before" ]; then stalled=0; else stalled=$((stalled + 1)); fi
-  [ "$stalled" -ge "$STALL_LIMIT" ] && { echo "stop: $STALL_LIMIT sessions without progress"; exit 4; }
-done
-echo "stop: reached MAX_SESSIONS=$MAX_SESSIONS with $(remaining) features left"; exit 5
+# The loop also stops on: check fails (2), dirty tree (3),
+# two sessions with no progress (4), session cap reached (5).
 ```
 
-I tested every exit path by swapping `AGENT` for fake agents: one that completes a feature and commits, one that does nothing, one that leaves a stray file, and one that claims every feature passes. Results: the good agent reached "done" or exit 5 at the session cap, the lazy one stopped after two sessions with exit 4, the messy one exit 3, a broken `npm run check` exit 2, and the liar had the unverified feature marked failing again and committed by the audit.
+We tested every exit path by swapping the agent for fakes:
 
-The `claude` flags in the loop are Claude Code's. With Codex, swap that one command for the `codex exec` line below. Two things to keep in mind. The `logs/` folder has to be gitignored or the "dirty tree" check fires on your own logs. And the script's `bash -c "$cmd"` runs whatever sits in `feature_list.json`, so if the agent can edit `verify`, it can make any claim pass. Protect that field: have the initialiser write it, and let the worker prompt say it may only flip `passes`. Better, keep the verify commands in a file the workers cannot write to, or review the diff of `feature_list.json` for changed `verify` lines.
+| Fake agent | What the loop did |
+|---|---|
+| Finishes a feature, commits | Reached "done", or exit 5 at the cap |
+| Does nothing | Exit 4 after two sessions |
+| Leaves a stray file | Exit 3 |
+| Claims every feature passes | Audit marked the unverified one failing |
 
-## Flags that set the limits
+<Quiz
+  question="The agent says feature 14 passes. The audit re-runs its check and it fails. What should the loop do?"
+  answers={[
+    { text: "Trust the summary, the agent saw more than the script", why: "That's the exact failure the audit exists to catch." },
+    { text: "Mark 14 failing again and keep going", right: true, why: "One false claim isn't an emergency. The feature goes back in the queue and a stall counter watches for repeats." },
+    { text: "Stop the whole run and page you", why: "Stopping is for broken checks or no progress. A single wrong claim is normal work." },
+  ]}
+/>
 
-<Tabs>
-<TabItem label="Claude Code">
+:::caution[Who owns the verify line]
+`bash -c "$cmd"` runs whatever is in the file. If the agent can edit `verify`, it can make any claim pass. Have the first session write it, tell workers to touch only `passes`, and review diffs of that file.
+:::
+
+## Set the limits
+
+<Quiz
+  question="Which of these keeps an unattended Claude Code run from hanging on a permission prompt?"
+  answers={[
+    { text: "`--max-turns 80`", why: "That caps how long it runs, not whether it waits for you." },
+    { text: "`--permission-mode dontAsk` plus `--allowedTools`", right: true, why: "Anything not pre-approved is denied instead of asking, so nobody has to be awake." },
+    { text: "`--bare`", why: "It starts faster, but it also skips your hooks. Your guards won't run." },
+  ]}
+/>
 
 ```bash
 claude -p "$(cat AGENT_PROMPT.md)" \
-  --max-turns 80 \
-  --max-budget-usd 8 \
+  --max-turns 80 --max-budget-usd 8 \
   --permission-mode dontAsk \
-  --allowedTools "Read,Edit,Write,Bash(npm run *)" \
-  --output-format json
+  --allowedTools "Read,Edit,Write,Bash(npm run *)"
 ```
 
-From the [CLI reference](https://code.claude.com/docs/en/cli-reference) and [headless docs](https://code.claude.com/docs/en/headless):
+`--max-budget-usd` is a client-side estimate and can overshoot, so leave headroom ([CLI reference](https://code.claude.com/docs/en/cli-reference), [headless docs](https://code.claude.com/docs/en/headless)). With Codex, run `codex exec --sandbox workspace-write` inside `timeout`, and set a spending limit at your provider ([docs](https://learn.chatgpt.com/docs/non-interactive-mode)).
 
-- `-p` runs non-interactively and exits non-zero when the run fails.
-- `--max-turns` caps agentic turns. There is no limit by default.
-- `--max-budget-usd` stops the run when estimated spend reaches the cap, counting subagents. It uses a client-side estimate that can differ from your bill, and spend can pass the cap, so leave headroom.
-- `--permission-mode dontAsk` denies anything that would prompt, apart from what you pre-approved with `--allowedTools`, so an unattended run does not hang waiting for you.
-- `--bare` starts faster by skipping hooks, `CLAUDE.md`, memory, skills and MCP servers. It is also the mode where your guard hooks do not run, so put the rules you need in the prompt and the walls in the sandbox.
-- `--resume` and `--continue` return to a session. Restored totals from earlier runs do not count against a new budget cap.
+## Watch where the money goes
 
-</TabItem>
-<TabItem label="Codex">
+<Bars
+  title="One four-hour run: builder against judge"
+  items={[
+    { label: "Build round", value: 71.08, show: "$71.08" },
+    { label: "QA round", value: 3.24, show: "$3.24", tone: "good" },
+  ]}
+  note="Reported by Anthropic in their long-running apps post. The skeptical judge cost a few percent of the builder."
+/>
 
-```bash
-codex exec --sandbox workspace-write --json -o last-message.txt \
-  "$(cat AGENT_PROMPT.md)"
-```
+A solo run took 20 minutes and $9. The full planner, builder and judge setup took 6 hours and $200, and [they judged it clearly better](https://www.anthropic.com/research/harness-design-long-running-apps). For a small, well-specified change, that's not worth 20 times the cost.
 
-From the [non-interactive docs](https://learn.chatgpt.com/docs/non-interactive-mode):
+Big loops can work. [Carlini's C compiler](https://www.anthropic.com/research/building-c-compiler) took nearly 2,000 sessions and just under $20,000, about $10 a session. It worked because the tests were strong and the work split into many independent failures.
 
-- `codex exec` runs scripted, with progress on stderr and only the final message on stdout.
-- It defaults to a read-only sandbox. `--sandbox workspace-write` allows edits. Use `danger-full-access` only in an isolated runner.
-- `--json` gives an event stream, `-o` writes the last message to a file, `--output-schema` forces a JSON shape.
-- `codex exec resume --last "..."` continues the previous session. `--worktree` gives the run its own git worktree.
-- It needs a git repository unless you pass `--skip-git-repo-check`.
-- Set `CODEX_API_KEY` for the one invocation only, never as a job-wide variable in a job that runs repository code.
-- Interactively, `/goal <objective>` keeps a persistent target attached to a long task ([commands](https://learn.chatgpt.com/docs/developer-commands)).
-
-For a spend limit, wrap the process in `timeout`, as the script does, and set a spending limit at your provider.
-
-</TabItem>
-</Tabs>
-
-## Separate the builder from the judge
-
-Anthropic's finding on self-evaluation applies directly: agents confidently praise their own work, and a standalone evaluator tuned to be skeptical is easier to build than a generator that criticises itself ([source](https://www.anthropic.com/research/harness-design-long-running-apps)). In their three-agent setup, a planner expanded a short prompt into a spec, a generator built it, and an evaluator drove the running app with Playwright and graded it against written criteria. The evaluator was calibrated with worked examples to reduce drift.
-
-The cost split is worth reading. In one four-hour run, Anthropic reports a build round at $71.08 and the QA round after it at $3.24. The judge was a few percent of the builder's bill. Their comparison between a solo run (20 minutes, $9) and the full harness (6 hours, $200) is a reminder that the structure costs more than 20 times as much, and they judged the output clearly better ([source](https://www.anthropic.com/research/harness-design-long-running-apps)). Whether that trade is worth it depends on the task. For a small, well-specified change, it is not.
-
-## When a loop just burns money
-
-Carlini's compiler took nearly 2,000 sessions and just under $20,000, which is about $10 a session on average, and it worked because the verifier was strong and the work split into many independent failing tests ([source](https://www.anthropic.com/research/building-c-compiler)). Loops burn money in recognisable ways:
-
-| Pattern | Sign | Stop condition |
+| Pattern | Sign | Stop it with |
 |---|---|---|
-| Doom loop | Same failure, same fix attempt, different words | `STALL_LIMIT` sessions without a feature flipping |
-| Unfalsifiable goal | "Make it better" | A feature list with a command per item |
-| Weak verifier | Passes arrive fast and bugs ship | Audit by a command the agent cannot edit |
-| Rework | Each session undoes the last | Stop when the diff touches files from earlier passing features |
-| Runaway session | One window, hours, no commit | `--max-turns` and a wall-clock `timeout` |
+| Doom loop | Same failure, same fix, new words | A stall limit |
+| Unfalsifiable goal | "Make it better" | A command per feature |
+| Weak verifier | Passes arrive fast, bugs ship | Checks the agent can't edit |
 
-Rule of thumb: never start a loop without three numbers written down, the most sessions, the most money, and the number of stalls you will tolerate.
-
-## Set one up
+## Start one
 
 <Prompt title="Initialise a long run">
 
 ```text
-Act as the initialiser for a long-running build. Do not write feature code.
-
+Act as the initialiser for a long-running build. Don't write feature code.
 Goal: <one paragraph>
 
-1. Break the goal into 15 to 40 features, each testable end to end. Write them to
-   feature_list.json with id, description, steps, a `verify` shell command that
-   exits non-zero when the feature does not work, and "passes": false.
-2. Write init.sh that installs, starts the app, and runs one smoke test.
-3. Write progress.md with the goal, the rules (one feature per session, commit
-   before stopping, never edit verify commands or delete tests), and an empty log.
-4. Write AGENT_PROMPT.md: the steps a worker follows at the start of each session.
+1. Break the goal into 15 to 40 features. Write feature_list.json with
+   id, description, steps, a `verify` shell command that exits non-zero
+   when the feature is broken, and "passes": false.
+2. Write init.sh: install, start the app, run one smoke test.
+3. Write progress.md: the goal, the rules (one feature per session, commit
+   before stopping, never edit verify or delete tests), an empty log.
+4. Write AGENT_PROMPT.md: what a worker does at the start of a session.
 5. Commit everything.
-Tell me which `verify` commands you are least sure would catch a real failure.
+Tell me which `verify` commands you trust least.
 ```
 
 </Prompt>
 
 <Checklist id="adv-harness-long-running-agents" title="Check yourself">
 
-- Your run has a feature list where "done" is a command, not an opinion.
-- Every worker session starts by reading git history and a progress file, and ends with a commit.
-- You have written down the maximum sessions, the maximum spend and the stall limit.
+- Your feature list says "done" with a command, not an opinion.
+- Every session starts by reading git history and notes, and ends with a commit.
+- You wrote down max sessions, max spend and stall limit.
 - Nothing the agent can edit decides whether a feature passes.
-- You can say why `--bare` or a similar mode would skip your guard hooks.
 
 </Checklist>

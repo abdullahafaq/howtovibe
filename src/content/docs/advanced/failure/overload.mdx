@@ -1,103 +1,95 @@
 ---
 title: "Overload"
-description: "Why a busy system gets slower than the busyness explains, and the few things that keep it serving."
+description: "Past a certain load a busy system serves almost nobody. Bound every line, shed work on purpose, and rate limit atomically."
 sidebar:
   order: 4
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Bars from "../../../../components/Bars.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="a feel for where latency blows up, and a rate limiter and a concurrency cap you can paste in, both tested under parallel load." time="About 45 minutes" need="Node 24 or newer for the TypeScript snippets, and Postgres for the rate limiter" />
+<Glance outcome="you can predict where a system tips over, cap the lines that grow, and decide in advance what to drop." time="About 30 minutes" need="Postgres, for the rate limiter" />
 
-A system that gets 20 percent more traffic than it can handle doesn't serve 80 percent of it. It can end up serving close to none. That is the surprising part of overload, and it comes from one thing: queues. Every server has a queue in front of it, whether you built one or not. Sockets wait, threads wait, database connections wait. Overload is what happens when those queues are allowed to grow.
+<Short>
 
-## Little's law, and why you should care
+- **A queue is where overload lives.** Past about 80 percent busy, waiting grows much faster than traffic.
+- **Reject early, don't wait late.** A bounded queue kept 10 good replies a second. An unbounded one gave 0.9.
+- **Decide what to drop before you must.** Name the features you'd switch off first.
 
-Little's law says that in a stable system, the average number of things inside it equals the arrival rate times the average time each spends there ([Little's law](https://en.wikipedia.org/wiki/Little%27s_law)). Written `L = λW`. The useful reading: if requests arrive at 100 per second and each takes 200 ms, about 20 are in flight at any moment. If your database pool has 10 connections, those 20 can't all be served, so 10 are waiting. If a dependency slows to 1 second, the same arrival rate means 100 in flight. **Slowness increases concurrency, and concurrency is what you run out of.**
+</Short>
 
-## The curve
+Traffic goes up 20 percent. You'd expect 80 percent of it to be served. Often it's close to none. Push the dial toward "never catches up" and watch the wait.
 
-Take one server that handles one request at a time, with service times averaging 100 ms, and requests arriving at random. How long does a request take, wait included, as the server gets busier? I simulated 400,000 requests per row (a single-server queue with random arrivals and random service times, seeded, in plain TypeScript):
+## The cliff
 
-| Server busy | Mean latency | 99th percentile | Textbook mean (service time / (1 - busy)) |
-|---|---|---|---|
-| 50% | 199 ms | 914 ms | 200 ms |
-| 70% | 334 ms | 1,537 ms | 333 ms |
-| 80% | 498 ms | 2,328 ms | 500 ms |
-| 90% | 974 ms | 4,293 ms | 1,000 ms |
-| 95% | 1,877 ms | 8,625 ms | 2,000 ms |
-| 99% | 7,823 ms | 25,858 ms | 10,000 ms |
+Every server has a line in front of it, whether you built one or not: sockets, threads, database connections. Overload is that line growing.
 
-The core of the simulation is short enough to read:
+<Dial kind="queue" />
 
-```ts title="sim.ts"
-const exp = (rand: () => number, mean: number) => -Math.log(1 - rand()) * mean;
+[Little's law](https://en.wikipedia.org/wiki/Little%27s_law) gives the quick estimate: requests in flight equals arrivals per second times seconds each takes. At 100 per second and 200 ms, about 20 are in flight. If a dependency slows to 1 second, it's 100. **Slowness raises concurrency, and concurrency is what runs out.**
 
-let arrive = 0, free = 0;
-const latencies: number[] = [];
-for (let i = 0; i < 400_000; i++) {
-  arrive += exp(rand, 100 / busy);   // random gaps between arrivals
-  const start = Math.max(arrive, free); // wait if the server is still busy
-  free = start + exp(rand, 100);       // random service time, mean 100 ms
-  latencies.push(free - arrive);
-}
-```
+We simulated one server with 100 ms jobs and random arrivals, 400,000 requests per row:
 
-The service takes 100 ms on average. At 50 percent busy a request takes twice that. At 90 percent, ten times. Going from 90 to 99 percent busy multiplies latency by eight again. The slow tail is worse: at 90 percent, one request in a hundred takes over four seconds.
+| Server busy | Mean latency | 99th percentile |
+|---|---|---|
+| 50% | 199 ms | 914 ms |
+| 70% | 334 ms | 1,537 ms |
+| 90% | 974 ms | 4,293 ms |
+| 99% | 7,823 ms | 25,858 ms |
 
-Two practical results. First, "the CPU is only at 85 percent" is not comfortable; the knee of the curve is somewhere around 70 to 80. Second, capacity planning on averages hides the tail, so watch percentiles ([observability](/advanced/production/observability/)).
+So "the CPU is only at 85 percent" isn't comfortable. The knee is around 70 to 80.
 
-## What happens past the edge
+## Past the edge
 
-Now go past 100 percent. Capacity is 10 requests per second, 100 ms each. Clients give up after 2 seconds. I fed it 8, 12 and 20 requests per second for 300 simulated seconds, under three server policies:
+Now exceed capacity: 10 requests a second at 100 ms each, and clients who give up after 2 seconds. We offered 8, 12 and 20 per second for 300 simulated seconds.
 
-| Policy | Offered per second | Good replies per second | Share of work wasted | Share turned away |
-|---|---|---|---|---|
-| Unbounded queue | 8 | 8.1 | 0% | 0% |
-| Unbounded queue | 12 | **0.9** | 93% | 0% |
-| Unbounded queue | 20 | **0.1** | 99% | 0% |
-| Skip requests whose client left | 12 | 6.7 | 27% | 18% |
-| Bounded queue of 10, rest rejected at once | 12 | **10.0** | 0% | 19% |
-| Bounded queue of 10, rest rejected at once | 20 | **10.0** | 0% | 51% |
+<Bars
+  title="Good replies per second (capacity is 10)"
+  items={[
+    { label: "Unbounded queue, 8 offered", value: 8.1, show: "8.1", tone: "good" },
+    { label: "Unbounded queue, 12 offered", value: 0.9, show: "0.9", tone: "bad" },
+    { label: "Unbounded queue, 20 offered", value: 0.1, show: "0.1", tone: "bad" },
+    { label: "Queue of 10, rest rejected, 20 offered", value: 10, show: "10.0", tone: "good" },
+  ]}
+  note="Simulation: 100 ms per request, clients leave after 2 s, seeded."
+/>
 
-Read the unbounded rows. At 12 offered per second, the server is never idle and does 10 requests of work every second, yet only 0.9 replies per second arrive in time. Every request waits behind a growing line, so by the time the server answers, the client is long gone. The work is real; the replies are useless. Amazon calls the useful part **goodput** and describes the late reply as a tree falling in a forest ([AWS Builders' Library](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)). It also points out the feedback loop: clients that time out retry, which adds more load to a system that is already behind.
+At 12 offered, the unbounded server never idles, yet 93 percent of its work is wasted. Every request waits in a growing line, so the client has left by the time it's answered. AWS calls the useful part [goodput](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/).
 
-The last two rows are **load shedding**: when the line is long, reject new work immediately and cheaply. Goodput stays at the full 10 per second no matter how much is offered. The people who are turned away get a fast "try later" instead of a slow nothing. Google's SRE book makes the same point and adds that a backend shouldn't stop accepting all traffic when overloaded; it should keep taking as much as it can handle and refuse the rest ([SRE book](https://sre.google/sre-book/handling-overload/)).
+<Quiz
+  question="Capacity is 10 a second, 12 arrive, and replies are slow. You raise the queue limit from 10 to 10,000. Good replies per second?"
+  answers={[
+    { text: "About 10", why: "Only while the line is short. With a long line, every reply arrives after the client has left." },
+    { text: "About 12", why: "You can't serve more than capacity, however long the queue." },
+    { text: "Under 1", right: true, why: "That's the unbounded row: 0.9. A bigger queue hides the overload and spends all the work on answers nobody receives." },
+  ]}
+/>
 
-## Bound everything
+The fix is **load shedding**: when the line is long, refuse new work at once. People who get "try later" now are better off than people who get nothing later. Google's SRE book adds that a backend should [keep taking what it can handle](https://sre.google/sre-book/handling-overload/), not refuse everything.
 
-Shedding needs a bound to shed at. A **bulkhead** caps how many calls to one thing run at once, and how many may wait. This one is about 25 lines and I ran it against a fake downstream taking 50 ms, with 500 simultaneous callers:
+<Story
+  who="Amazon DynamoDB"
+  when="20 September 2015"
+  stat="55%"
+  statNote="of requests failed"
+  href="https://aws.amazon.com/message/5467D2/"
+  source="AWS's event summary"
+>
 
-```ts title="bulkhead.ts"
-export class Bulkhead {
-  private running = 0;
-  private waiting: Array<() => void> = [];
-  private maxConcurrent: number;
-  private maxQueued: number;
-  constructor(maxConcurrent: number, maxQueued: number) {
-    this.maxConcurrent = maxConcurrent;
-    this.maxQueued = maxQueued;
-  }
+A brief network blip made many storage servers ask an internal metadata service for data at once. The answers were too slow, so servers timed out and retried, which kept it overloaded. Engineers couldn't add capacity until they paused requests to it, to stop the retries.
 
-  async run<T>(task: () => Promise<T>): Promise<T> {
-    if (this.running >= this.maxConcurrent) {
-      if (this.waiting.length >= this.maxQueued) throw new Error("busy");
-      await new Promise<void>((resolve) => this.waiting.push(resolve));
-    } else {
-      this.running++;
-    }
-    try {
-      return await task();
-    } finally {
-      const next = this.waiting.shift();
-      if (next) next(); // hand our slot to the next waiter
-      else this.running--;
-    }
-  }
-}
-```
+</Story>
+
+## Cap every line
+
+A **bulkhead** limits how many calls to one thing run at once, and how many may wait. We ran 500 simultaneous callers against a fake 50 ms dependency:
 
 | Setup | Peak in flight | Rejected | Total time |
 |---|---|---|---|
@@ -105,92 +97,74 @@ export class Bulkhead {
 | 10 at a time | 10 | 0 | 2,547 ms |
 | 10 at a time, queue of 40 | 10 | 450 | 255 ms |
 
-With no limit all 500 hit the dependency together, which is fine for a fake that sleeps and fatal for a database. With a limit of 10 and an unbounded queue, the last caller waits two and a half seconds. With a queue of 40, 50 callers are served in a quarter second and 450 are told "busy" immediately. Which row you want depends on whether a late answer still has value. For a user clicking a button, it usually doesn't. For a nightly import, it does.
+The last row serves 50 callers in a quarter second and says "busy" to the rest. That's right for a user clicking a button. For a nightly import, the middle row is better.
 
-The same logic applies to queues from the [last lesson](/advanced/failure/queues-and-jobs/): a job queue that accepts work faster than it drains is the same unbounded line, just slower. Amazon's article on queue backlogs recommends prioritisation, separate queues per workload, and backpressure for this ([AWS Builders' Library](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/)). **Backpressure** means telling the producer to slow down, usually by refusing the enqueue.
+A job queue that accepts work faster than it drains is the same unbounded line. **Backpressure** means refusing the enqueue.
 
-## Rate limiting that survives parallel calls
+## Choose what goes first
 
-A rate limiter is shedding at the front door, per caller. Four common shapes:
+Shedding means deciding. Google tags requests by [how critical they are](https://sre.google/sre-book/handling-overload/) and drops the least critical first.
 
-| Algorithm | Behaviour | Catch |
-|---|---|---|
-| Fixed window (100 per minute) | Simple counter, resets each minute | A caller can use 100 at 0:59 and 100 at 1:00, so 200 in two seconds |
-| Sliding window | Counts the last 60 seconds exactly | Stores every request time, or approximates |
-| Leaky bucket | Releases work at a constant rate | Smooths bursts away, which you may not want |
-| Token bucket | Tokens refill at a steady rate up to a cap; each request spends one | Needs a correct, atomic spend |
+<Sort
+  title="Under heavy load: keep it or shed it?"
+  a="Keep"
+  b="Shed"
+  items={[
+    { text: "Checkout", answer: "a", why: "This is the revenue. It keeps its capacity longest." },
+    { text: "\"Recommended for you\" panel", answer: "b", why: "Nobody misses it for ten minutes." },
+    { text: "CSV export", answer: "b", why: "Slow and heavy. Ask them to try again later." },
+    { text: "The health check endpoint", answer: "a", why: "Shed it and the load balancer concludes you're dead and pulls you out, which makes things worse." },
+    { text: "Login", answer: "a", why: "Without it, people already inside can't come back." },
+    { text: "Search suggestions while typing", answer: "b", why: "A dropped suggestion costs the user nothing." },
+  ]}
+/>
 
-The token bucket is the usual pick: a steady rate plus a bounded burst. The trap is the "atomic" part. An agent writes read the tokens, check, then write back, and under parallel calls every request reads the same full bucket.
+Doing less beats doing something different. Amazon warns that [fallback paths](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/) are rarely exercised and tend to fail together. Return a cached or shorter result.
+
+## A rate limiter that survives parallel calls
+
+A rate limiter is shedding at the front door, per caller. The common version reads the tokens, checks, then writes back. Under parallel calls, every request reads the same full bucket. Do it in one statement:
 
 ```sql
-create table rate_buckets (
-  key        text primary key,
-  tokens     double precision not null,
-  updated_at timestamptz not null
-);
-
-create function take_token(p_key text, p_capacity int, p_refill_per_sec double precision)
-returns boolean language plpgsql as $$
-declare changed bigint;
-begin
-  insert into rate_buckets as b (key, tokens, updated_at)
-  values (p_key, p_capacity - 1, clock_timestamp())
-  on conflict (key) do update
-    set tokens = least(p_capacity::double precision,
-                       b.tokens + greatest(0, extract(epoch from clock_timestamp() - b.updated_at)) * p_refill_per_sec) - 1,
-        updated_at = clock_timestamp()
-    where least(p_capacity::double precision,
-                b.tokens + greatest(0, extract(epoch from clock_timestamp() - b.updated_at)) * p_refill_per_sec) >= 1;
-  get diagnostics changed = row_count;
-  return changed > 0;
-end $$;
+insert into rate_buckets as b (key, tokens, updated_at)
+values (p_key, p_capacity - 1, clock_timestamp())
+on conflict (key) do update
+  set tokens = least(p_capacity::double precision,
+        b.tokens + greatest(0, extract(epoch from clock_timestamp() - b.updated_at)) * p_refill_per_sec) - 1,
+      updated_at = clock_timestamp()
+  where least(p_capacity::double precision,
+        b.tokens + greatest(0, extract(epoch from clock_timestamp() - b.updated_at)) * p_refill_per_sec) >= 1;
+-- row_count > 0 means the request is allowed
 ```
 
-It is one statement, so Postgres takes the row lock and evaluates the arithmetic on the current row. Two details are easy to get wrong. It uses `clock_timestamp()` because `now()` is frozen at the start of the transaction, and a request that waited for the lock would compute elapsed time from the past. And the `greatest(0, ...)` stops a negative gap from removing tokens.
-
-I called it from 50 connections at the same instant with a capacity of 10 and a refill of 5 per second. The read-then-write version let **50 through**, both for a new bucket and one that already existed. This version let exactly **10 through**, both times. Then 8 connections sent about 20 requests per second for 4 seconds against the same limits: 80 sent, 28 allowed, where capacity plus refill predicts about 30.
-
-Use `p_key` for who you limit: user id, API key, or IP for anonymous routes. Put the call at the start of the handler, before any expensive work, since a limiter that runs after the database query protects nothing. For a Supabase app this fits as an `rpc` call or inside the function that does the work.
-
-## Degrade on purpose
-
-When shedding has to happen, choose what goes. Google tags requests with a criticality and sheds the least critical first; search suggestions while typing are the example of work that is fine to drop ([SRE book](https://sre.google/sre-book/handling-overload/)). In a small app that is a rule like: the checkout and login paths keep their capacity, the "recommended for you" panel and the export button are shed first.
-
-Degrading means doing less, not doing something different. Amazon avoids fallback paths that switch to another mechanism, because they are rarely exercised and fail together; its example is caches failing, every web server falling back to querying the database directly, and the database collapsing ([AWS Builders' Library](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)). Return a cached or shorter result instead of a new expensive path.
-
-Clients matter too. They should not answer "busy" with an immediate retry. See [timeouts and retries](/advanced/failure/timeouts-and-retries/) for budgets and backoff; Google caps retries per request and per client for this reason ([SRE book](https://sre.google/sre-book/handling-overload/)).
-
-## Serverless makes the pool the first wall
-
-Each serverless instance can open its own database connections, so the number of connections scales with traffic, while Postgres has a fixed ceiling. A fresh Postgres 17 here has `max_connections` of 100. I opened 150 connections at once; about 100 succeeded and the rest failed with "sorry, too many clients already." Supabase's guidance is to send serverless and edge functions through the shared pooler in transaction mode, which hands out real connections only for the length of a transaction, and to keep the pool under roughly 40 percent of the maximum if you use the REST API heavily and under 80 percent otherwise ([connect docs](https://supabase.com/docs/guides/database/connecting-to-postgres), [connection management](https://supabase.com/docs/guides/database/connection-management)). Transaction mode means a long transaction, or one that waits on a network call, holds a slot the whole time ([transactions and locks](/advanced/data/transactions-and-locks/)).
+It uses `clock_timestamp()` because `now()` is frozen at the transaction's start. From 50 connections at once, with capacity 10, the read-then-write version let **50 through**. This one let exactly **10**. Call it at the top of the handler, before any expensive work.
 
 ## Where agents go wrong
 
-They add a queue or a retry to fix slowness, which is the move that makes overload worse. They add rate limiting that reads then writes. They set no timeout, so the line never drains. They test with ten users and call it done.
-
-## Try it on your code
+They fix slowness with a queue or a retry, which makes overload worse. They add a rate limiter that reads, then writes. They set no timeout, so the line never drains. They test with ten users.
 
 <Prompt title="Find your unbounded lines">
 
 ```text
-For this app, list every place requests can wait: HTTP handlers, database pool,
-job queues, outbound API calls, in-memory arrays used as queues. For each, tell me
-the bound (pool size, queue limit, timeout) or that there is none. Then write a
-load test that sends 5x the normal traffic to the slowest endpoint for 60 seconds
-against a LOCAL copy, and report good replies per second and 99th percentile
-latency. Propose the one change that keeps good replies per second flat under
-that load, and do not add retries.
+List every place requests can wait in this app: HTTP handlers, database
+pool, job queues, outbound calls, in-memory arrays used as queues. For
+each, give the bound (pool size, queue limit, timeout) or say there is none.
+
+Then write a load test against a LOCAL copy: 5x normal traffic to the
+slowest endpoint for 60 seconds. Report good replies per second and
+99th percentile latency.
+
+Propose the one change that keeps good replies per second flat under
+that load. Do not add retries.
 ```
 
 </Prompt>
 
 <Checklist id="adv-failure-overload" title="Check yourself">
 
-- You can use `L = λW` to estimate how many requests are in flight for your busiest endpoint.
-- You can explain why latency at 90 percent busy is far worse than at 70, even though nothing is broken.
-- Every queue, pool and in-flight limit in your app has a size and a rule for what happens when it is full.
-- Your rate limiter is one atomic statement, and you have tested it with parallel connections.
-- You know which two or three features you would switch off first under load.
-- Your serverless code connects through the pooler, not straight to Postgres.
+- You can estimate requests in flight for your busiest endpoint as arrivals times duration.
+- Every queue, pool and in-flight limit has a size and a rule for when it's full.
+- Your rate limiter is one atomic statement, tested with parallel connections.
+- You can name the two or three features you'd shed first.
 
 </Checklist>

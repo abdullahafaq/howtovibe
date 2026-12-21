@@ -1,198 +1,149 @@
 ---
 title: "Parallel agents without collisions"
-description: "Worktrees isolate files, not ports or databases. How to split work so agents do not collide, merge in a safe order, and when one agent beats three."
+description: "Two agents can each pass every check and still break main. How to split work, isolate ports and databases, and merge safely."
 sidebar:
   order: 6
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
-import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-<Glance outcome="you can run two or three agents side by side with their own port and database, split work so it merges, and tell when running more would only slow you down." time="About 50 minutes" need="git, Node, a local Postgres, and Claude Code or Codex" />
+<Glance outcome="you can run two or three agents side by side, merge their work safely, and tell when one agent would be faster." time="About 25 minutes" need="git, Node, a local Postgres, and Claude Code or Codex" />
 
-Starting a second agent costs one sentence. The beginner course covers the mechanics of a worktree ([Orchestration](/agents/orchestration/), [Subagents and hooks](/extend/subagents-and-hooks/)). This lesson is about what a worktree does not isolate, how parallel work fails even when git is happy, and why the limit on how many you can run is you.
+<Short>
 
-## A clean merge that breaks the build
+- **Run the full check after every single merge.** Two branches can each pass and still break `main`.
+- **Give each worktree its own port and database.** A worktree isolates files and nothing else.
+- **Run no more agents than you can review.** For most people that's two or three.
 
-Two agents, two worktrees, one shop app. Agent A renames `total` to `subtotal` because tax is coming. Agent B adds refunds, and its new file calls `total`. Each branch passes its own checks. I reproduced this in a scratch repo:
+</Short>
 
-| Step | Result |
-|---|---|
-| `git merge rename` into `main` | Clean |
-| `git merge refunds` into `main` | Clean, no conflict, `1 file changed` |
-| `tsc` on the merged `main` | `src/refund.ts: Module './cart' has no exported member 'total'` |
+Agent A renames `total` to `subtotal`. Agent B adds refunds, and its new file calls `total`. Each passes its own checks. Git is happy. Watch what lands on `main`.
 
-Git merges **text**. A rename in one file and a new use in another do not touch the same lines, so there is no conflict to report, and the build is broken anyway. This is the main hazard of parallel work, and more agents make it likelier: the more changes in flight, the more pairs that could collide in meaning without colliding in text.
+<Replay
+  title="Two green branches, one red main"
+  lanes={["Agent A", "Agent B", "main"]}
+  state="main is"
+  steps={[
+    { lane: 0, text: "Renames `total` to `subtotal`. Checks pass.", state: "ok" },
+    { lane: 1, text: "Adds `refund.ts`, which calls `total`. Checks pass.", state: "ok" },
+    { lane: 2, text: "Merges A. Clean.", state: "ok" },
+    { lane: 2, text: "Merges B. Git says: clean, no conflict.", state: "ok?" },
+    { lane: 2, text: "Runs `tsc`: no exported member `total`.", state: "broken", tone: "bad" },
+    { lane: -1, text: "Git merges text. The two edits never touched the same lines.", state: "broken", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Renames `total` to `subtotal`. Checks pass.", state: "ok" },
+    { lane: 1, text: "Adds `refund.ts`, which calls `total`. Checks pass.", state: "ok" },
+    { lane: 2, text: "Merges A. Runs the full check. Green.", state: "ok", tone: "good" },
+    { lane: 1, text: "Updates with `main`. Its own check now fails.", state: "ok", tone: "good" },
+    { lane: 1, text: "Fixes the call to `subtotal`. Merges. Full check passes.", state: "ok", tone: "good" },
+    { lane: -1, text: "Merge one at a time. Update, check, then merge the next.", state: "ok", tone: "good" },
+  ]}
+/>
 
-Two rules follow. **Merge one branch at a time, and run the full check on the result of each merge**, not only on the branch. And **update the next branch with `main` before you merge it**, so its tests run against the code it will actually meet.
+We reproduced this in a scratch repo. Both merges were clean, and `tsc` on `main` printed `Module './cart' has no exported member 'total'`. More agents means more pairs that can collide in meaning without colliding in text.
 
 ## What a worktree isolates
 
-A **git worktree** is a second folder with its own checked-out branch, sharing one repository. Git refuses to check out the same branch in two of them; I tried `git worktree add ../wtC feat-emails` while `wtA` held it and git answered `'feat-emails' is already used by worktree`. That gives you file and branch isolation. It gives you nothing else.
+A **git worktree** is a second folder with its own branch, sharing one repository. Git won't check out the same branch in two of them. That's file isolation, and only that.
 
-| Thing | Isolated per worktree? | What to do |
+| Thing | In a new worktree | What to do |
 |---|---|---|
-| Files, branch, index | Yes | Nothing |
-| `.env.local` and other gitignored files | **No, not copied** | List them in `.worktreeinclude` (see below) |
-| `node_modules` | No, a worktree is a fresh checkout | Install in each one |
-| Dev server port | **No** | Give each worktree its own |
-| Local database | **No** | One database per worktree |
-| Background containers, caches | **No** | Name them per worktree |
+| Files, branch | Its own copy | Nothing |
+| `.env.local` | Missing | List it in `.worktreeinclude` |
+| `node_modules` | Missing | Install in each |
+| Dev server port | Shared | Give each its own |
+| Local database | Shared | One per worktree |
 
-Claude Code's docs confirm the first rows: a worktree is a fresh checkout, so untracked files such as `.env` are absent and you install dependencies there, and a `.worktreeinclude` file in the project root copies gitignored files that match its patterns into each new worktree ([docs](https://code.claude.com/docs/en/worktrees)). Codex's managed worktrees read a `.worktreeinclude` file in the same way ([docs](https://learn.chatgpt.com/docs/environments/git-worktrees)). Ports and databases are my reasoning from how processes work, not something either vendor documents as a pitfall. OpenAI's Codex team solved it directly: they made the app bootable per worktree, with its own ephemeral logs and metrics, torn down when the task ends ([source](https://openai.com/index/harness-engineering/)).
+Claude Code ([docs](https://code.claude.com/docs/en/worktrees)) and Codex ([docs](https://learn.chatgpt.com/docs/environments/git-worktrees)) both read `.worktreeinclude`. Keep development values only in it. For ports and databases, do what [OpenAI's Codex team did](https://openai.com/index/harness-engineering/): make the app able to start on its own in every worktree.
 
-<Tabs>
-<TabItem label="Claude Code">
+Two agents on port 3000 means one talks to the other's server. Two agents on one database means one agent's half-applied migration is the other's mystery. This excerpt derives a stable port and database name from the worktree's path:
 
-```bash
-claude --worktree shop-refunds      # folder under .claude/worktrees/, branch worktree-shop-refunds
-```
-
-```text title=".worktreeinclude"
-.env.local
-```
-
-Add `.claude/worktrees/` to `.gitignore`. Be careful what goes in `.worktreeinclude`: whatever is in `.env.local` is now in every worktree, so it should hold development values only ([walls](/advanced/harness/walls-not-rules/)).
-
-</TabItem>
-<TabItem label="Codex">
-
-```bash
-codex --worktree                     # new interactive session in a managed worktree
-codex exec --worktree "implement the next step"
-```
-
-`--worktree` needs local execution and cannot be combined with `resume`, `review` or `--ephemeral` ([CLI docs](https://learn.chatgpt.com/docs/developer-commands)).
-
-</TabItem>
-<TabItem label="Plain git">
-
-```bash
-git worktree add -b shop-refunds ../shop-refunds
-cd ../shop-refunds && npm install
-git worktree remove ../shop-refunds   # when merged
-```
-
-</TabItem>
-</Tabs>
-
-## One port, one database each
-
-Two agents on port 3000 means one of them silently talks to the other's server, and its tests pass against the wrong code. Two agents on one database means one agent's `drop table` or half-applied migration is the other's mystery failure. Both are cheap to prevent. This script derives a stable port and database name from the worktree's path and writes `.env.local`:
-
-```js title="scripts/worktree-env.mjs"
-// Gives this git worktree its own port and its own database, and writes .env.local.
-// Usage: node scripts/worktree-env.mjs          (create)
-//        node scripts/worktree-env.mjs --drop   (remove the database)
-import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { createServer } from "node:net";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { basename, join } from "node:path";
-import pg from "pg";
-
-const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-const mainRoot = execFileSync("git", ["worktree", "list", "--porcelain"], { encoding: "utf8" })
-  .split("\n").find((l) => l.startsWith("worktree "))?.slice(9);
-
+```js title="scripts/worktree-env.mjs (excerpt)"
 const hash = createHash("sha256").update(root).digest("hex");
 const slug = basename(root).toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 30);
-// Postgres identifiers max out at 63 bytes. The hash keeps names unique after trimming.
+// Postgres names max out at 63 bytes. The hash keeps them unique after trimming.
 const dbName = `app_${slug}_${hash.slice(0, 6)}`;
 
-const isFree = (port) => new Promise((ok) => {
-  const s = createServer().once("error", () => ok(false)).once("listening", () => s.close(() => ok(true)));
-  s.listen(port, "127.0.0.1");
-});
 let port = 3100 + (parseInt(hash.slice(0, 8), 16) % 900);
 while (!(await isFree(port))) port = port >= 3999 ? 3100 : port + 1;
 
-const admin = new pg.Client({ connectionString: process.env.ADMIN_DATABASE_URL });
-await admin.connect();
-if (process.argv.includes("--drop")) {
-  await admin.query(`drop database if exists ${dbName} with (force)`);
-  console.log(`dropped ${dbName}`);
-} else {
-  const exists = await admin.query("select 1 from pg_database where datname = $1", [dbName]);
-  if (!exists.rowCount) await admin.query(`create database ${dbName}`);
-  const url = new URL(process.env.ADMIN_DATABASE_URL);
-  url.pathname = `/${dbName}`;
-  const base = existsSync(join(mainRoot, ".env.local")) ? readFileSync(join(mainRoot, ".env.local"), "utf8") : "";
-  const kept = base.split("\n").filter((l) => l && !/^(PORT|DATABASE_URL)=/.test(l));
-  writeFileSync(join(root, ".env.local"), [...kept, `PORT=${port}`, `DATABASE_URL=${url}`, ""].join("\n"));
-  console.log(`worktree ${basename(root)}: port ${port}, database ${dbName}`);
-}
-await admin.end();
+if (!exists.rowCount) await admin.query(`create database ${dbName}`);
+writeFileSync(join(root, ".env.local"),
+  [...kept, `PORT=${port}`, `DATABASE_URL=${url}`, ""].join("\n"));
 ```
 
-I ran it against a real Postgres 17 from two worktrees of one repo. The output:
+On Postgres 17, from two worktrees of one repo, it printed `port 3757, database app_wta_2231dc` and `port 3739, database app_wtb_de8671`. Each saw only its own rows. Running it twice gave the same answer, so it's safe in a setup hook.
 
-```text
-worktree wtA: port 3757, database app_wta_2231dc
-worktree wtB: port 3739, database app_wtb_de8671
-```
+## Split it, or keep it in one agent
 
-Each `.env.local` kept the main checkout's other lines, such as `SUPABASE_URL`, and replaced `PORT` and `DATABASE_URL`. I created a `bookings` table in each database and inserted a different row; each saw only its own. Running the script twice gave the same port and name, so it is safe to call from a setup hook, and `--drop` removed the database. The `ADMIN_DATABASE_URL` is a local development superuser URL, which is the one thing you must never point at production. Then run your migrations into the new database, and add the call to the same place that installs dependencies.
+<Sort
+  title="Parallel agents, or one?"
+  a="Split it"
+  b="One agent"
+  items={[
+    { text: "Ten failing tests in ten different files", answer: "a", why: "Independent work. Each agent takes a different test." },
+    { text: "Renaming a type used everywhere", answer: "b", why: "It touches everything. Anyone else editing meanwhile will collide." },
+    { text: "A debugging hunt where each clue changes the plan", answer: "b", why: "Three agents would chase three plans from the same clue." },
+    { text: "An audit or research that only reads", answer: "a", why: "Reading can't collide. This is the safest thing to parallelise." },
+    { text: "Two features that both need a new table", answer: "b", why: "One agent should own the schema. Migrations are serial." },
+    { text: "One agent writing tests for code another has finished", answer: "a", why: "Different files, and the code under test is stable." },
+  ]}
+/>
 
-## Split work so it does not collide
+If two agents must meet at an interface, write it first, as types or an API shape, and merge it before either starts. Then they build against something real.
 
-Nicholas Carlini's sixteen-agent compiler run is the best public account of what decomposition needs. When there were hundreds of independent failing tests, parallelism was trivial: each agent took a different failing test. When the job became compiling the Linux kernel, one giant task, every agent hit the same bug and overwrote the others' fixes. The fix was to use GCC as a known-good oracle, compiling most files with GCC and a random few with the agents' compiler, so each agent could chase a different failure. Agents claimed work by writing a lock file to `current_tasks/` in git, so a second claim on the same task failed and forced a different choice ([source](https://www.anthropic.com/research/building-c-compiler)).
+<Story
+  who="Anthropic"
+  when="February 2026"
+  stat="16 agents"
+  statNote="one compiler, nearly 2,000 sessions"
+  href="https://www.anthropic.com/research/building-c-compiler"
+  source="Nicholas Carlini's write-up"
+>
 
-Applied to a normal app:
+Sixteen Claude agents wrote a C compiler in Rust for just under $20,000. Each locked a task by writing a file into `current_tasks/` first. On one giant task they all hit the same bug, until GCC served as a known-good oracle. Parallel work needs small, separate failures.
 
-| Parallelise | Keep serial |
-|---|---|
-| Features in different folders, each with its own tests | Database migrations: one agent owns the schema |
-| Read-only work: research, audits, writing tests | Changes to shared types, config, or a lockfile |
-| A refactor in one module while another module gets a feature | Two agents editing the same function |
-| Independent bug fixes | A rename that touches everything |
-| Review or test-writing by a second agent on finished code | Anything you cannot yet describe in one sentence |
+</Story>
 
-Contract first: if two agents must meet at an interface, write the interface (types, API shape) and merge it before either starts. Then they build against something real.
+## Merge order, and the orchestration tax
 
-## Merge order and the orchestration tax
+Merge the branch others depend on first, and migrations before the code that uses them. After each merge, update the remaining branches and rerun the check.
 
-Merge the branch others depend on first, and migrations before code that uses them. After each merge, update the remaining branches, rerun the check, and only then merge the next one. A queue of two or three is manageable. At ten you will stop doing the check.
+Addy Osmani calls the real limit [the orchestration tax](https://addyosmani.com/blog/orchestration-tax/). Starting an agent is cheap, but closing the loop on what it returns takes you. Scale agents to your review rate. Mitchell Hashimoto says [one background agent for 10 to 20 percent of a day](https://mitchellh.com/writing/my-ai-adoption-journey) is where they're effective.
 
-Addy Osmani gives the reason a name, the **orchestration tax**. Starting an agent is cheap, but closing the loop on what it returns takes you, and there is one of you. The advice: scale the number of agents to your review rate, which for most people is a low single digit, and treat attention as the scarce serial resource. They also keep two piles: isolated work they happily delegate, and complex work where judgement is the work, which should not be parallelised ([source](https://addyosmani.com/blog/orchestration-tax/)). Mitchell Hashimoto reports being effective at keeping one background agent running for about 10 to 20 percent of a working day, and says they do not yet want to run several ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
+**Rule of thumb:** if you haven't read the last agent's work yet, don't start another.
 
-## When one agent is better
-
-| Use one agent when | Use several when |
-|---|---|
-| The task is a debugging hunt where each finding changes the plan | There are many independent failing tests or tickets |
-| The change touches a shared type, schema or config | Each agent can own a folder |
-| You have not read the last agent's work yet | Your review queue is empty |
-| You cannot describe the split in two lines | The interface between pieces is already written |
-| The checks are slow or flaky, so a merged result is hard to trust | `npm run check` is fast and deterministic |
-
-## Try it
+## Plan the split
 
 <Prompt title="Split this work for parallel agents">
 
 ```text
-I want to build <feature> using up to three agents in separate git worktrees.
-Do not start building.
+I want to build <feature> with up to three agents in separate git worktrees.
+Don't build anything yet.
 
-1. Propose the split. For each agent: the folder it owns, the files it may touch,
-   and the tests that tell it it is done.
-2. List the shared files nobody may edit in parallel (migrations, shared types,
-   config, lockfile) and say which single agent owns each.
-3. Write the interface the pieces share, as types or an API shape, to merge FIRST.
-4. Give a merge order, and the exact check to run after each merge.
-5. Tell me honestly if this would go faster with one agent, and why.
+1. For each agent: the folder it owns, the files it may touch, and the
+   tests that tell it it's done.
+2. List shared files nobody edits in parallel (migrations, shared types,
+   config, lockfile) and which single agent owns each.
+3. Write the shared interface as types or an API shape, to merge FIRST.
+4. Give a merge order and the exact check to run after each merge.
+5. Tell me honestly if one agent would be faster, and why.
 ```
 
 </Prompt>
 
 <Checklist id="adv-harness-parallel-agents" title="Check yourself">
 
-- You can explain how two branches that each pass can still break `main`, and what you run after every merge.
-- Each worktree you use has its own port and its own database, and you have seen two of them not interfere.
-- Your `.worktreeinclude` holds only development values.
-- You know which files in your repo only one agent may touch at a time.
-- You can name your own review rate and a number of agents you will not exceed.
+- You can explain how two passing branches break `main`, and what you run after every merge.
+- Each worktree has its own port and database, and you've seen two of them not interfere.
+- You know which files only one agent may touch at a time.
+- You've named a number of agents you won't exceed.
 
 </Checklist>
