@@ -70,6 +70,28 @@ for (const file of [...pages, ...extra]) {
   }
 }
 
+// Advanced lessons are easy to turn into walls of text, so they get limits:
+// a short version up top, something to play with, short paragraphs, and a total length.
+const PLAY = /^<(Replay|Quiz|Dial|Sort|Spot)\b/gm;
+for (const file of pages.filter((f) => f.startsWith(join(DOCS, "advanced")))) {
+  const rel = relative(ROOT, file);
+  const text = readFileSync(file, "utf8").split("\n---\n").slice(1).join("\n---\n");
+  if (!/^<Short\b/m.test(text)) errors.push(`${rel}  no <Short> block at the top`);
+  if (!(text.match(PLAY) ?? []).length) errors.push(`${rel}  nothing to play with (Replay, Quiz, Dial, Sort or Spot)`);
+  const prose = text
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/^<[A-Z][^\n]*\/>$/gm, "")
+    .replace(/^<[A-Z]\w*$[\s\S]*?^\/?>$/gm, "")
+    .replace(/^(import|<).*$/gm, "");
+  const count = (s) => s.replace(/\]\([^)]*\)/g, "]").split(/\s+/).filter((w) => /\w/.test(w)).length;
+  for (const para of prose.split(/\n\s*\n/)) {
+    if (/^\s*(#|\||[-*] |\d+\. |:::)/.test(para)) continue;
+    if (count(para) > 50) errors.push(`${rel}  paragraph of ${count(para)} words (limit 50): "${para.trim().slice(0, 50)}..."`);
+  }
+  if (count(prose) > 900) errors.push(`${rel}  ${count(prose)} words of prose (limit 900)`);
+  if (process.argv.includes("--stats")) console.log(`${String(count(prose)).padStart(5)} words  ${(text.match(PLAY) ?? []).length} to play with  ${rel.replace("src/content/docs/advanced/", "")}`);
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   console.error(`\n${errors.length} problem(s) in ${pages.length} pages.`);

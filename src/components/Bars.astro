@@ -1,0 +1,27 @@
+---
+// Measured numbers as bars. Values share one scale; `show` is the text printed next to each bar.
+import { inline } from "../lib/inline";
+interface Bar { label: string; value: number; show: string; tone?: "bad" | "good" }
+interface Props { title: string; items: Bar[]; note?: string }
+const { title, items, note } = Astro.props;
+const max = Math.max(...items.map((i) => i.value)) || 1;
+---
+<figure class="hv-bars not-content" data-bars>
+  <figcaption set:html={inline(title)} />
+  <ul>
+    {items.map((i, k) => (
+      <li data-tone={i.tone} style={`--w:${i.value > 0 ? Math.max(0.6, (i.value / max) * 100) : 0}%;--k:${k}`}>
+        <span class="hv-bars__label" set:html={inline(i.label)} />
+        <span class="hv-bars__rail"><i></i></span>
+        <b>{i.show}</b>
+      </li>
+    ))}
+  </ul>
+  {note && <p class="hv-bars__note" set:html={inline(note)} />}
+</figure>
+<script>
+  // Bars are full width by default; they grow in only when the page can watch them arrive.
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.removeAttribute("data-wait"); io.unobserve(e.target); } }), { threshold: 0.4 });
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    document.querySelectorAll("[data-bars]").forEach((b) => { b.setAttribute("data-wait", ""); io.observe(b); });
+</script>

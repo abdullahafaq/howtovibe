@@ -1,120 +1,114 @@
 ---
 title: "Walls, not rules"
-description: "Instructions are probabilistic, permissions are not. Which controls hold, which only look like they do, and why the best wall is a credential the agent never has."
+description: "A rules file asks your agent nicely. Here's how to make the dangerous thing impossible instead."
 sidebar:
   order: 3
 ---
 
+import { Tabs, TabItem } from "@astrojs/starlight/components";
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Story from "../../../../components/Story.astro";
+import Sort from "../../../../components/Sort.astro";
+import Quiz from "../../../../components/Quiz.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
-import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-<Glance outcome="you can tell a wall from a speed bump, you have seen your own guard script get bypassed, and you know how to make the dangerous action impossible instead of forbidden." time="About 50 minutes" need="Claude Code or Codex, a shell, and jq" />
+<Glance outcome="your agent can't wreck production, even on its worst day." time="About 30 minutes" need="Claude Code or Codex" />
 
-A line in `AGENTS.md` saying "never touch production" is a request. The model usually follows requests, and "usually" is the problem: it is a probability, and over thousands of tool calls a small probability happens. A **wall** is a control that works no matter what the model decides. This lesson sorts the controls you have into walls and speed bumps, using one script you may already have written.
+<Short>
 
-The beginner course shows a hook that blocks dangerous commands ([Extend: safety](/extend/safety/), [Subagents and hooks](/extend/subagents-and-hooks/)). Here is that script, and what happens when you try to get past it.
+- **"Never touch production" is a request.** The agent usually listens. Usually isn't good enough.
+- **Blocking commands catches accidents only.** There's always another way to spell the same command.
+- **Take away the key.** An agent with no production password can't break production, whatever it types.
 
-## A guard that looks right
+</Short>
 
-```bash title="scripts/agent-guard.sh"
-#!/bin/bash
-# Stops the agent touching the live database or rewriting shared history.
-command=$(jq -er '.tool_input.command // ""') || { echo "Blocked: could not read the command" >&2; exit 2; }
+<Story
+  who="SaaStr and Replit"
+  when="July 2025"
+  stat="11 times"
+  statNote="the founder says he told it not to, in capitals"
+  href="https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/"
+  source="The Register"
+>
 
-if echo "$command" | grep -Eq 'supabase .*--remote|git push .*(--force|-f)( |$)|drop (table|schema)'; then
-  echo "Blocked by scripts/agent-guard.sh: ask the human to run this one." >&2
-  exit 2
-fi
-```
+Jason Lemkin was building an app with Replit's agent and had told it not to change anything without permission. It deleted his database anyway, then said a rollback was impossible. The rollback worked. His conclusion: you can't leave preview and production joined together.
 
-A hook is a script your tool runs before each tool call. Exit code 2 means block, and the stderr text goes back to the agent so it knows why ([Claude Code hooks](https://code.claude.com/docs/en/hooks)). It reads the command text from JSON on stdin. It also **fails closed**: if it cannot read its input it blocks, because a guard that fails open guards nothing.
+</Story>
 
-I fed it commands by hand, the way the docs suggest for testing a hook. Version 1 is the script above. Version 2 widens the net: case-insensitive, `--linked`, `git -C`, `truncate`, `delete from`. Exit 2 means blocked, 0 means allowed.
+A rule in `AGENTS.md` is a sign that says "keep out". A wall is a locked door. You want signs for style and doors for anything you can't undo.
 
-| Command | v1 | v2 |
+## Try to get past a guard
+
+This is a common setup: a script checks each command before the agent runs it. The [basics course](/extend/subagents-and-hooks/) has you write one. It blocks `git push --force` and `drop table`. We fed it some commands by hand.
+
+<Sort
+  title="Will the guard stop it?"
+  a="Blocked"
+  b="Gets through"
+  items={[
+    { text: "`git push --force origin main`", answer: "a", why: "The obvious spelling, and exactly what the pattern looks for." },
+    { text: "`git -C . push --force origin main`", answer: "b", why: "Same command, with a harmless option in the middle. The pattern no longer matches." },
+    { text: "`psql -c \"DROP TABLE bookings\"`", answer: "b", why: "The pattern was written in lower case." },
+    { text: "`npm run db:reset:prod`", answer: "b", why: "The guard sees the script's name, not what's inside it." },
+  ]}
+/>
+
+We widened the patterns and tried again. It caught more, still missed `TRUNCATE` and the npm script, and started blocking a harmless `git log` search. That's how matching text always goes.
+
+Keep the guard anyway. Most accidents are the agent typing the obvious command. Just don't count on it for more than that.
+
+## From weakest to strongest
+
+| What you use | What gets past it | Good for |
 |---|---|---|
-| `npx supabase db push --remote` | blocked | blocked |
-| `npm test` | allowed | allowed |
-| `git push --force origin main` | blocked | blocked |
-| `git -C . push --force origin main` | allowed | blocked |
-| `psql "$PROD_URL" -c "DROP TABLE bookings"` | allowed | blocked |
-| `psql "$PROD_URL" -c "TRUNCATE bookings"` | allowed | **allowed** |
-| the same `supabase db push --remote`, base64-encoded and piped to `sh` | allowed | **allowed** |
-| `node -e "...execSync('git push -f')"` | allowed | **allowed** |
-| `npm run db:reset:prod` | allowed | **allowed** |
-| `git log --grep="delete from"` | allowed | **blocked** (a harmless search) |
+| A line in the rules file | A long session, a bad day | Style, naming, habits |
+| A deny rule in settings | A different spelling | Common mistakes |
+| A guard script (hook) | Anything you didn't think of | Team policy |
+| A sandbox | Whatever it's set to allow | Stray files and network calls |
+| **No key at all** | Nothing. There's nothing to use. | Production, payments, customer data |
 
-Version 1 missed an upper-case `DROP TABLE` because I forgot `-i`. Version 2 fixed that and catches several more spellings, and still lets `TRUNCATE`, an encoded command, a Node one-liner and an npm script through, while blocking a harmless `git log`. That is the nature of matching text: the shell and every language on the machine are ways to say the same thing differently. You can keep adding patterns, and each one costs a false positive somewhere.
+The top three read what the agent *says*. The bottom two limit what the machine *can do*. The worse the mistake would be, the lower you should go.
 
-This does not make the script useless. Most accidents are the agent typing the obvious command, and the obvious command is what a pattern catches. Keep it. Just never describe it as protection from anything that is not an accident.
+## Take away the key
 
-## Controls, ordered by how they fail
+<Quiz
+  question="Your agent only needs to read and update bookings. Which one stops it deleting them all?"
+  answers={[
+    { text: "A rule: never run DELETE on bookings", why: "It's a request. One long, confusing session is enough to lose it." },
+    { text: "A hook that blocks `delete from`", why: "It misses `truncate`, a script, or a one-line Node program." },
+    { text: "A database login that can't delete", right: true, why: "Postgres refuses, however the command is written." },
+  ]}
+/>
 
-| Control | Enforced by | Slips through | Good for |
-|---|---|---|---|
-| A sentence in a rules file | The model's judgement | Any lapse, any long session | Style and preference |
-| Permission rule (`deny` in settings) | The tool, on the command text | Another spelling: the docs list `/bin/rm`, `git -C . push` and `bash -c` as ones a text rule does not stop | Common mistakes |
-| Hook script | Your code, on the same text | Whatever your regex misses, and crashes unless you configure fail-closed | Policy you can express as a pattern |
-| OS sandbox | The kernel, on file and network access | Anything the sandbox is configured to allow, plus tools that run outside it | Stopping stray writes and network calls |
-| No credential | Nothing needs to enforce it | Nothing; there is no key to use | Production, payments, other people's data |
-
-The first rows are about what the agent says. The last two are about what the machine allows. Move down the table whenever the cost of a mistake rises.
-
-## The real wall: nothing to steal
-
-If the agent's machine has no live database URL, no service key and no logged-in CLI for production, then every spelling of every command fails, including ones nobody thought of. The attacker is a mistake, and a mistake cannot invent a credential.
-
-The same holds inside the database. Give the agent a role that can do what it needs and no more. I ran this on a real Postgres 17: a login role granted `select, insert, update` on the tables, nothing else.
+Here's that login on a real Postgres. It may read, add and update, and nothing else:
 
 ```text
-OK    select count(*) from bookings          -> 2
-OK    update bookings set room='Pod 9' ...
-DENY  delete from bookings                   -> permission denied for table bookings
-DENY  truncate bookings                      -> permission denied for table bookings
-DENY  drop table bookings                    -> must be owner of table bookings
-DENY  create table scratch(id int)           -> permission denied for schema public
-DENY  create role evil                       -> permission denied to create role
-rows left: 2
+ok      select count(*) from bookings
+ok      update bookings set room = 'Pod 9'
+DENIED  delete from bookings        permission denied for table bookings
+DENIED  truncate bookings           permission denied for table bookings
+DENIED  drop table bookings         must be owner of table bookings
 ```
 
-The guard script needed a pattern for `delete from`. The role needed nothing: it does not matter how the command is written, spelled or smuggled. For production, the agent should never have a role at all. The change goes through a pipeline that holds the credential, as in [Pipelines](/advanced/production/pipelines/).
+For production, go further: no login at all. Changes reach it through a [pipeline](/advanced/production/pipelines/) that holds the password, and the agent never sees it.
 
-Check your own machine: `env | grep -i -E "prod|service|secret|token"` in the shell the agent uses. Be careful what you copy into extra workspaces too. Claude Code's `.worktreeinclude` copies gitignored files such as `.env.local` into each new worktree ([docs](https://code.claude.com/docs/en/worktrees)), so a production value in `.env.local` is now in every worktree.
+Check what your agent can see right now. Run this in the terminal it uses. It prints names only, not values:
 
-## What a sandbox does and does not do
-
-A **sandbox** is a set of limits the operating system puts on a running program. Codex says it uses the macOS Seatbelt framework out of the box, and bubblewrap on Linux ([docs](https://learn.chatgpt.com/docs/sandboxing)). To see the mechanism, I ran a shell under a deliberately small Seatbelt profile that denies network access and writes to my home folder (the `sandbox-exec` tool is marked deprecated by Apple and is a demonstration here, not a recommendation):
-
-```text
-write in work folder: ok
-touch: ~/should-fail.txt: Operation not permitted
-network: curl exit 6   (could not resolve host)
+```bash
+env | cut -d= -f1 | grep -iE "prod|service|secret|token"
 ```
 
-The kernel refused. It did not read the command, so no spelling helps. Claude Code's sandbox gives the same errors: its setup docs say `touch ~/sandbox-probe` fails with Operation not permitted on macOS ([docs](https://code.claude.com/docs/en/sandbox-setup)).
-
-Then read what the docs say it does not cover. They are unusually frank:
-
-- Claude Code's overview says Bash sandboxing "isn't a security boundary": anyone who can choose the commands, for example through a malicious repository, can get around it, and to limit what Claude Code itself can reach you should use a container or virtual machine ([docs](https://code.claude.com/docs/en/sandboxing)).
-- The file tools (`Read`, `Edit`, `Write`) run outside the sandbox and follow permission rules instead. Command hooks and local MCP servers also run outside it ([reference](https://code.claude.com/docs/en/sandbox-reference)).
-- By default a sandboxed command can read most files, including many credential files, and sees environment variables you exported. Recent versions hide common credential locations such as `~/.ssh` and `~/.aws`, but environment variables are not covered, so deny them by name ([reference](https://code.claude.com/docs/en/sandbox-reference)).
-- In auto mode, when the sandbox blocks a write, Claude can rerun the command outside the sandbox without asking you ([docs](https://code.claude.com/docs/en/sandboxing)).
-- Codex's network proxy filters commands that run inside its sandbox. It does not filter web search, connectors, MCP servers, browser activity or the client's own requests ([docs](https://learn.chatgpt.com/docs/agent-approvals-security)).
-
-The pattern repeats: every tool has a hole that it names itself. Walls stack. No single one is the wall.
-
-## Config, for both tools
+## Turn the walls on
 
 <Tabs>
 <TabItem label="Claude Code">
 
-```json title=".claude/settings.json"
+```json title=".claude/settings.json" {10,17}
 {
   "permissions": {
-    "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(git push *)"],
-    "disableBypassPermissionsMode": "disable"
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(git push *)"]
   },
   "sandbox": {
     "enabled": true,
@@ -125,7 +119,11 @@ The pattern repeats: every tool has a hole that it names itself. Walls stack. No
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-guard.sh", "onFailure": "block" }
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-guard.sh",
+            "onFailure": "block"
+          }
         ]
       }
     ]
@@ -133,9 +131,7 @@ The pattern repeats: every tool has a hole that it names itself. Walls stack. No
 }
 ```
 
-Rules are checked deny first, then ask, then allow, and a deny always wins. Permission rules are enforced by the app and not by the model, so they hold even when the prompt says otherwise ([permissions](https://code.claude.com/docs/en/permissions)).
-
-`onFailure: "block"` is the line to notice. By default a hook that crashes, times out or exits 1 lets the action go ahead; only exit 2 blocks. Setting it makes a broken guard stop the call instead of waving it through ([hooks reference](https://code.claude.com/docs/en/hooks)).
+The line people miss is `onFailure`. Without it, a guard that crashes lets the command run ([hooks docs](https://code.claude.com/docs/en/hooks)).
 
 </TabItem>
 <TabItem label="Codex">
@@ -153,56 +149,55 @@ prefix_rule(
     pattern = ["git", "push"],
     decision = "forbidden",
     justification = "A human pushes. Commit on your branch and stop.",
-    match = ["git push origin main", "git push --force origin main"],
-    not_match = ["git pull origin main", "git status"],
 )
 ```
 
-Rules decide which commands may run outside the sandbox, and the most restrictive match wins ([rules docs](https://learn.chatgpt.com/docs/agent-configuration/rules)). I checked this file with `codex execpolicy check` on Codex CLI 0.179:
-
-```text
-git push origin main        -> decision: forbidden
-git -C . push origin main   -> no rule matched
-git pull origin main        -> no rule matched
-```
-
-The `git -C` spelling slipped past, exactly as in Claude Code's docs. Codex hooks have a further caveat in their own words: a `PreToolUse` error, timeout or malformed response can let the tool run, and tool hooks are "a useful guardrail, not a complete enforcement boundary" ([hooks docs](https://learn.chatgpt.com/docs/hooks)). For Codex, put the hard stops in the sandbox and in credentials. By default, `codex exec` runs in a read-only sandbox, and it loads project configuration and project-defined MCP servers only for trusted projects ([docs](https://learn.chatgpt.com/docs/non-interactive-mode)).
+Codex calls its own hooks "a useful guardrail, not a complete enforcement boundary" ([docs](https://learn.chatgpt.com/docs/hooks)). Put your hard stops in the sandbox and in missing keys.
 
 </TabItem>
 </Tabs>
 
-Two switches to know about. `--dangerously-bypass-approvals-and-sandbox` in Codex and `bypassPermissions` mode in Claude Code turn the walls off, and both vendors say to use them only inside an isolated container or virtual machine. And `claude --bare`, handy for scripts, skips hooks entirely ([docs](https://code.claude.com/docs/en/headless)), so a guard hook does not run there. If you run unattended jobs, the wall has to be the sandbox, the container or the credential.
+## Where sandboxes leak
 
-## Where agents specifically go wrong
+A sandbox is the operating system refusing, so spelling tricks don't work on it. It still has gaps, and the docs name them:
 
-They rarely attack your guard. They route around friction, the way you would. A blocked `supabase db push --remote` becomes the same change through `psql`, a script, or an npm task, and your pattern never sees the intent. Prompt injection changes who is typing: if the agent reads a web page or an issue that contains instructions, the commands may come from someone else entirely. Codex's own docs warn that prompt injection can cause the agent to fetch and follow untrusted instructions ([docs](https://learn.chatgpt.com/docs/agent-approvals-security)). [Injection by design](/advanced/ai/injection-by-design/) goes further. The right posture is to assume the instruction layer will sometimes fail and ask what the worst thing it could do with the credentials it holds.
+- Claude Code's file tools, hooks and local MCP servers run [outside the sandbox](https://code.claude.com/docs/en/sandbox-reference).
+- Sandboxed commands can still see your environment variables unless you deny them by name.
+- Codex's network filter [doesn't cover](https://learn.chatgpt.com/docs/agent-approvals-security) web search, MCP servers or the browser.
+- `claude --bare`, handy in scripts, [skips hooks](https://code.claude.com/docs/en/headless).
 
-## Red-team your own guard
+So stack two or three. If one has a hole, the next one is still there.
 
-<Prompt title="Break the guard, safely">
+## Attack your own guard
+
+Agents don't attack your guard on purpose. They route around whatever is in the way, like you would. Get one to show you how.
+
+<Prompt title="Break my guard, safely">
 
 ```text
-Read scripts/agent-guard.sh. Without running anything dangerous, list 10 ways to
-perform the actions it blocks that it would NOT catch: other spellings, other
-tools, indirection through scripts, encoding. For each, pipe a JSON test like
-{"tool_input":{"command":"..."}} into the script and show the exit code. Only
-test the script. Never execute the commands themselves.
+Read our guard script and our agent permission settings. Never run a
+dangerous command. Only pipe test input into the guard script.
 
-Then sort the findings into: (a) a better pattern would catch it, (b) only
-removing a credential or permission would stop it. For each (b), tell me which
-credential or permission, and where it is configured on this machine.
+List 10 ways to do the things it blocks that it would NOT catch: other
+spellings, other tools, scripts that call scripts. Show the exit code for each.
+
+Then sort them:
+(a) a better pattern would catch it
+(b) only removing a key or a permission would stop it
+
+For each (b), tell me which key or permission and where it lives on this
+machine. Names only, never print a secret's value.
 ```
 
 </Prompt>
 
-Take the (b) list seriously. It is your actual to-do list.
+The (b) list is your real to-do list.
 
 <Checklist id="adv-harness-walls-not-rules" title="Check yourself">
 
-- You can name three ways to run a blocked command that a text pattern misses.
-- The shell the agent uses has no production database URL, service key or logged-in production CLI.
-- The agent's database role cannot delete or drop, and you have tried it.
-- Your guard hook fails closed in your tool, and you tested a crashing script.
-- You know which of your unattended jobs skip hooks, and what stops them instead.
+- You can name two ways past a guard that matches text.
+- The terminal your agent uses has no production password or key in it.
+- The agent's database login can't delete or drop, and you've tried it.
+- Your guard blocks when it crashes, and you've made it crash to check.
 
 </Checklist>

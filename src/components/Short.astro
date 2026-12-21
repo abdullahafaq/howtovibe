@@ -1,0 +1,10 @@
+---
+// The lesson in ten seconds. Children: a list of 3 items, each "**The rule.** One line of why or how."
+import Icon from "./Icon.astro";
+interface Props { title?: string }
+const { title = "The short version" } = Astro.props;
+---
+<section class="hv-short">
+  <p class="hv-short__head"><Icon name="zap" /><span>{title}</span></p>
+  <slot />
+</section>

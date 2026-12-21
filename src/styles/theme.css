@@ -160,10 +160,13 @@ header.header { border-bottom-color: var(--sl-color-hairline); }
     width: calc(100% - var(--hv-toc-width)) !important;
     --sl-content-margin-inline: auto !important;
   }
+  /* Starlight sizes the fixed panel and its inner box for a wider column, which pushed the text off screen. */
+  .right-sidebar { width: var(--hv-toc-width) !important; overflow-x: hidden !important; }
   .right-sidebar-panel { padding: 1.5rem 1rem !important; }
+  .right-sidebar-panel .sl-container { width: auto !important; }
 }
 starlight-toc h2, .right-sidebar-panel h2 { font-size: 0.8rem !important; font-weight: 650 !important; color: var(--sl-color-gray-3) !important; }
-starlight-toc a { font-size: 0.85rem !important; line-height: 1.35; padding-block: 0.3rem !important; color: var(--sl-color-gray-3); }
+starlight-toc a { overflow-wrap: anywhere; font-size: 0.85rem !important; line-height: 1.35; padding-block: 0.3rem !important; color: var(--sl-color-gray-3); }
 starlight-toc a[aria-current="true"] { color: var(--sl-color-accent) !important; font-weight: 600; }
 
 /* ---------- Sidebar ---------- */

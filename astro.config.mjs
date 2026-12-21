@@ -21,7 +21,7 @@ export default defineConfig({
       favicon: "/favicon.svg",
       routeMiddleware: "./src/routeData.ts",
       titleDelimiter: "|",
-      customCss: ["./src/styles/font.css", "./src/styles/theme.css", "./src/styles/sidebar-icons.css", "./src/styles/advanced.css"],
+      customCss: ["./src/styles/font.css", "./src/styles/theme.css", "./src/styles/sidebar-icons.css", "./src/styles/advanced.css", "./src/styles/blocks.css"],
       components: {
         PageTitle: "./src/components/PageTitle.astro",
         ThemeSelect: "./src/components/ThemeToggle.astro",

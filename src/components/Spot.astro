@@ -1,0 +1,41 @@
+---
+// Code with one bad line. The reader clicks the line they suspect.
+import { codeToTokens, type BundledLanguage } from "shiki";
+import Icon from "./Icon.astro";
+import { dedent, inline } from "../lib/inline";
+interface Props { title: string; code: string; lang?: BundledLanguage; line: number | number[]; why: string; hint: string }
+const { title, code, lang = "ts", line, why, hint } = Astro.props;
+const bad = [line].flat();
+const { tokens } = await codeToTokens(dedent(code), { lang, themes: { dark: "github-dark-default", light: "github-light-default" }, defaultColor: false });
+const css = (s: unknown) => (typeof s === "string" ? s : Object.entries((s ?? {}) as Record<string, string>).map(([k, v]) => `${k}:${v}`).join(";"));
+if (bad.some((b) => b < 1 || b > tokens.length)) throw new Error(`Spot "${title}": line out of range`);
+---
+<figure class="hv-spot not-content" data-spot>
+  <figcaption><Icon name="bug" /><span set:html={inline(title)} /></figcaption>
+  <ol>
+    {tokens.map((row, i) => (
+      <li data-bad={bad.includes(i + 1) ? "" : undefined}>
+        <button type="button" aria-label={`Line ${i + 1}: ${row.map((t) => t.content).join("").trim() || "empty"}`} disabled={row.length === 0 || row.every((t) => !t.content.trim())}>{row.map((t) => <span style={css(t.htmlStyle)}>{t.content}</span>)}</button>
+      </li>
+    ))}
+  </ol>
+  <div class="hv-spot__foot">
+    <p data-say="ask">Click the line that causes the bug.</p>
+    <p data-say="wrong" hidden><b>Not that one.</b> <span set:html={inline(hint)} /></p>
+    <p data-say="right" hidden><b>That's it.</b> <span set:html={inline(why)} /></p>
+    <button type="button" class="hv-spot__show">Show me</button>
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-spot]").forEach((root) => {
+    const say = (k: string) => root.querySelectorAll<HTMLElement>("[data-say]").forEach((p) => (p.hidden = p.dataset.say !== k));
+    const solve = () => { root.setAttribute("data-solved", ""); say("right"); };
+    root.querySelector(".hv-spot__foot")!.setAttribute("aria-live", "polite");
+    root.querySelectorAll<HTMLElement>("li").forEach((li) => li.querySelector("button")!.addEventListener("click", () => {
+      if (root.hasAttribute("data-solved")) return;
+      if (li.hasAttribute("data-bad")) solve();
+      else { li.setAttribute("data-miss", ""); say("wrong"); }
+    }));
+    root.querySelector(".hv-spot__show")!.addEventListener("click", solve);
+  });
+</script>

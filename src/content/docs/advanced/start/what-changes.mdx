@@ -1,136 +1,163 @@
 ---
 title: "From it works to you can trust it"
-description: "The question moves from does it work to how it fails, who notices and how you undo it. Then a map from symptoms to lessons."
+description: "Three questions that find the bugs your tests miss, and a map from what hurts to the lesson that fixes it."
 sidebar:
   order: 1
 ---
 
 import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Spot from "../../../../components/Spot.astro";
+import Replay from "../../../../components/Replay.astro";
+import Dial from "../../../../components/Dial.astro";
+import Sort from "../../../../components/Sort.astro";
 import Prompt from "../../../../components/Prompt.astro";
 import Checklist from "../../../../components/Checklist.astro";
 
-<Glance outcome="you can tell a feature that works from a system you can trust, and you know which lesson to open when something hurts." time="About 20 minutes" need="an app you ship with an agent" />
+<Glance outcome="you can look at code that passes every test and find the way it will hurt someone." time="About 15 minutes" need="an app you ship with an agent" />
 
-The beginner course gets you to a working app. This one is about the gap between **it works** and **I would let strangers depend on it**. Nothing in the first is wrong. It is just a different question from the second, and an agent will happily answer only the first.
+<Short>
 
-## Typing stopped being the slow part
+- **Stop asking "does it work?"** Ask how it fails, who notices, and how you undo it.
+- **Passing tests prove very little here.** Agents test the good day. Customers find the bad one.
+- **You are the slow part now.** Agents type fast. Being sure still takes a person.
 
-Addy Osmani puts it plainly: an agent can produce a thousand lines in less time than it takes to read a paragraph, and human reading speed has not changed. So the constraint moved to the one step that did not get faster, which is a person being confident the change is right ([Agentic Code Review](https://addyosmani.com/blog/agentic-code-review/)).
+</Short>
 
-The post cites Faros AI data from March 2026, covering 22,000 developers: as AI use rose, median review time went up 441.5% and pull requests merged with no review went up 31.3%. Faros sells into this market, as the post itself points out, so take it as a direction and not as an exact figure. The mechanism does not need the numbers. If code arrives ten times faster and review stays the same speed, either the queue grows or code merges unread. Nobody decides the second one. It just happens.
+Your agent just wrote a checkout. The tests are green. Would you ship it?
 
-Osmani's follow-up makes the same point about running many agents at once: starting an agent is a sentence, but closing the loop on what it did costs your attention, and there is exactly one of you ([The Orchestration Tax](https://addyosmani.com/blog/orchestration-tax/)). The throughput of the whole system is the throughput of its slowest step, and that step is you.
-
-This course is mostly about spending that scarce step well. Deciding and verifying are the work now. Typing is not.
-
-## Three questions that replace "does it work?"
-
-An engineer who can be trusted with a system asks three questions about every change, before and after it ships:
-
-| Question | What you are really asking | Evidence you should be able to point to |
-|---|---|---|
-| **How does it fail?** | Which step can throw, time out or run twice, and what state is left behind? | A test or a drill that makes it fail on purpose |
-| **Who notices?** | Does a person, an alert or a log line tell you before a customer does? | The alert, the dashboard, the error report |
-| **How do we undo it?** | Can you roll back the code, the data and the side effects? | A rollback you have actually done |
-
-Here is a checkout handler that passes every test an agent is likely to write for it. Read it as if you were about to merge.
-
-```ts title="checkout.ts"
-async function checkout(cents: number): Promise<{ status: number }> {
-  try {
-    const id = await chargeCard(cents);
-    await sendReceipt(id);
-    return { status: 200 };
-  } catch {
-    return { status: 500 };
+<Spot
+  title="This code can charge a customer three times"
+  code={`
+  async function checkout(cents: number) {
+    try {
+      const id = await chargeCard(cents);
+      await sendReceipt(id);
+      return { status: 200 };
+    } catch {
+      return { status: 500 };
+    }
   }
-}
-```
+`}
+  line={4}
+  hint="Nothing is wrong with that line by itself. Which step can fail after the money has already moved?"
+  why="If the email service is down, this line throws. The card is already charged, but the customer is told it failed. So they press Pay again."
+/>
 
-The happy-path test returns 200 and one charge. Now let the email provider have a bad hour, and let the customer do what people do when they see an error: press Pay again, twice. I ran exactly this with stand-in functions:
+## Watch it go wrong
+
+Every line in that function is reasonable. The trouble only shows up when the email service has a bad hour.
+
+<Replay
+  title="One customer, one broken email service"
+  lanes={["Customer", "Your server"]}
+  state="Times charged"
+  steps={[
+    { lane: 0, text: "Presses Pay", state: "0" },
+    { lane: 1, text: "Charges the card. It works.", state: "1" },
+    { lane: 1, text: "Sends the receipt. The email service is down.", state: "1" },
+    { lane: 1, text: "Replies: something went wrong", state: "1", tone: "bad" },
+    { lane: 0, text: "Presses Pay again", state: "2", tone: "bad" },
+    { lane: 0, text: "And once more", state: "3", tone: "bad" },
+    { lane: -1, text: "Your logs show three email errors. Nothing mentions money.", state: "3", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Presses Pay", state: "0" },
+    { lane: 1, text: "Charges the card, tagged with this order's ID", state: "1" },
+    { lane: 1, text: "Saves the order and a note: receipt still to send", state: "1", tone: "good" },
+    { lane: 1, text: "Replies: paid", state: "1", tone: "good" },
+    { lane: 0, text: "Presses Pay again anyway", state: "1" },
+    { lane: 1, text: "Same order ID, so it returns the first result", state: "1", tone: "good" },
+    { lane: -1, text: "A background job sends the receipt when email is back.", state: "1", tone: "good" },
+  ]}
+/>
+
+Two ideas do all the work in the fixed version. The order ID makes a repeat harmless, which is [idempotency](/advanced/failure/idempotency/). Sending the receipt later is a [background job](/advanced/failure/queues-and-jobs/).
+
+## The three questions
+
+Ask these about every change, before you merge it.
+
+| Ask | For the checkout | You're done when you can show |
+|---|---|---|
+| **How does it fail?** | Email breaks after the card is charged | A test that breaks it on purpose |
+| **Who notices?** | The customer, on their bank statement | An alert or a report that tells you first |
+| **How do we undo it?** | Someone hunts for refunds by hand | A rollback you've really done once |
+
+You found that bug by asking about failure, not by running the feature. That habit is most of this course.
+
+## Why this matters more with agents
+
+Code used to be slow to write, so you had time to think about it. Now an agent can write a thousand lines before you've read one paragraph, and your reading speed hasn't changed ([Addy Osmani](https://addyosmani.com/blog/agentic-code-review/)). Try your own numbers.
+
+<Dial kind="review" />
+
+If the answer is more hours than you have, some code is merging unread. Nobody decides that. It just happens. The [harness chapter](/advanced/harness/harness-engineering/) is about making the machine check the work so you don't have to read all of it.
+
+## What stays with you
+
+<Sort
+  title="Who should do it, the agent or you?"
+  a="Agent"
+  b="You"
+  items={[
+    { text: "Write a test for the case you described", answer: "a", why: "It's fast and you can check the result by running it." },
+    { text: "Decide the feature is finished", answer: "b", why: "An agent grading its own work tends to be generous, even when a person would call it average." },
+    { text: "List every way a function can fail", answer: "a", why: "Agents are very good at this once you ask. They rarely offer it." },
+    { text: "Accept a known risk", answer: "b", why: "You can't page a model at 3am. Whoever merges it owns it." },
+    { text: "Prove a backup can be restored", answer: "b", why: "It can write the script. You need to see the data come back." },
+  ]}
+/>
+
+The point about generous self-grading comes from [Anthropic's own work on long-running agents](https://www.anthropic.com/research/harness-design-long-running-apps). Their fix was a second agent told to be sceptical.
+
+## Try it on your app
+
+Pick one thing that writes data or moves money, and run this.
+
+<Prompt title="Find what nobody would notice">
 
 ```text
-test: 200 charges: 1
-customer sees: 500 | times charged: 3
-```
-
-Walk it through the questions. **How does it fail?** The card is charged, the email throws, the handler reports a failure for something that succeeded. **Who notices?** The customer, on their bank statement. Your logs show a few 500s from an email problem and nothing connecting them to money. **How do we undo it?** Somebody refunds two charges by hand, after working out which ones, because nothing recorded that they were duplicates.
-
-Every line of that function is reasonable and the function is wrong. The fixes (an idempotency key, doing the charge and the receipt as separate steps) are in [idempotency](/advanced/failure/idempotency/) and [queues and jobs](/advanced/failure/queues-and-jobs/). The point here is the habit: you found the bug by asking about failure, not by running the feature.
-
-## Where the agent leaves you alone
-
-Anthropic's own write-up on long-running agents says that when an agent is asked to judge work it produced, it tends to praise it, even when a human would call it mediocre. Their fix was a separate, deliberately sceptical evaluator ([harness design](https://www.anthropic.com/research/harness-design-long-running-apps)). The test the agent wrote for `checkout` is the same kind of thing: written by the party that believes the code works.
-
-So some jobs stay with you, not because the agent is incapable but because nobody else can do them:
-
-| Stays with a person | Why |
-|---|---|
-| Deciding what "done" means, and what is not worth building | The agent optimises for the request it was given. |
-| Accepting a risk | A model cannot be paged or held responsible, so whoever merges owns it ([Osmani](https://addyosmani.com/blog/agentic-code-review/)). |
-| Checking against reality | Running the app, reading production, restoring a backup. Simon Willison's rule is to never assume agent code works until it has been executed ([agentic engineering patterns](https://simonwillison.net/guides/agentic-engineering-patterns/anti-patterns/)). |
-| Building walls that do not move | CI, database constraints and permissions hold when a prompt is forgotten. |
-
-DORA's 2025 research on AI-assisted development found that AI mostly acts as an amplifier of whatever an organisation already is, and that the returns come from the surrounding system more than from the tools ([DORA 2025](https://dora.dev/research/2025/dora-report/)). Read that as a warning for a small team too. With no tests, no rollback and no alerts, an agent gives you more code you cannot safely change, sooner.
-
-## Use the course by symptom
-
-The numbers in these lessons come from tests run on one laptop while the course was written. Yours will differ. The shape of the result shouldn't.
-
-You can read it front to back: start, design, harness, data, failure, testing, ai, security, production. You can also go in through whatever is hurting.
-
-| What you see | Start here |
-|---|---|
-| Two people got the last seat, or the limit was exceeded | [Race conditions](/advanced/data/race-conditions/), then [transactions and locks](/advanced/data/transactions-and-locks/) |
-| A page got slow as data grew | [Query plans](/advanced/data/query-plans/), then [caching](/advanced/data/caching/) |
-| A migration locked the table or a deploy broke things | [Live migrations](/advanced/data/live-migrations/), [rollouts](/advanced/production/rollouts/) |
-| A customer was charged or emailed twice | [Idempotency](/advanced/failure/idempotency/), [queues and jobs](/advanced/failure/queues-and-jobs/) |
-| One slow dependency took everything down | [Timeouts and retries](/advanced/failure/timeouts-and-retries/), [overload](/advanced/failure/overload/) |
-| Tests pass and the bug shipped, or tests fail at random | [Tests that bite](/advanced/testing/tests-that-bite/), [flaky tests](/advanced/testing/flaky-tests/) |
-| The agent ignores your rules file | [Walls, not rules](/advanced/harness/walls-not-rules/), [context engineering](/advanced/harness/context-engineering/) |
-| You cannot review what the agents produce | [Review at scale](/advanced/harness/review-at-scale/), [verification loops](/advanced/harness/verification-loops/) |
-| Agents collide, or drift on long tasks | [Parallel agents](/advanced/harness/parallel-agents/), [long-running agents](/advanced/harness/long-running-agents/) |
-| The AI feature is wrong sometimes, or the bill is high | [Evals](/advanced/ai/evals/), [cost and latency](/advanced/ai/cost-and-latency/) |
-| User text steers your AI | [Injection by design](/advanced/ai/injection-by-design/) |
-| Something is wrong in production and you cannot tell what | [Observability](/advanced/production/observability/), [incidents](/advanced/production/incidents/) |
-| Nobody remembers why it was built this way | [Decision records](/advanced/design/decision-records/) |
-| Rows exist that should be impossible | [Model the states](/advanced/design/model-the-states/) |
-| A change here breaks something over there | [Boundaries](/advanced/design/boundaries/) |
-| Two designs both work and you cannot choose | [Judgement](/advanced/start/judgement/) |
-
-## Run the three questions on your own app
-
-Pick the one write path in your app that costs money, sends something to a person, or deletes data. Give your agent this, and do not let it fix anything yet.
-
-<Prompt title="Interrogate one write path">
-
-```text
-Read the code for <the path, e.g. "placing an order" or "cancelling a booking">.
-Do not change any files.
+Read the code for <one action, like "placing an order">. Don't change anything.
 
 List every side effect in the order it happens: database writes, emails,
-payments, webhooks, cache changes, files.
+payments, webhooks, files. For each one, tell me in a table:
 
-For each one, answer in a table:
-1. If this step throws or times out, what state is left behind?
-2. If the whole request runs twice, what is duplicated?
+1. If this step fails, what state is left behind?
+2. If the whole request runs twice, what gets duplicated?
 3. Who or what would notice, and how long would it take?
-4. How would we undo it, and is there a record we could use to do it?
+4. How would we undo it?
 
-Mark any answer you are guessing at with "ASSUMPTION:".
-Finish with the two worst rows and the smallest change that fixes each.
+Mark guesses with "ASSUMPTION:". Finish with the two worst rows and the
+smallest fix for each.
 ```
 
 </Prompt>
 
-Then check the agent's answers against the code yourself for the two worst rows. If it said "nobody would notice", you have found your first piece of work, and the table above says where to learn how to fix it.
+Check the two worst rows against the code yourself. If any answer is "nobody would notice", that's your first job.
+
+## Start with what hurts
+
+You can read this course in order, or jump to your problem.
+
+| What you see | Go to |
+|---|---|
+| Two people got the last seat | [Race conditions](/advanced/data/race-conditions/) |
+| A page got slow as data grew | [Query plans](/advanced/data/query-plans/) |
+| A deploy or migration broke the site | [Live migrations](/advanced/data/live-migrations/), [Rollouts](/advanced/production/rollouts/) |
+| Someone was charged or emailed twice | [Idempotency](/advanced/failure/idempotency/) |
+| One slow service took everything down | [Timeouts and retries](/advanced/failure/timeouts-and-retries/) |
+| Tests pass and the bug ships anyway | [Tests that bite](/advanced/testing/tests-that-bite/) |
+| The agent ignores your rules file | [Walls, not rules](/advanced/harness/walls-not-rules/) |
+| Too many agent changes to review | [Review at scale](/advanced/harness/review-at-scale/) |
+| The AI feature is wrong sometimes | [Evals](/advanced/ai/evals/) |
+| Something broke and you can't tell what | [Observability](/advanced/production/observability/) |
 
 <Checklist id="adv-start-what-changes" title="Check yourself">
 
-- You can explain why faster code generation does not make shipping faster by itself.
-- For the checkout example, you can say what the customer sees, what the logs show, and why those do not match.
-- You can name the three questions and one piece of evidence for each in your own app.
-- You can list two jobs that stay with a human even with a very good agent, and why.
-- You ran the prompt on one real write path and found at least one side effect nobody would notice failing.
+- You can explain how the checkout charges three times while every line looks fine.
+- You can answer the three questions for one feature in your own app.
+- You ran the prompt and checked its two worst rows against the code.
+- You picked the lesson you need most.
 
 </Checklist>

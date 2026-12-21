@@ -1,0 +1,14 @@
+---
+// Something that really happened, with its source. Children: two to four short sentences.
+import Icon from "./Icon.astro";
+interface Props { who: string; when: string; stat: string; statNote: string; href: string; source: string }
+const { who, when, stat, statNote, href, source } = Astro.props;
+---
+<aside class="hv-story" aria-label={`True story: ${who}`}>
+  <p class="hv-story__stat not-content"><b>{stat}</b><span>{statNote}</span></p>
+  <div class="hv-story__body">
+    <p class="hv-story__who not-content"><Icon name="newspaper" />True story: {who}, {when}</p>
+    <slot />
+    <p class="hv-story__src not-content"><a href={href}>{source}</a></p>
+  </div>
+</aside>
