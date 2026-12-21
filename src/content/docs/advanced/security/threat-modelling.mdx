@@ -1,0 +1,154 @@
+---
+title: "Threat modelling in 20 minutes"
+description: "Draw one feature, ask how you'd abuse it, rank the answers, and turn the worst into tests that fail without the fix."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Flow from "../../../../components/Flow.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can find the worst abuse of one feature in 20 minutes, and pin the fix with a test that fails without it." time="About 25 minutes" need="one feature you shipped lately" />
+
+<Short>
+
+- **Ask "how would I abuse this?" at every arrow.** Look hardest where data crosses from a stranger to your server.
+- **Rank by harm, then ease.** Fix the harmful and easy ones first. Write the rest down with a date.
+- **Every fix gets a test.** If deleting the fix turns nothing red, you can't say the fix is there.
+</Short>
+
+Your app lets an owner email a customer a link to an invoice. No login needed. The link looks like `/i/1042`.
+
+<Quiz
+  question="What's the worst thing a stranger can do with that link?"
+  answers={[
+    { text: "Forward it to a friend", why: "The friend sees one invoice. The customer could have shown it to them anyway." },
+    { text: "Reload it a million times", why: "That can slow your server, but nothing is stolen." },
+    { text: "Change 1042 to 1043", right: true, why: "Numbers that count up are guessable. One edit shows another customer's invoice, then the next, then all of them." },
+  ]}
+/>
+
+**Threat modelling** is asking that question on purpose, before an attacker does, and writing down what you'll do about each answer. It takes less time than the meeting about it.
+
+## Four questions, twenty minutes
+
+Adam Shostack's four questions ([source](https://shostack.org/resources/threat-modeling)) are repeated in [OWASP's cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html). Most people do question two and skip question four.
+
+<Flow
+  label="Shostack's four questions"
+  items={[
+    { icon: "map", label: "What are we building?", note: "5 min: a one-page diagram" },
+    { icon: "triangle-alert", label: "What can go wrong?", note: "8 min: abuse cases" },
+    { icon: "shield-check", label: "What will we do?", note: "5 min: rank and decide" },
+    { icon: "circle-check", label: "Did it work?", note: "2 min: which test proves it" },
+  ]}
+/>
+
+## Draw where trust changes
+
+Draw who sends what to whom. Then add a dotted line wherever trust changes: browser to server, your code to a third party, anonymous to signed in. That line is a **trust boundary**, and anything crossing it is input you can't believe.
+
+```text
+ [Owner browser] --1 create link--> |  App server  | --4 read invoice--> (invoices)
+ (signed in)                        |              | --5 store hash----> (share_links)
+ [Customer browser] --2 open link-> |              | --6 log view------> (share_views)
+ (anonymous)        <-3 invoice---- |              | --7 send email----> [Email provider]
+ ------ trust boundary: the internet -----------------------------------------------
+```
+
+Arrow 2 is the scary one. A string in a URL is all that stands between a stranger and an invoice.
+
+## Ask how you'd abuse each arrow
+
+Write cases as "I want X, so I do Y". They're concrete enough to become tests. Microsoft's [STRIDE list](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool-threats) of six threat kinds works as prompts: pretend to be someone, change data, deny it later, read too much, knock it over, gain extra rights.
+
+| Feature | Cases worth ten minutes |
+|---|---|
+| Share link | Guessable. Never expires. Can't be revoked. Shows internal notes. |
+| Password reset | Token works twice or never expires. Replies reveal which emails have accounts. |
+| File upload | Huge file. Name like `../../config`. Lying content type. |
+
+OWASP backs the last two rows: [reset tokens are single use](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html), and for [uploads you set the size limit and name the file yourself](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html).
+
+## Rank, then decide
+
+You'll find more cases than you can fix. Score each on how bad it is and how easy it is. Then pick one answer: **fix** it, **test** it, **accept** it in writing, or **defer** it with a date.
+
+<Sort
+  title="Fix before launch, or accept for now?"
+  a="Fix before launch"
+  b="Accept or do later"
+  items={[
+    { text: "Link is a short number anyone can guess", answer: "a", why: "High harm, one edit to exploit." },
+    { text: "Guessing a 256-bit random token", answer: "b", why: "That's about 10 to the 77th tries. Add rate limits later." },
+    { text: "Database leak exposes every working link", answer: "a", why: "Store only a hash of each token, so a leak gives no usable links." },
+    { text: "Nothing logs who opened an invoice", answer: "b", why: "Low harm and cheap to add. Schedule it." },
+    { text: "Anyone signed in can make links for other people's invoices", answer: "a", why: "It's the same bug as the guessable link, one level up." },
+  ]}
+/>
+
+## Turn the worst into tests
+
+Our fixes were small: a random token, only its hash stored, a 30-day cap, an owner check. This is the core, in Postgres.
+
+```sql title="view_shared_invoice (excerpt)"
+select * into l from public.share_links
+ where token_hash = sha256(convert_to(p_token, 'utf8'))
+   and revoked_at is null and expires_at > now();
+if not found then return; end if;
+insert into public.share_views(link_id) values (l.id);
+return query select i.customer_name, i.amount_cents
+  from public.invoices i where i.id = l.invoice_id;
+```
+
+Each decision got a test. We ran 12 on Postgres 17, with `anon` and two signed-in users faked as in the [access control lesson](/advanced/security/access-control-at-depth/).
+
+```ts
+await t("6 Ben cannot make a link for Amina's invoice", async () => {
+  await assert.rejects(ben.query("select create_share_link($1)", [invA]), /not found/);
+});
+```
+
+Passing proves little, as the [testing chapter](/advanced/testing/tests-that-bite/) argued. So we broke the SQL five ways: no revoke check, no owner check, no expiry check, no TTL cap, and a view that returned internal notes. Each break turned at least one test red.
+
+## What agents are good and bad at
+
+- **Good:** listing abuse cases fast, including ones you'd forget, like referrer leaks. Writing a test for each case.
+- **Bad:** knowing which data is sensitive in your business. It pads the list with generic threats at equal weight.
+- **Bad:** seeing your DNS, bucket settings or dashboard toggles. It will say "protected" because a comment says so.
+
+So you own the diagram and the ranking. The agent drafts the cases. Tests settle whether the fixes are real.
+
+<Prompt title="Threat model this feature, then prove it">
+
+```text
+Feature: <describe it in two sentences>.
+Read the code that implements it. Then:
+1. Draw a text data flow diagram: actors, processes, stores, trust
+   boundaries. Name the file and function behind each arrow.
+2. For each arrow that crosses a boundary, list abuse cases
+   ("I want X by doing Y"). Skip ones that don't apply and say why.
+3. For each case, point to the exact line that stops it, or say
+   "not stopped". Never claim a protection you can't point to.
+4. Rank by harm and ease. Propose fix, test, accept or defer.
+5. Write a test for every fix. Run them on today's code and show me
+   which fail. Then stop. Do not fix anything yet.
+```
+
+</Prompt>
+
+Check two "stopped" claims against the code yourself. Then keep the diagram and table in the repo beside the feature.
+
+<Checklist id="adv-security-threat-modelling" title="Check yourself">
+
+- You can name the four questions and say which one most people skip.
+- You drew one real feature with its trust boundaries marked.
+- You wrote five abuse cases, ranked them, and gave each a decision.
+- Every "fix" has a test, and you watched it fail without the fix.
+
+</Checklist>

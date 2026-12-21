@@ -1,0 +1,153 @@
+---
+title: "Cost and latency of AI features"
+description: "See where an AI bill comes from, cut it with caching and batching, and cap each user's spend in Postgres without races."
+sidebar:
+  order: 5
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Sort from "../../../../components/Sort.astro";
+import Bars from "../../../../components/Bars.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can predict an AI feature's bill from its prompt, cache what can be cached, and cap each user's spend." time="About 25 minutes" need="a model API call in your app" />
+
+<Short>
+
+- **Output costs five times input.** On the Claude models priced here, one token written costs as much as five read.
+- **Cache the part that never changes.** Put anything that varies, like a timestamp, at the end of the prompt, never the start.
+- **Reserve budget before the call.** Check and spend in one database statement, or parallel requests blow past your limit.
+
+</Short>
+
+Your agent answers one question in five steps. You see one question. The bill sees about 40,000 input tokens, because every step re-sends the whole conversation: 6,400 tokens to start, plus 800 more each step. Try your own numbers.
+
+<Dial kind="tokens" />
+
+The [basics course](/after-launch/costs/) has you set a cap on the provider account. That stops a disaster. It doesn't stop one user burning a month's budget on Tuesday. Four things make up the bill:
+
+- **Fresh input** at the base rate.
+- **Cached input**, at a fraction of that on a read.
+- **Output**, the expensive part, and the only one `max_tokens` caps.
+- **Everything you forgot is input**: system prompt, every tool definition, every earlier message.
+
+## Cache the part that never changes
+
+[Prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) lets the API reuse work on an identical prompt start. The rules that bite:
+
+- **Order is fixed:** tools, then system prompt, then messages. A change at one level invalidates it and everything after.
+- **A read costs 0.1 times base input** (0.05 times on Sonnet 5.5 and Opus 5.5). A 5-minute write costs 1.25 times.
+- **Under 512 tokens** on Sonnet 5.5, Haiku 5.5 and Opus 5.5, nothing is cached and there's no error. Check `cache_read_input_tokens` in `usage`. If it's 0, you're not caching.
+
+<Sort
+  title="Does the cache survive?"
+  a="Cache hit"
+  b="Cache miss"
+  items={[
+    { text: "Put the current time in the system prompt", answer: "b", why: "The start changes every request. Every call is a new write and none are reads." },
+    { text: "Add the next user message at the end", answer: "a", why: "Everything before it is the same. Only the new part is billed fresh." },
+    { text: "Repeat the same request 2 minutes later", answer: "a", why: "A read finds the entry and refreshes its 5-minute life for free." },
+    { text: "Send 10 identical requests at once to a cold cache", answer: "b", why: "An entry exists only after the first response begins. You pay for 10 writes." },
+    { text: "Edit one tool's description", answer: "b", why: "Tools come first. Changing one invalidates the system prompt and messages after it." },
+  ]}
+/>
+
+For the five-step agent, caching the growing history takes one run from $0.095 to $0.0276, because the re-sent history is exactly a stable start.
+
+## What each lever saves
+
+[Prices from Anthropic's page](https://platform.claude.com/docs/en/about-claude/pricing), run through a short script. A 6,000 token fixed prefix, 100,000 calls a month:
+
+<Bars
+  title="Monthly bill for the same feature"
+  items={[
+    { label: "Sonnet 5.5, no caching", value: 1580, show: "$1,580", tone: "bad" },
+    { label: "Sonnet 5.5, Batch API", value: 790, show: "$790" },
+    { label: "60% Haiku, 40% Sonnet", value: 680, show: "$680" },
+    { label: "Sonnet 5.5, prefix cached", value: 469, show: "$469", tone: "good" },
+    { label: "Haiku 5.5, no caching", value: 80, show: "$80", tone: "good" },
+  ]}
+  note="400 fresh input and 300 output tokens per call. The cached row assumes a warm cache on 98% of calls."
+/>
+
+- **[Batch API](https://platform.claude.com/docs/en/build-with-claude/batch-processing):** half price, but asynchronous. Most batches finish within an hour. Use it for nightly work, never for a user waiting.
+- **Routing:** cheap model for easy cases. Routing is itself a classification, so check it with [evals](/advanced/ai/evals/).
+- **Cap and stream:** set `max_tokens` from the longest reply you'd accept. Streaming doesn't make a reply cheaper. It makes the first words appear sooner.
+
+## A budget the database enforces
+
+A provider cap is global. For "this user may spend $2 a month", reserve the worst-case cost before the call, then settle with the real cost after. Keep money as `bigint` micro-dollars, never floats, with one row per user per month so nothing needs resetting.
+
+```sql
+create function reserve_budget(p_user uuid, p_micros bigint, p_default_limit bigint default 2000000)
+returns boolean language plpgsql as $$
+declare
+  v_period date := date_trunc('month', now() at time zone 'utc')::date;
+  v_ok boolean;
+begin
+  insert into ai_budget (user_id, period, limit_micros) values (p_user, v_period, p_default_limit)
+    on conflict (user_id, period) do nothing;
+  update ai_budget set spent_micros = spent_micros + p_micros
+   where user_id = p_user and period = v_period
+     and spent_micros + p_micros <= limit_micros
+  returning true into v_ok;
+  return coalesce(v_ok, false);
+end $$;
+```
+
+The `update ... where spent + cost <= limit` is the whole trick. Under Postgres's default isolation, a competing update [waits for the row lock and re-checks the `where`](https://www.postgresql.org/docs/current/transaction-iso.html). The version most people write first reads the balance, decides in app code, then writes (see [transactions and locks](/advanced/data/transactions-and-locks/)).
+
+<Bars
+  title="Calls allowed at $0.10 each against a $1.00 limit"
+  items={[
+    { label: "Read, decide, then write", value: 40, show: "40 of 40", tone: "bad" },
+    { label: "One reserving statement", value: 10, show: "10 of 40", tone: "good" },
+  ]}
+  note="40 parallel connections, each asking for $0.10, on Postgres 17."
+/>
+
+If the model call throws, keep the full reservation until you decide otherwise. That fails closed. After a good call, settle: in our run, reserving 100,000 and paying 40,000 left 940,000 spent.
+
+## Count cost per solved ticket
+
+Cost per call is the wrong number. Say a person costs $4.00 to handle a ticket the AI failed to solve. The resolution rates here are invented, and only your [evals](/advanced/ai/evals/) can fill in real ones.
+
+| Setup | AI cost | Resolved | Total per ticket |
+|---|---|---|---|
+| One Haiku call | $0.0008 | 35% | $2.60 |
+| Five-step Sonnet agent, cached | $0.0276 | 70% | $1.23 |
+
+The agent costs 35 times more per call and half as much per ticket. The formula is `ai_cost + (1 - resolved) * fallback_cost`.
+
+## Price your own calls
+
+<Prompt title="Price every model call">
+
+```text
+For every model call in this repo, make a table: file, model, what stays the
+same between calls (system prompt, tools, documents), what changes, typical
+input tokens, max_tokens, and whether it runs per request or in a loop.
+Then answer:
+1. Is any timestamp, user id or random value inside the stable part?
+2. Are tool definitions built in a stable order?
+3. Is the stable part above the minimum cacheable length?
+4. Which calls could be batched or routed to a cheaper model?
+5. Is any per-user limit checked and spent in one statement?
+Don't change code. Give me the top three fixes ranked by monthly saving.
+```
+
+</Prompt>
+
+Then send one request twice within five minutes and read `usage.cache_read_input_tokens` on the second.
+
+<Checklist id="adv-ai-cost-and-latency" title="Check yourself">
+
+- You can say why output tokens and agent loops dominate a bill.
+- Your stable prompt start has no timestamps, and you've seen a nonzero `cache_read_input_tokens`.
+- Per-user spend is reserved in one atomic statement, not read then written.
+- You know your cost per solved task, not just per call.
+
+</Checklist>

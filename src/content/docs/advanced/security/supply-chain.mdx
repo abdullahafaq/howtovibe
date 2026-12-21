@@ -1,0 +1,167 @@
+---
+title: "Supply chain: the install that steals"
+description: "See how a dependency's install script reads your tokens, then set the three npm settings and one CI habit that block it."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Story from "../../../../components/Story.astro";
+import Replay from "../../../../components/Replay.astro";
+import Spot from "../../../../components/Spot.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can see how one dependency steals from your machine at install time, and you have the settings that stop it." time="About 25 minutes" need="a JavaScript project with a package-lock.json, and npm 11 or newer" />
+
+<Short>
+
+- **Install scripts run as you.** They see your tokens before you've read one line of the package.
+- **Wait a week.** Set `min-release-age=7`. Bad versions are usually found and pulled within hours.
+- **Pin the lines that move.** An action tag or an `npx @latest` runs whatever is there today.
+</Short>
+
+Your agent adds a small package. `npm install` finishes with no errors. In the middle of it, a file you never read ran as you, on your machine, with your environment variables.
+
+<Story
+  who="The Shai-Hulud worm"
+  when="September 2025"
+  stat="500+ packages"
+  statNote="infected by one self-copying worm"
+  href="https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem"
+  source="CISA's alert"
+>
+
+After landing on a developer's machine, it hunted for GitHub and cloud tokens. Then it logged into npm as that developer and slipped code into their other packages. One infected maintainer became hundreds of infected packages.
+
+</Story>
+
+## What `npm install` quietly runs
+
+A package can declare **lifecycle scripts**: `preinstall`, `install`, `postinstall`, and `prepare` for git dependencies. npm runs them during install, as you, with your environment.
+
+We built a harmless package whose `postinstall` wrote one file. It saw all 108 of our shell's environment variables. Real payloads go for `~/.npmrc`, `.env` files, SSH keys and, per [Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/), agent configs like `~/.claude.json`.
+
+<Replay
+  title="One install, with and without a script policy"
+  lanes={["You", "npm", "A dependency"]}
+  state="Your token"
+  labels={["Default", "With a policy"]}
+  steps={[
+    { lane: 0, text: "Run `npm install` for a package your agent chose", state: "safe" },
+    { lane: 1, text: "Fetches the newest version of everything it needs", state: "safe" },
+    { lane: 2, text: "Its `postinstall` script starts. Nothing asks you.", state: "safe" },
+    { lane: 2, text: "Reads your environment variables, tokens included", state: "exposed", tone: "bad" },
+    { lane: 2, text: "Sends them to a server the attacker controls", state: "stolen", tone: "bad" },
+    { lane: 2, text: "Uses your npm login to publish into your packages", state: "stolen", tone: "bad" },
+    { lane: -1, text: "The install finished fine. You saw nothing.", state: "stolen", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Run `npm ci` with `strict-allow-scripts=true` set", state: "safe" },
+    { lane: 1, text: "Finds a script nobody approved", state: "safe" },
+    { lane: 1, text: "Stops with `ESTRICTALLOWSCRIPTS`. Nothing ran.", state: "safe", tone: "good" },
+    { lane: 0, text: "Reads what it wanted with `npm install-scripts ls`", state: "safe" },
+    { lane: 0, text: "Denies it, or approves one script you trust", state: "safe", tone: "good" },
+    { lane: -1, text: "The script never ran. The token was never read.", state: "safe", tone: "good" },
+  ]}
+/>
+
+## Three settings and one command
+
+Put these in `.npmrc` ([npm config docs](https://docs.npmjs.com/cli/v11/using-npm/config)). We confirmed npm 11.20 reads all three.
+
+```ini title=".npmrc"
+min-release-age=7
+strict-allow-scripts=true
+allow-git=root
+```
+
+- **`min-release-age=7`** ignores any version younger than 7 days. When we asked for 3650 days, `debug` resolved to `2.5.1`, the newest old enough. The cost: a fix published an hour ago waits too. `min-release-age-exclude` lets you skip the wait for one package.
+- **`strict-allow-scripts=true`** turns "npm lists unapproved scripts" into "npm refuses to run them". Review with `npm install-scripts ls`. A blanket `ignore-scripts` also breaks packages that need a build step.
+- **`allow-git=root`** blocks git dependencies that aren't in your own `package.json`. That was the door the TanStack malware used. It now fails with `EALLOWGIT`.
+
+And in CI, run `npm ci`, not `npm install`. It installs exactly what the lockfile says. Be clear what that buys: it pins what you installed last time. If you installed in the bad hour, you pinned the bad version.
+
+Why a week? TanStack's [postmortem](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem) says 84 bad versions went out in 6 minutes, and a researcher reported it 26 minutes after the first. [Unit 42 suggests](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/) blocking anything under 24 to 72 hours old.
+
+## Find the line that moves
+
+In March 2025, `tj-actions/changed-files` was hijacked and [leaked secrets from CI logs](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction). Everyone who wrote `@v45` ran whatever that tag pointed to that day.
+
+<Spot
+  title="Which line runs code you never reviewed?"
+  lang="yaml"
+  code={`
+  name: test
+  on: pull_request
+  jobs:
+    test:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        - uses: tj-actions/changed-files@v45
+        - run: npm ci && npm test
+`}
+  line={8}
+  hint="Compare how line 7 names its version with how this line does."
+  why="A tag like v45 is a label the owner can move. Line 7 uses a full commit hash, which can't be moved. Pin third-party actions to a hash."
+/>
+
+Get the hash with `git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1`, and keep the tag in a trailing comment.
+
+## Look before you install
+
+Models also invent package names. In one study of 576,000 code samples, [at least 5.2 percent of recommended packages didn't exist for commercial models, and 21.7 percent for open-source ones](https://arxiv.org/abs/2406.10279). An attacker can register the invented name and wait. It's called slopsquatting.
+
+<Sort
+  title="Pause and look, or no signal?"
+  a="Pause and look"
+  b="No signal"
+  items={[
+    { text: "The newest version was published 3 hours ago", answer: "a", why: "That's the window where bad versions live. A cooldown handles it for you." },
+    { text: "Hundreds of millions of downloads a week", answer: "b", why: "Popularity isn't a warning, and it isn't proof. `chalk` had it when it was compromised." },
+    { text: "The name your agent gave you returns 404 on npm", answer: "a", why: "It may be invented. Don't install anything to find out." },
+    { text: "A lockfile entry with an integrity hash", answer: "b", why: "It only means the same bytes as last time. It doesn't judge them." },
+    { text: "A dependency that is a git URL with a `prepare` script", answer: "a", why: "It runs code at install and skips the registry's checks." },
+  ]}
+/>
+
+Ten lines you can read beat a package you can't. Ask the agent why it needs the dependency before it adds one.
+
+## Agent tools are dependencies too
+
+An **MCP server** is a program your agent starts, often with `npx -y some-server`. That fetches the newest version each time and runs it with your credentials nearby. A **skill** is instructions the agent obeys. Neither has a lockfile.
+
+- Pin the version in the command: `some-server@1.4.2`, not `latest`.
+- Read a skill before you install it.
+- Review changes to `.claude/` and editor config like CI config. Unit 42 saw malware planting files there, under a fake `claude` author.
+- Don't launch agent tools from a shell that holds production keys.
+
+<Prompt title="Supply chain audit of this repo">
+
+```text
+Do not install or change anything. Report:
+1. Run `npm install-scripts ls`. For each package with an install
+   script, say what the script does.
+2. List every GitHub Actions `uses:` line not pinned to a 40-character
+   commit hash, and every workflow using pull_request_target.
+3. List every MCP server and agent hook in this repo or my user config,
+   and whether its version is pinned.
+4. For the five newest dependencies, check on the npm registry: age,
+   weekly downloads, install scripts, repository link.
+5. Propose .npmrc settings (min-release-age, allow-git,
+   strict-allow-scripts) and what each would break. Wait for my OK.
+```
+
+</Prompt>
+
+<Checklist id="adv-security-supply-chain" title="Check yourself">
+
+- Your CI installs with `npm ci`, and the lockfile is committed.
+- `.npmrc` has a release age, and you know it delays same-day security fixes.
+- You ran `npm install-scripts ls` and decided about every script.
+- Third-party actions and MCP servers are pinned, not floating.
+
+</Checklist>

@@ -1,0 +1,167 @@
+---
+title: "Timeouts and retries"
+description: "A slow service hurts more than a dead one. Set deadlines, retry in one place, and add randomness so a blip stays a blip."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Replay from "../../../../components/Replay.astro";
+import Sort from "../../../../components/Sort.astro";
+import Bars from "../../../../components/Bars.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can put a deadline on every outside call, retry without multiplying the load, and spot bad retry code in a diff." time="About 25 minutes" need="Node 22 or later, and one outside API your app calls" />
+
+<Short>
+
+- **Slow is worse than down.** Put a timeout on every outside call, because the default is minutes.
+- **Retry in one layer only.** Three layers of three tries is 27 calls for one click.
+- **Add randomness to the wait.** Without it, a thousand clients retry in the same instant, again and again.
+
+</Short>
+
+Your payment provider gets slow. It doesn't go down. Your agent's code retries, and so does the layer under it, and the one under that. Play with how fast that adds up.
+
+## One click, many calls
+
+Each layer is polite by itself. Together they hit the bottom service when it's least able to cope.
+
+<Dial kind="retries" />
+
+AWS describes a five-deep stack that adds up to [243 times the traffic](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/). Google's SRE book says to [avoid retrying at several levels](https://sre.google/sre-book/addressing-cascading-failures/). Pick one layer, usually the one nearest the user, and make everything below it fail fast.
+
+## Slow is worse than down
+
+A server has a fixed number of worker slots. A request waiting on a dependency still holds its slot. We simulated 10 slots and 400 requests over 10 seconds, all calling one dependency:
+
+| The dependency is... | Answered fine | Turned away, no free slot |
+|---|---|---|
+| healthy (20 ms) | 400 | 0 |
+| down (refuses in 2 ms) | 0 | 0 |
+| slow (answers after 4 s) | 30 | **370** |
+| slow, with a 300 ms timeout | 0 | 66 |
+
+Down gives quick, honest errors, so the slots stay free. Slow fills every slot in a quarter of a second, and then even requests that never needed the dependency get turned away. A timeout doesn't fix the dependency. It turns a slow failure into a fast one.
+
+## Give every call a deadline
+
+Node's `fetch` waits up to [300 seconds for response headers](https://raw.githubusercontent.com/nodejs/undici/main/docs/docs/api/Client.md) by default. That's five minutes of a held slot. [`AbortSignal.timeout`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal/timeout_static) also covers the body: a server that sent headers, then dripped one byte a second, was cut off at 2501 ms with a 2500 ms limit.
+
+```ts title="lib/http.ts"
+const res = await fetch(url, {
+  method: "POST",
+  body,
+  // whichever fires first: user left, or 2 seconds passed
+  signal: AbortSignal.any([request.signal, AbortSignal.timeout(2000)]),
+});
+```
+
+Three calls in a row with 5 s timeouts can spend 15 s. Use one **deadline** for the whole request, created once and shared by every attempt, so nothing retries after the user has gone.
+
+## Retry it, or don't?
+
+Before any retry ask three things. Could it work next time? Is it safe to do twice? Did the server say when? A `Retry-After` header is the server's [minimum wait](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Retry-After).
+
+<Sort
+  title="Retry it or leave it?"
+  a="Retry"
+  b="Don't retry"
+  items={[
+    { text: "Connection reset on a GET", answer: "a", why: "Transient, and a GET is safe to repeat." },
+    { text: "400 Bad Request", answer: "b", why: "The same request fails the same way forever." },
+    { text: "429 with Retry-After: 30", answer: "a", why: "It will work, but wait at least 30 seconds." },
+    { text: "Timeout on POST /charge, no idempotency key", answer: "b", why: "You don't know if the charge happened. Retrying may charge twice." },
+    { text: "404 on a GET", answer: "b", why: "It isn't there, and waiting won't put it there." },
+    { text: "502 on a PUT", answer: "a", why: "PUT sets a value, so doing it twice leaves the same result." },
+  ]}
+/>
+
+The trap is the `POST` row. A timeout means "unknown", not "failed". [Idempotency](/advanced/failure/idempotency/) is how a `POST` becomes safe to retry.
+
+## When everyone retries together
+
+Exponential backoff (wait 100 ms, then 200, then 400) isn't enough. If a thousand clients fail at the same instant, they stay in step. We simulated 1000 clients against a server that answers 100 calls per 100 ms.
+
+<Replay
+  title="1000 clients, a server that answers 100 per window"
+  lanes={["Clients", "Server"]}
+  state="Still waiting"
+  steps={[
+    { lane: 0, text: "All 1000 call at the same moment", state: "1000" },
+    { lane: 1, text: "Answers 100, refuses 900", state: "900" },
+    { lane: 0, text: "All 900 wait the same 100 ms, then retry together", state: "900" },
+    { lane: 1, text: "Answers 100 again, refuses 800", state: "800", tone: "bad" },
+    { lane: 0, text: "All 800 wait 200 ms and arrive together", state: "800", tone: "bad" },
+    { lane: -1, text: "Every wave is a spike. Total time: 65 seconds.", state: "0", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "All 1000 call at the same moment", state: "1000" },
+    { lane: 1, text: "Answers 100, refuses 900", state: "900" },
+    { lane: 0, text: "Each picks a random wait, up to its cap", state: "900", tone: "good" },
+    { lane: 1, text: "Retries arrive spread out, not in a spike", state: "draining", tone: "good" },
+    { lane: -1, text: "Everyone served in 4.6 seconds, with fewer calls.", state: "0", tone: "good" },
+  ]}
+  labels={["No jitter", "Full jitter"]}
+/>
+
+The random part is called **jitter**: `sleep = random(0, min(cap, base * 2 ^ attempt))`, the "full jitter" from [AWS's own simulations](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/).
+
+<Bars
+  title="Calls the server received, same 1000 clients"
+  items={[
+    { label: "Retry every 100 ms", value: 5500, show: "5500", tone: "bad" },
+    { label: "Exponential, no jitter", value: 5500, show: "5500", tone: "bad" },
+    { label: "Exponential, full jitter", value: 3349, show: "3349", tone: "good" },
+  ]}
+  note="Seeded simulation. The fixed retry finishes fast only because the simulated server recovers instantly."
+/>
+
+<Story
+  who="Cloudflare"
+  when="12 September 2025"
+  stat="75 minutes"
+  statNote="of dashboard and API trouble"
+  href="https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/"
+  source="Cloudflare's postmortem"
+>
+
+A dashboard bug put an object that changes on every render into a React `useEffect` dependency list. The page called one internal API many times instead of once, and overloaded it. After a restart, every dashboard re-authenticated at once and knocked it over again. Their fix list includes random delays.
+
+</Story>
+
+## What agents get wrong
+
+They write one `withRetry` helper and a fixed one-second delay. Then they catch every error, including a 400, and wrap `POST`s. Then they add the same wrapper at the route, the service and the repository, because each file came from a separate prompt.
+
+<Prompt title="Audit outside calls">
+
+```text
+Find every call this codebase makes to something outside the process:
+fetch, payment, email, storage, AI, webhooks we send.
+
+For each, make a table: file, what it calls, timeout (or "none"), whether
+it retries, how many layers retry the same path, and whether it sends a
+POST without an idempotency key.
+
+Show me the table first. Then fix, in separate small commits:
+1. AbortSignal.timeout on every call that has none
+2. at most one retry layer per call path
+3. full jitter backoff, no retry on 4xx except 408 and 429
+Do not add a circuit breaker.
+```
+
+</Prompt>
+
+<Checklist id="adv-failure-timeouts-and-retries" title="Check yourself">
+
+- Every outside call in your app has a timeout well under your platform's own limit.
+- You can explain why a slow dependency fills worker slots faster than a dead one.
+- You counted the layers that retry on your busiest call path.
+- No `POST` that charges or sends is retried without an idempotency key.
+
+</Checklist>

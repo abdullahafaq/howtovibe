@@ -1,0 +1,224 @@
+---
+title: "Access control: the id you forgot to check"
+description: "Change one number in a URL and read someone else's data. Find that bug, fix it in the database, and test every role against every table."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Story from "../../../../components/Story.astro";
+import Spot from "../../../../components/Spot.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Bars from "../../../../components/Bars.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can spot a missing ownership check, write team security rules that don't loop or crawl, and test every role against every table." time="About 30 minutes" need="the basics row level security lesson, and a Postgres you can experiment on" />
+
+<Short>
+
+- **Signed in isn't allowed.** Check that this person may touch this row, every time an id arrives.
+- **Query as the user.** A server using the admin key skips every rule you wrote.
+- **Test every cell.** Run each role against each table and compare with a table a person wrote.
+</Short>
+
+<Story
+  who="First American Financial"
+  when="May 2019"
+  stat="885 million"
+  statNote="mortgage files open to anyone"
+  href="https://krebsonsecurity.com/2019/05/first-american-financial-corp-leaked-hundreds-of-millions-of-title-insurance-records/"
+  source="KrebsOnSecurity"
+>
+
+A buyer got a document link from the title company. They changed one number in it and saw a stranger's records. No login was needed, and the numbers counted up from 2003. The site went offline the day Krebs published.
+
+</Story>
+
+Your app is probably safer: users sign in. But a signed-in user changing one number is the same bug. It's called **IDOR** (insecure direct object reference). The client sends an id, and the server never asks whether this person may have it ([OWASP's name for it](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/) is broken object-level authorization).
+
+## Find the question nobody asked
+
+<Spot
+  title="This route checks that you're signed in. What does it forget?"
+  code={`
+  const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!);
+
+  export async function GET(req: Request, ctx: Ctx) {
+    await requireUser(req);
+    const { id } = await ctx.params;
+    const { data } = await admin.from("invoices").select("*").eq("id", id).single();
+    return Response.json(data);
+  }
+`}
+  line={6}
+  hint="Line 4 asks who you are. Which line decides whose invoice you get?"
+  why="It fetches invoice `id` for anyone signed in. And `admin` uses the secret key, which bypasses every row level security policy, so the database can't object either."
+/>
+
+## Ten seconds in the address bar
+
+<Replay
+  title="Bea changes 17 to 18"
+  lanes={["Bea", "Your server", "Database"]}
+  state="Bea sees"
+  labels={["Admin client", "User's client"]}
+  steps={[
+    { lane: 0, text: "Opens her invoice: `/invoices/17`", state: "hers" },
+    { lane: 1, text: "Checks she's signed in. She is.", state: "hers" },
+    { lane: 2, text: "Admin key: returns invoice 17", state: "hers" },
+    { lane: 0, text: "Edits the address to `/invoices/18`", state: "hers" },
+    { lane: 1, text: "Checks she's signed in. She is.", state: "hers" },
+    { lane: 2, text: "Admin key: returns invoice 18, which is Dan's", state: "Dan's", tone: "bad" },
+    { lane: -1, text: "Every number from 1 up is readable. Nothing logged an error.", state: "Dan's", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Edits the address to `/invoices/18`", state: "hers" },
+    { lane: 1, text: "Passes Bea's own token to the database", state: "hers" },
+    { lane: 2, text: "The policy says invoice 18 isn't hers", state: "hers", tone: "good" },
+    { lane: 2, text: "Returns no row", state: "hers", tone: "good" },
+    { lane: 1, text: "Answers 404, as if it doesn't exist", state: "hers", tone: "good" },
+    { lane: -1, text: "The database decided, not your route code.", state: "hers", tone: "good" },
+  ]}
+/>
+
+UUIDs instead of counting numbers only slow the guessing. Ids leak through emails and logs. A rule has to decide. Here's the fix:
+
+```ts
+const asUser = createClient(url, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  global: { headers: { Authorization: `Bearer ${user.accessToken}` } },
+});
+const { data } = await asUser.from("invoices").select("id, amount_cents").eq("id", id).maybeSingle();
+if (!data) return new Response("Not found", { status: 404 });
+```
+
+Send 404, not 403. A 403 confirms the invoice exists. [Supabase's secret key](https://supabase.com/docs/guides/api/api-keys) maps to a role with `BYPASSRLS`, which is why the first version had no safety net.
+
+## The policy that eats itself
+
+For team data, every row carries a `team_id`, and a `memberships` table says who's in which team. Now guard `memberships` itself.
+
+<Quiz
+  question="What happens when someone queries `memberships` with this policy?"
+  answers={[
+    { text: "They see only rows for their own teams", why: "That's the intent. But to run the policy, Postgres must read `memberships`, which runs the policy." },
+    { text: "Error: infinite recursion detected in policy", right: true, why: "The policy reads the table it guards, so Postgres loops until it gives up." },
+    { text: "They see nothing", why: "An empty result would at least be quiet. This one fails loudly." },
+  ]}
+>
+
+```sql
+create policy m_select on memberships for select to authenticated
+using (exists (select 1 from memberships m
+               where m.team_id = memberships.team_id
+                 and m.user_id = (select auth.uid())));
+```
+
+</Quiz>
+
+The way out is a **security definer** function: it runs with its owner's rights, so reading the table skips the policy ([Supabase docs](https://supabase.com/docs/guides/database/postgres/row-level-security)).
+
+```sql
+create function private.role_in(p_team uuid) returns team_role
+language sql stable security definer set search_path = '' as $$
+  select role from public.memberships
+  where team_id = p_team and user_id = (select auth.uid())
+$$;
+revoke all on function private.role_in(uuid) from public;
+grant execute on function private.role_in(uuid) to authenticated;
+```
+
+Three details matter. `set search_path = ''` stops lookalike tables. The `private` schema keeps it off your public API. The `revoke` limits who can call it.
+
+## Same answer, 50 times slower
+
+Don't reuse that function on big tables. We loaded 200,000 tasks across 1,000 teams on Postgres 17.12 and timed `count(*)` as a user in 7 teams.
+
+<Bars
+  title="Median time to count tasks as one user"
+  items={[
+    { label: "Function called per row", value: 358, show: "358 ms", tone: "bad" },
+    { label: "Subquery on memberships", value: 6.9, show: "6.9 ms", tone: "good" },
+  ]}
+  note="Median of 5 runs, embedded Postgres 17.12 on an M-series laptop. The subquery is `team_id in (select team_id from memberships where user_id = (select auth.uid()))`."
+/>
+
+Use the function on `memberships`, where it breaks the loop. Use the subquery on big tables. Check yours with `explain analyze`.
+
+## The leak a policy can't see
+
+A task has both `team_id` and `project_id`. A policy checking `team_id` accepted a task in team B that pointed at a project in team A. Make the database refuse it with a composite foreign key:
+
+```sql
+alter table projects add constraint projects_id_team_unique unique (id, team_id);
+alter table tasks add constraint tasks_project_same_team
+  foreign key (project_id, team_id) references projects(id, team_id);
+```
+
+## Try every cell
+
+You can't review your way to confidence. There are too many cells: each role, against each table, for each action. So make the machine try them all.
+
+Write the expected result as plain data, then connect as each role, try each action inside a transaction, roll back, and print any mismatch.
+
+```text
+actor      table        expected     actual
+member     tasks        select       select
+outsider   tasks        -            -
+outsider   rpc_rename   no           yes   <-- MISMATCH
+```
+
+Updates and deletes under row level security silently touch zero rows, so count rows, not errors. Our first run found the mismatch above. Can you spot why?
+
+<Spot
+  title="An outsider just renamed a project. Why?"
+  lang="sql"
+  code={`
+  r := private.role_in(team);
+  if r not in ('owner', 'admin', 'member') then
+    raise exception 'forbidden';
+  end if;
+  update public.projects set name = n where id = p;
+`}
+  line={2}
+  hint="What is `r` for someone who belongs to no team?"
+  why="It's `NULL`, and `NULL not in (...)` is `NULL`, not true, so the `if` never fires. Write `if coalesce(r in ('owner','admin','member'), false) is false` and unknown becomes a refusal."
+/>
+
+## Default to no
+
+- `revoke all` first, then grant each operation on purpose. A table with row level security on and no policy returns nothing.
+- Policies combine with OR, so one stray `using (true)` opens everything. `AS RESTRICTIVE` policies combine with AND ([Postgres docs](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)).
+- Views skip row level security by default. Check each one.
+
+Agents fix "permission denied" by switching to the secret key or adding `using (true)`. Tell them not to.
+
+<Prompt title="Write a permission matrix test">
+
+```text
+Read supabase/migrations. List every table, policy and security definer
+function. Then write tests/permissions.test.ts that:
+1. Makes one user per role, an outsider with no team, and an anonymous
+   client, on the LOCAL database only.
+2. Holds an expected table (role x table x action, plus each RPC) as
+   plain data, written from our product rules, not from the policies.
+3. For each cell, tries the action in a transaction, rolls back, and
+   prints expected vs actual.
+4. Fails if any public table has RLS off or is missing from the table.
+Run it. List mismatches and stop. Do not change any policy.
+```
+
+</Prompt>
+
+Read the expected table before the output. If you can't say why a cell is "yes", the product rule is unclear, and that's the real finding.
+
+<Checklist id="adv-security-access-control-at-depth" title="Check yourself">
+
+- You can explain why a signed-in check plus an admin client still allows IDOR.
+- Your membership policy doesn't loop, and big tables use a subquery.
+- Your matrix test runs in CI, and you watched it fail on a `using (true)` policy.
+- Every `security definer` function handles a `NULL` role.
+
+</Checklist>

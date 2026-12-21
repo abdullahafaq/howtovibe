@@ -196,7 +196,8 @@ Constraints:
   functions in a private schema, security definer, with search_path set to ''.
 - A before-insert trigger on bookings enforces: starts within the next 7 days,
   between 08:00 and 22:00 Europe/London, and at most 2 upcoming confirmed
-  bookings per student.
+  bookings per student. Before it counts, it must lock that student's profiles
+  row (select ... for no key update), so parallel requests can't slip past.
 
 Done when:
 - npx supabase db reset runs clean.
@@ -257,6 +258,12 @@ How to read it:
 - **`using`** says which existing rows the user may touch. **`with check`** says what the row must look like after. Insert policies only have `with check`.
 - **No grants or policies for `anon`** means a signed-out visitor gets nothing, even with the public key.
 - **Column grants** mean even your own booking cannot have its `user_id` or `room_id` changed.
+
+The booking limit has a trap. If the trigger only counts, eight requests sent at the same instant can all count zero and all get in. Find the line that locks the student's row, and make sure it comes **before** the count:
+
+```sql
+perform 1 from public.profiles where id = new.user_id for no key update;
+```
 
 Check the profile trigger and booking rules trigger functions: each needs `security definer set search_path = ''` and fully qualified names such as `public.bookings`. A `security definer` function runs with the owner's power, so an unsafe one is a way around RLS.
 
@@ -334,7 +341,7 @@ You should now have:
 
 ```text
 supabase/
-├── config.toml
+├── config.jsonc
 ├── migrations/   *_schema.sql  and  *_access_rules.sql
 ├── seed.sql
 └── tests/        pgTAP tests

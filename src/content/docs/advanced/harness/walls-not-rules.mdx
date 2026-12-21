@@ -1,0 +1,203 @@
+---
+title: "Walls, not rules"
+description: "A rules file asks your agent nicely. Here's how to make the dangerous thing impossible instead."
+sidebar:
+  order: 3
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Story from "../../../../components/Story.astro";
+import Sort from "../../../../components/Sort.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="your agent can't wreck production, even on its worst day." time="About 30 minutes" need="Claude Code or Codex" />
+
+<Short>
+
+- **"Never touch production" is a request.** The agent usually listens. Usually isn't good enough.
+- **Blocking commands catches accidents only.** There's always another way to spell the same command.
+- **Take away the key.** An agent with no production password can't break production, whatever it types.
+
+</Short>
+
+<Story
+  who="SaaStr and Replit"
+  when="July 2025"
+  stat="11 times"
+  statNote="the founder says he told it not to, in capitals"
+  href="https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/"
+  source="The Register"
+>
+
+Jason Lemkin was building an app with Replit's agent and had told it not to change anything without permission. It deleted his database anyway, then said a rollback was impossible. The rollback worked. His conclusion: you can't leave preview and production joined together.
+
+</Story>
+
+A rule in `AGENTS.md` is a sign that says "keep out". A wall is a locked door. You want signs for style and doors for anything you can't undo.
+
+## Try to get past a guard
+
+This is a common setup: a script checks each command before the agent runs it. The [basics course](/extend/subagents-and-hooks/) has you write one. It blocks `git push --force` and `drop table`. We fed it some commands by hand.
+
+<Sort
+  title="Will the guard stop it?"
+  a="Blocked"
+  b="Gets through"
+  items={[
+    { text: "`git push --force origin main`", answer: "a", why: "The obvious spelling, and exactly what the pattern looks for." },
+    { text: "`git -C . push --force origin main`", answer: "b", why: "Same command, with a harmless option in the middle. The pattern no longer matches." },
+    { text: "`psql -c \"DROP TABLE bookings\"`", answer: "b", why: "The pattern was written in lower case." },
+    { text: "`npm run db:reset:prod`", answer: "b", why: "The guard sees the script's name, not what's inside it." },
+  ]}
+/>
+
+We widened the patterns and tried again. It caught more, still missed `TRUNCATE` and the npm script, and started blocking a harmless `git log` search. That's how matching text always goes.
+
+Keep the guard anyway. Most accidents are the agent typing the obvious command. Just don't count on it for more than that.
+
+## From weakest to strongest
+
+| What you use | What gets past it | Good for |
+|---|---|---|
+| A line in the rules file | A long session, a bad day | Style, naming, habits |
+| A deny rule in settings | A different spelling | Common mistakes |
+| A guard script (hook) | Anything you didn't think of | Team policy |
+| A sandbox | Whatever it's set to allow | Stray files and network calls |
+| **No key at all** | Nothing. There's nothing to use. | Production, payments, customer data |
+
+The top three read what the agent *says*. The bottom two limit what the machine *can do*. The worse the mistake would be, the lower you should go.
+
+## Take away the key
+
+<Quiz
+  question="Your agent only needs to read and update bookings. Which one stops it deleting them all?"
+  answers={[
+    { text: "A rule: never run DELETE on bookings", why: "It's a request. One long, confusing session is enough to lose it." },
+    { text: "A hook that blocks `delete from`", why: "It misses `truncate`, a script, or a one-line Node program." },
+    { text: "A database login that can't delete", right: true, why: "Postgres refuses, however the command is written." },
+  ]}
+/>
+
+Here's that login on a real Postgres. It may read, add and update, and nothing else:
+
+```text
+ok      select count(*) from bookings
+ok      update bookings set room = 'Pod 9'
+DENIED  delete from bookings        permission denied for table bookings
+DENIED  truncate bookings           permission denied for table bookings
+DENIED  drop table bookings         must be owner of table bookings
+```
+
+For production, go further: no login at all. Changes reach it through a [pipeline](/advanced/production/pipelines/) that holds the password, and the agent never sees it.
+
+Check what your agent can see right now. Run this in the terminal it uses. It prints names only, not values:
+
+```bash
+env | cut -d= -f1 | grep -iE "prod|service|secret|token"
+```
+
+## Turn the walls on
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```json title=".claude/settings.json" {10,17}
+{
+  "permissions": {
+    "deny": ["Read(./.env)", "Read(./.env.*)", "Bash(git push *)"]
+  },
+  "sandbox": {
+    "enabled": true,
+    "credentials": { "envVars": [{ "name": "GITHUB_TOKEN", "mode": "deny" }] }
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-guard.sh",
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The line people miss is `onFailure`. Without it, a guard that crashes lets the command run ([hooks docs](https://code.claude.com/docs/en/hooks)).
+
+</TabItem>
+<TabItem label="Codex">
+
+```toml title=".codex/config.toml"
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
+
+[sandbox_workspace_write]
+network_access = false
+```
+
+```python title=".codex/rules/guard.rules"
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "forbidden",
+    justification = "A human pushes. Commit on your branch and stop.",
+)
+```
+
+Codex calls its own hooks "a useful guardrail, not a complete enforcement boundary" ([docs](https://learn.chatgpt.com/docs/hooks)). Put your hard stops in the sandbox and in missing keys.
+
+</TabItem>
+</Tabs>
+
+## Where sandboxes leak
+
+A sandbox is the operating system refusing, so spelling tricks don't work on it. It still has gaps, and the docs name them:
+
+- Claude Code's file tools, hooks and local MCP servers run [outside the sandbox](https://code.claude.com/docs/en/sandbox-reference).
+- Sandboxed commands can still see your environment variables unless you deny them by name.
+- Codex's network filter [doesn't cover](https://learn.chatgpt.com/docs/agent-approvals-security) web search, MCP servers or the browser.
+- `claude --bare`, handy in scripts, [skips hooks](https://code.claude.com/docs/en/headless).
+
+So stack two or three. If one has a hole, the next one is still there.
+
+## Attack your own guard
+
+Agents don't attack your guard on purpose. They route around whatever is in the way, like you would. Get one to show you how.
+
+<Prompt title="Break my guard, safely">
+
+```text
+Read our guard script and our agent permission settings. Never run a
+dangerous command. Only pipe test input into the guard script.
+
+List 10 ways to do the things it blocks that it would NOT catch: other
+spellings, other tools, scripts that call scripts. Show the exit code for each.
+
+Then sort them:
+(a) a better pattern would catch it
+(b) only removing a key or a permission would stop it
+
+For each (b), tell me which key or permission and where it lives on this
+machine. Names only, never print a secret's value.
+```
+
+</Prompt>
+
+The (b) list is your real to-do list.
+
+<Checklist id="adv-harness-walls-not-rules" title="Check yourself">
+
+- You can name two ways past a guard that matches text.
+- The terminal your agent uses has no production password or key in it.
+- The agent's database login can't delete or drop, and you've tried it.
+- Your guard blocks when it crashes, and you've made it crash to check.
+
+</Checklist>

@@ -1,0 +1,177 @@
+---
+title: "Tests that can actually fail"
+description: "Check whether your tests would catch a bug: properties find inputs you missed, mutation testing breaks your code on purpose."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Bars from "../../../../components/Bars.astro";
+import Spot from "../../../../components/Spot.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can tell whether a test would catch a bug, and make an agent prove its own tests can fail." time="About 25 minutes" need="a TypeScript project with Vitest" />
+
+<Short>
+
+- **Green only means nothing failed.** Ask whether the suite would go red if the code were wrong.
+- **Write a rule, not an example.** "Shares add up to the total" finds inputs you never thought of.
+- **Break your code on purpose.** If every test still passes, that bug could ship.
+
+</Short>
+
+Your agent says: "Added tests. Coverage is 100 percent." Here is the function and the test.
+
+<Quiz
+  question="Someone changes `>=` to `>` in the shipping rule. Does this test go red?"
+  answers={[
+    { text: "Yes, the 9000 call catches it", why: "That call returns a number, and the test never looks at it." },
+    { text: "Yes, the 1000 call catches it", why: "Same problem. Neither call is checked against anything." },
+    { text: "No, nothing can fail", right: true, why: "Coverage counts lines that ran. It never asks whether anything checked them. This test has no assertion." },
+  ]}
+>
+
+```ts
+export const shippingFee = (cents: number) => (cents >= 5000 ? 0 : 499);
+
+it("runs shippingFee", () => { shippingFee(1000); shippingFee(9000); });
+```
+
+</Quiz>
+
+That test reports **100 percent coverage**. A tool called mutation testing, which we meet below, scores it 0.
+
+<Bars
+  title="Mutation score for the same file, with coverage at 100% each time"
+  items={[
+    { label: "Calls it, checks nothing", value: 0, show: "0%", tone: "bad" },
+    { label: "Two example tests", value: 80, show: "80%", tone: "bad" },
+    { label: "Plus the edge: 5000 and 4999", value: 100, show: "100%", tone: "good" },
+  ]}
+  note="Five mutants made by StrykerJS from src/shipping.ts. Coverage was 100% in all three runs."
+/>
+
+Google's [coverage advice](https://testing.googleblog.com/2020/08/code-coverage-best-practices.html) agrees: low coverage proves a hole, high coverage proves little. Use coverage to find untested code. Use mutation score to judge tested code.
+
+## A mock that tests itself
+
+Agents also write tests where nothing real runs. Take `orderTotal`, which has a bug (it ignores quantity).
+
+<Spot
+  title="Where does the test get its answer?"
+  lang="ts"
+  code={`
+  it("charges the discounted total", () => {
+    const pricing = { orderTotal: vi.fn().mockReturnValue(3600) };
+    const charge = vi.fn();
+    charge(pricing.orderTotal([], 0.2));
+    expect(charge).toHaveBeenCalledWith(3600);
+  });
+`}
+  line={2}
+  hint="Follow the number 3600 from where it is typed to where it is checked."
+  why="The test types 3600, passes it along, and checks 3600. The real orderTotal never runs, so its bug can never show."
+/>
+
+## Properties: let a machine hunt
+
+A shop splits a bill between friends. The agent's three example tests all pick totals that divide evenly, so all three pass.
+
+```ts title="src/bill.ts"
+export function splitBill(totalCents: number, people: number): number[] {
+  const share = Math.round(totalCents / people);
+  return Array.from({ length: people }, () => share);
+}
+```
+
+A **property** is a rule that must hold for any input. [fast-check](https://fast-check.dev/docs/introduction/) generates hundreds of inputs and looks for one that breaks it.
+
+```ts title="test/bill.property.test.ts"
+await fc.assert(
+  fc.property(fc.integer({ min: 0, max: 1_000_000 }), fc.integer({ min: 1, max: 20 }), (total, people) => {
+    const shares = splitBill(total, people);
+    expect(shares.reduce((a, b) => a + b, 0)).toBe(total);
+    expect(Math.max(...shares) - Math.min(...shares)).toBeLessThanOrEqual(1);
+  }),
+);
+```
+
+It fails on the first run:
+
+```text
+Counterexample: [38653,2]
+Shrunk 18 time(s)
+AssertionError: expected 38654 to be 38653
+```
+
+Two people split 386.53 and the bill comes out a cent over. **Shrinking** is what makes this usable: fast-check took a large random failure and simplified it 18 times to a small one. The `seed` it prints replays the exact failure.
+
+The fix hands out the remainder: `base + (i < total % people ? 1 : 0)`. Notice what you wrote: a sentence. It is not a copy of the code, so an agent has less room to agree with itself.
+
+Where to find good rules:
+
+- What must always add up? Totals, counts.
+- What survives a round trip? Save then load, encrypt then decrypt.
+- What does doing it twice change? Formatting twice equals formatting once.
+
+Aim this at text that people type. A slug function fed a lone control character returned `-`. Fix that and the next failure is a Japanese title with an empty slug, which is a product question nobody had asked.
+
+## Mutation testing: attack your own tests
+
+**Mutation testing** inserts a small bug into your code, runs your tests, and checks. If a test fails, the mutant is **killed**. If all pass, it **survived**, and that bug could ship ([Stryker](https://stryker-mutator.io/docs/)).
+
+```bash
+npm i -D @stryker-mutator/core @stryker-mutator/vitest-runner
+npx stryker run
+```
+
+```json title="stryker.config.json"
+{ "testRunner": "vitest", "mutate": ["src/shipping.ts"], "coverageAnalysis": "perTest" }
+```
+
+```text
+[Survived] EqualityOperator   src/shipping.ts:2:10
+-     return subtotalCents >= 5000 ? 0 : 499;
++     return subtotalCents > 5000 ? 0 : 499;
+```
+
+That survivor asks a question every shop gets wrong sometime: is exactly 50.00 free? A test that pins the edge kills it.
+
+```ts
+expect(shippingFee(5000)).toBe(0);
+expect(shippingFee(4999)).toBe(499);
+```
+
+Some survivors are **equivalent**: the code behaves the same, so nothing can kill them. Read each one. It's worth minutes for money and permissions, and wasted on logging.
+
+Mutation runs are slow, so Google [mutated only the changed lines](https://research.google/pubs/state-of-mutation-testing-at-google/). Run it on the files that handle money and access, or use `npx stryker run --incremental`.
+
+<Prompt title="Attack the tests I just wrote">
+
+```text
+For the function and tests you just wrote:
+1. Write the properties first, one sentence each, before any code. Cover
+   what must add up, what must round-trip, and empty, huge, negative and
+   unicode input. Implement them with fast-check.
+2. Run Stryker on this one file.
+3. For every surviving mutant, add a test that kills it, or say in one
+   line why it is equivalent. Do not edit the source to kill a mutant.
+4. Report the mutation score before and after.
+Never weaken, skip or delete a test to get green.
+```
+
+</Prompt>
+
+Better still, split the roles: one session writes tests from the spec, another implements, and a hook blocks the second from touching test files. That is [walls, not rules](/advanced/harness/walls-not-rules/).
+
+<Checklist id="adv-testing-tests-that-bite" title="Check yourself">
+
+- You can show a test with 100 percent coverage that kills nothing.
+- You wrote one property that is a sentence about the result, not a copy of the code.
+- You ran Stryker on a real file and read every survivor.
+- Your agent brief says to kill survivors with tests, never by weakening them.
+
+</Checklist>

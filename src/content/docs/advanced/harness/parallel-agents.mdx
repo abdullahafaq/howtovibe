@@ -1,0 +1,149 @@
+---
+title: "Parallel agents without collisions"
+description: "Two agents can each pass every check and still break main. How to split work, isolate ports and databases, and merge safely."
+sidebar:
+  order: 6
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can run two or three agents side by side, merge their work safely, and tell when one agent would be faster." time="About 25 minutes" need="git, Node, a local Postgres, and Claude Code or Codex" />
+
+<Short>
+
+- **Run the full check after every single merge.** Two branches can each pass and still break `main`.
+- **Give each worktree its own port and database.** A worktree isolates files and nothing else.
+- **Run no more agents than you can review.** For most people that's two or three.
+
+</Short>
+
+Agent A renames `total` to `subtotal`. Agent B adds refunds, and its new file calls `total`. Each passes its own checks. Git is happy. Watch what lands on `main`.
+
+<Replay
+  title="Two green branches, one red main"
+  lanes={["Agent A", "Agent B", "main"]}
+  state="main is"
+  steps={[
+    { lane: 0, text: "Renames `total` to `subtotal`. Checks pass.", state: "ok" },
+    { lane: 1, text: "Adds `refund.ts`, which calls `total`. Checks pass.", state: "ok" },
+    { lane: 2, text: "Merges A. Clean.", state: "ok" },
+    { lane: 2, text: "Merges B. Git says: clean, no conflict.", state: "ok?" },
+    { lane: 2, text: "Runs `tsc`: no exported member `total`.", state: "broken", tone: "bad" },
+    { lane: -1, text: "Git merges text. The two edits never touched the same lines.", state: "broken", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Renames `total` to `subtotal`. Checks pass.", state: "ok" },
+    { lane: 1, text: "Adds `refund.ts`, which calls `total`. Checks pass.", state: "ok" },
+    { lane: 2, text: "Merges A. Runs the full check. Green.", state: "ok", tone: "good" },
+    { lane: 1, text: "Updates with `main`. Its own check now fails.", state: "ok", tone: "good" },
+    { lane: 1, text: "Fixes the call to `subtotal`. Merges. Full check passes.", state: "ok", tone: "good" },
+    { lane: -1, text: "Merge one at a time. Update, check, then merge the next.", state: "ok", tone: "good" },
+  ]}
+/>
+
+We reproduced this in a scratch repo. Both merges were clean, and `tsc` on `main` printed `Module './cart' has no exported member 'total'`. More agents means more pairs that can collide in meaning without colliding in text.
+
+## What a worktree isolates
+
+A **git worktree** is a second folder with its own branch, sharing one repository. Git won't check out the same branch in two of them. That's file isolation, and only that.
+
+| Thing | In a new worktree | What to do |
+|---|---|---|
+| Files, branch | Its own copy | Nothing |
+| `.env.local` | Missing | List it in `.worktreeinclude` |
+| `node_modules` | Missing | Install in each |
+| Dev server port | Shared | Give each its own |
+| Local database | Shared | One per worktree |
+
+Claude Code ([docs](https://code.claude.com/docs/en/worktrees)) and Codex ([docs](https://learn.chatgpt.com/docs/environments/git-worktrees)) both read `.worktreeinclude`. Keep development values only in it. For ports and databases, do what [OpenAI's Codex team did](https://openai.com/index/harness-engineering/): make the app able to start on its own in every worktree.
+
+Two agents on port 3000 means one talks to the other's server. Two agents on one database means one agent's half-applied migration is the other's mystery. This excerpt derives a stable port and database name from the worktree's path:
+
+```js title="scripts/worktree-env.mjs (excerpt)"
+const hash = createHash("sha256").update(root).digest("hex");
+const slug = basename(root).toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 30);
+// Postgres names max out at 63 bytes. The hash keeps them unique after trimming.
+const dbName = `app_${slug}_${hash.slice(0, 6)}`;
+
+let port = 3100 + (parseInt(hash.slice(0, 8), 16) % 900);
+while (!(await isFree(port))) port = port >= 3999 ? 3100 : port + 1;
+
+if (!exists.rowCount) await admin.query(`create database ${dbName}`);
+writeFileSync(join(root, ".env.local"),
+  [...kept, `PORT=${port}`, `DATABASE_URL=${url}`, ""].join("\n"));
+```
+
+On Postgres 17, from two worktrees of one repo, it printed `port 3757, database app_wta_2231dc` and `port 3739, database app_wtb_de8671`. Each saw only its own rows. Running it twice gave the same answer, so it's safe in a setup hook.
+
+## Split it, or keep it in one agent
+
+<Sort
+  title="Parallel agents, or one?"
+  a="Split it"
+  b="One agent"
+  items={[
+    { text: "Ten failing tests in ten different files", answer: "a", why: "Independent work. Each agent takes a different test." },
+    { text: "Renaming a type used everywhere", answer: "b", why: "It touches everything. Anyone else editing meanwhile will collide." },
+    { text: "A debugging hunt where each clue changes the plan", answer: "b", why: "Three agents would chase three plans from the same clue." },
+    { text: "An audit or research that only reads", answer: "a", why: "Reading can't collide. This is the safest thing to parallelise." },
+    { text: "Two features that both need a new table", answer: "b", why: "One agent should own the schema. Migrations are serial." },
+    { text: "One agent writing tests for code another has finished", answer: "a", why: "Different files, and the code under test is stable." },
+  ]}
+/>
+
+If two agents must meet at an interface, write it first, as types or an API shape, and merge it before either starts. Then they build against something real.
+
+<Story
+  who="Anthropic"
+  when="February 2026"
+  stat="16 agents"
+  statNote="one compiler, nearly 2,000 sessions"
+  href="https://www.anthropic.com/research/building-c-compiler"
+  source="Nicholas Carlini's write-up"
+>
+
+Sixteen Claude agents wrote a C compiler in Rust for just under $20,000. Each locked a task by writing a file into `current_tasks/` first. On one giant task they all hit the same bug, until GCC served as a known-good oracle. Parallel work needs small, separate failures.
+
+</Story>
+
+## Merge order, and the orchestration tax
+
+Merge the branch others depend on first, and migrations before the code that uses them. After each merge, update the remaining branches and rerun the check.
+
+Addy Osmani calls the real limit [the orchestration tax](https://addyosmani.com/blog/orchestration-tax/). Starting an agent is cheap, but closing the loop on what it returns takes you. Scale agents to your review rate. Mitchell Hashimoto says [one background agent for 10 to 20 percent of a day](https://mitchellh.com/writing/my-ai-adoption-journey) is where they're effective.
+
+**Rule of thumb:** if you haven't read the last agent's work yet, don't start another.
+
+## Plan the split
+
+<Prompt title="Split this work for parallel agents">
+
+```text
+I want to build <feature> with up to three agents in separate git worktrees.
+Don't build anything yet.
+
+1. For each agent: the folder it owns, the files it may touch, and the
+   tests that tell it it's done.
+2. List shared files nobody edits in parallel (migrations, shared types,
+   config, lockfile) and which single agent owns each.
+3. Write the shared interface as types or an API shape, to merge FIRST.
+4. Give a merge order and the exact check to run after each merge.
+5. Tell me honestly if one agent would be faster, and why.
+```
+
+</Prompt>
+
+<Checklist id="adv-harness-parallel-agents" title="Check yourself">
+
+- You can explain how two passing branches break `main`, and what you run after every merge.
+- Each worktree has its own port and database, and you've seen two of them not interfere.
+- You know which files only one agent may touch at a time.
+- You've named a number of agents you won't exceed.
+
+</Checklist>

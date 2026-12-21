@@ -1,0 +1,157 @@
+---
+title: "Evals: tests for things that vary"
+description: "Build a small eval from real inputs, know how far a score can be trusted, and block bad prompt changes before customers see them."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can build a small eval from real inputs, say how far its score can be trusted, and block a bad change in CI." time="About 25 minutes" need="one place in your app where a model makes a decision" />
+
+<Short>
+
+- **20 cases give a range, not a number.** A 90% score can really be 70% or 97%.
+- **Start by reading, not building.** Read 30 real outputs, sort the failures into piles, fix the biggest pile.
+- **Count a case as passed only if every run passes.** One lucky run proves nothing.
+
+</Short>
+
+Tuesday: your email router sends some "chargeback" messages to the refund queue. You add one line about chargebacks to the prompt. You try five emails and all of them route correctly, so you ship.
+
+Thursday: "where is my parcel, I'll dispute this" goes to refunds. Your line made the model read any dispute as a refund. Nobody can say how many emails were hit, because nobody measured before.
+
+An **eval** is a test whose answer key is a score. You run the model over a fixed set of inputs, mark each output pass or fail, and read the rate.
+
+## A score has an error bar
+
+Say 18 of 20 cases pass. Move the sliders and watch the range.
+
+<Dial kind="evals" />
+
+That range is a [Wilson interval](https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval). Even a perfect score hides it: 20 of 20 is consistent with a true rate of 84%, and 50 of 50 with 93%.
+
+## Did prompt B win?
+
+<Quiz
+  question="Prompt A passes 18 of 20 cases. Prompt B passes 19 of 20. What do you know?"
+  answers={[
+    { text: "B is better. It passed more.", why: "It passed one more case. At 20 cases, 19 could be anywhere from 76% to 99%, and 18 from 70% to 97%." },
+    { text: "Run each three times and average", why: "That smooths the model's randomness. It adds no cases, and the cases are what limit you." },
+    { text: "Nothing yet. One case separates them.", right: true, why: "Ranges that overlap this much mean a coin flip could do it. Telling 80% from 90% takes about 200 cases per prompt." },
+  ]}
+/>
+
+Cheaper trick: run both prompts on the **same** cases and count only where they disagree. If B fixes 8 and breaks 2, an exact sign test gives p = 0.11. Still not convincing.
+
+## Read before you build
+
+Teams reach for a framework first. [Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/) say to spend 30 minutes reading 20 to 50 real outputs instead. Note each problem, sort the notes into piles, count.
+
+| Pile (example, 40 emails) | Count | What it means |
+|---|---|---|
+| Dispute words read as a refund | 9 | A prompt problem you can measure |
+| Order number taken from the wrong place | 6 | Not a model problem. Use a regex |
+| Non-English message sorted as `other` | 4 | Add examples to the set |
+
+Fix the biggest pile, not the most interesting one. Let one person's judgement be the answer key.
+
+## Twenty real cases is a start
+
+Anthropic suggests [20 to 50 simple tasks drawn from real failures](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) to begin. Here is what a few look like, after three runs each:
+
+| Email (cleaned) | Want | Passed of 3 | Why it's here |
+|---|---|---|---|
+| "where is my parcel, I'll dispute this" | shipping | 1 | Thursday's bug. **Blocking** |
+| "i want my money back!!" | refund | 3 | The plain case |
+| "Bestellung 4817 nie angekommen" | shipping | 2 | Non-English |
+| "thanks, all good" | other | 3 | Should stay quiet |
+
+Keep the typos, strip the names. Mark the expensive misses as blocking. Never change a label to raise a score.
+
+## One run proves nothing
+
+The same input can get different answers. [Anthropic's two measures](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents) are `pass@k`, the chance at least one of k tries works, and `pass^k`, the chance all k work. Take a router that's right 75% of the time per try:
+
+| Tries (k) | pass@k | pass^k |
+|---|---|---|
+| 1 | 75% | 75% |
+| 3 | 98% | 42% |
+| 10 | 100% | 6% |
+
+A customer sees one answer, so `pass^k` is the honest number. The runner counts a case as passed only when every run passes.
+
+```ts title="evals/runner.ts"
+for (const c of cases) {
+  let passes = 0;
+  for (let i = 0; i < runs; i++) {
+    const got = await classify(c.text).catch(() => null); // a crash is a fail
+    if (got === c.want) passes++;                          // code grader: exact match
+  }
+  out.push({ id: c.id, blocking: c.blocking ?? false, passes, runs });
+}
+```
+
+## Block the bad change
+
+The gate compares this run to a saved baseline. It fails on a broken blocking case or a rate under your floor.
+
+```ts title="evals/gate.ts"
+for (const r of next) {
+  const was = baseById.get(r.id);
+  const ok = r.passes === r.runs;                  // pass^k: every run must pass
+  const wasOk = was ? was.passes === was.runs : ok;
+  if (ok && !wasOk) fixed++;
+  if (!ok && wasOk) {
+    broke++;
+    if (r.blocking) problems.push(`blocking case broke: ${r.id}`);
+  }
+}
+const rate = next.filter((r) => r.passes === r.runs).length / next.length;
+if (rate < floor) problems.push(`pass rate under the floor of ${floor * 100}%`);
+```
+
+On ten cases where one blocking case went from 3 of 3 to 2 of 3, this fails with `blocking case broke: c1`, though the overall rate was 90%. An average would have hidden it.
+
+In CI, give the job its own API key with its own spending limit. Skip fork pull requests with `if: github.event.pull_request.head.repo.full_name == github.repository`. [GitHub doesn't pass secrets to forks](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions) anyway.
+
+## A model judge needs its own test
+
+"Is this reply polite?" has no regex, so a second model can grade it. Now you have two things to test.
+
+Picture 40 hand-labelled outputs. The judge agrees with the human on 80%. But of the 15 outputs the human called bad, the judge passed 5. A third of bad answers sail through. Measure that rate separately from agreement, then read the five misses.
+
+## Start your own
+
+<Prompt title="Start an eval from real data">
+
+```text
+Find the one model call in this repo that makes a decision (a label, a route,
+an extraction).
+1. Create evals/cases.json with 20 cases from real inputs I'll paste. Ask me
+   for them. Each needs: id, input, expected output, one-line reason.
+   Mark at most 3 as blocking.
+2. Write evals/runner.ts: run each case 3 times against the real classify
+   function. A case passes only if all 3 pass. Exact-match grading.
+3. Add `npm run eval`, separate from `npm test`.
+4. Run it once and show me the failures, grouped by what they share.
+Don't change the prompt. I want the baseline first.
+```
+
+</Prompt>
+
+Then read every failing output yourself, one line each, before you touch the prompt.
+
+<Checklist id="adv-ai-evals" title="Check yourself">
+
+- You can explain why 20 out of 20 isn't 100%, with a number.
+- Your cases came from real inputs, each with a reason written beside it.
+- A case passes only if all runs pass, and at least one case is blocking.
+- If you use a model judge, you know how many bad outputs it lets through.
+
+</Checklist>

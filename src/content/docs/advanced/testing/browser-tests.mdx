@@ -1,0 +1,183 @@
+---
+title: "Browser tests that stay green"
+description: "Write one Playwright test with two people and a real sign-in email, with no waits, and read a trace when it fails."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Spot from "../../../../components/Spot.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can write a browser test with two signed-in people that never sleeps, and open a trace when it goes red." time="About 25 minutes" need="a web app with sign-in, and Node" />
+
+<Short>
+
+- **Never write a sleep.** Assert on what the screen will say, and let the test retry until it does.
+- **Find things by role and name.** If the test can't find a button that way, a screen reader can't either.
+- **Give every test its own data.** Fresh emails and fresh rows, so parallel runs never share a seat.
+
+</Short>
+
+Your test clicks Join, waits three seconds, then reads the page. It passes on your laptop. In CI the page needs 3.4 seconds, and the test goes red.
+
+<Replay
+  title="A click, a wait, and a slow CI machine"
+  lanes={["Test", "Page"]}
+  state="Page says"
+  steps={[
+    { lane: 0, text: "Clicks Join pod", state: "Idle" },
+    { lane: 1, text: "Asks the server. CI is slow today.", state: "Loading" },
+    { lane: 0, text: "Sleeps 3 seconds, as written", state: "Loading" },
+    { lane: 0, text: "Reads the status once", state: "Loading", tone: "bad" },
+    { lane: 1, text: "Server answers at 3.4 seconds", state: "Seat", tone: "bad" },
+    { lane: -1, text: "Red. Re-run it and it passes. Nothing was wrong.", state: "Seat", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Clicks Join pod", state: "Idle" },
+    { lane: 0, text: "Asserts the status says \"You have a seat\"", state: "Idle" },
+    { lane: 1, text: "Still loading. The assertion checks again.", state: "Loading" },
+    { lane: 1, text: "Server answers at 3.4 seconds", state: "Seat" },
+    { lane: 0, text: "The next check matches", state: "Seat", tone: "good" },
+    { lane: -1, text: "Green, as fast as the page allows. Gives up at 5 seconds.", state: "Seat", tone: "good" },
+  ]}
+  labels={["Fixed sleep", "Web-first"]}
+/>
+
+`expect(locator).toHaveText(...)` is a **web-first assertion**. It re-checks until the text matches or 5 seconds pass.
+
+Bigger tests flake more. At Google, [0.5% of small tests, 1.6% of medium and 14% of large](https://testing.googleblog.com/2017/04/where-do-our-flaky-tests-come-from.html) were flaky in a week. So write few browser tests, and build each so it can't flake for silly reasons.
+
+## What an agent writes first
+
+<Spot
+  title="Three habits in one test"
+  lang="ts"
+  code={`
+  test("join the pod", async ({ page }) => {
+    await page.goto("/pods");
+    await page.click(".btn-primary:nth-child(2)");
+    await page.waitForTimeout(3000);
+    const text = await page.locator("#status").innerText();
+    expect(text).toBe("You have a seat");
+  });
+`}
+  line={[3, 4, 5]}
+  hint="Look for what breaks when the layout changes, and what breaks when the server is slow."
+  why="Line 3 finds the button by its position, so any layout change breaks it. Line 4 is a fixed wait. Line 5 reads the text once, so it is never retried."
+/>
+
+The fix is the version a person would describe out loud.
+
+```ts
+await pod.getByRole("button", { name: "Join pod" }).click();
+await expect(pod.getByRole("status")).toHaveText("You have a seat");
+```
+
+[Playwright's own advice](https://playwright.dev/docs/best-practices) is to prefer what users see over CSS. A role locator reads the same accessibility tree a screen reader reads. When a locator is hard to write, fix the page, not the test.
+
+## Two people, one test
+
+A **browser context** is a clean profile with its own cookies, like a private window. They are cheap, so one test can hold two signed-in people ([docs](https://playwright.dev/docs/browser-contexts)). Here Amina takes the last seat, Ben waits, Amina cancels, and Ben should get it.
+
+```ts title="e2e/waitlist.spec.ts"
+const run = crypto.randomUUID().slice(0, 8); // fresh data every run
+const amina = await (await browser.newContext()).newPage();
+const ben = await (await browser.newContext()).newPage();
+await signIn(amina, `amina+${run}@example.com`);
+await signIn(ben, `ben+${run}@example.com`);
+await amina.goto(`/pods?pod=${run}`); // this test's own pod
+await ben.goto(`/pods?pod=${run}`);
+
+const aminaPod = amina.getByRole("region", { name: "Pod A" });
+const benPod = ben.getByRole("region", { name: "Pod A" });
+await aminaPod.getByRole("button", { name: "Join pod" }).click();
+await expect(benPod.getByRole("status")).toHaveText("Full");
+await benPod.getByRole("button", { name: "Join waitlist" }).click();
+await aminaPod.getByRole("button", { name: "Cancel my seat" }).click();
+// Ben never reloads. His page polls, and the assertion waits.
+await expect(benPod.getByRole("status")).toHaveText("You have a seat");
+```
+
+The whole test ran in about 1.2 seconds. No `sleep` anywhere.
+
+## Sign in through a real email
+
+Magic links are easy to test. Supabase's local stack catches every email in [Mailpit](https://mailpit.axllent.org/docs/api-v1/), which has a small HTTP API ([Supabase docs](https://supabase.com/docs/guides/local-development/cli/testing-and-linting)). The test asks for a link, finds the email, and follows it.
+
+```ts title="e2e/sign-in.ts (the middle)"
+await expect
+  .poll(async () => {
+    const res = await page.request.get(`${MAIL}/api/v1/search`, {
+      params: { query: `to:"${email}"` },
+    });
+    id = (await res.json()).messages?.[0]?.ID ?? "";
+    return id;
+  })
+  .not.toBe("");
+```
+
+`expect.poll` keeps asking until the email arrives.
+
+<Quiz
+  question="Two tests run in parallel. Each reads the latest email in the catcher. What happens?"
+  answers={[
+    { text: "Each gets its own link", why: "Only if the emails arrive in a perfect order. Parallel tests don't promise that." },
+    { text: "It always fails", why: "It fails sometimes, which is worse. A failure that comes and goes is a flaky test." },
+    { text: "Sometimes one signs in as the other", right: true, why: "Latest means whoever's email landed last. Search by recipient and the problem cannot happen." },
+  ]}
+/>
+
+## When it goes red
+
+Break the app on purpose, so cancelling no longer promotes Ben, and the failure explains itself:
+
+```text
+Expected: "You have a seat"
+Received: "1 seat left"
+Timeout:  5000ms
+Call log:
+  2 × locator resolved to <p id="status" role="status">You are on the waitlist</p>
+  12 × locator resolved to <p id="status" role="status">1 seat left</p>
+```
+
+The call log shows what the page said, in order. For more, keep a **trace**: a recording of every action, page snapshot and network request.
+
+Set `trace: "on-first-retry"` and it records only failures. Ours was about 200 KB. Open it with `npx playwright show-trace trace.zip`, or [download it from CI](https://playwright.dev/docs/trace-viewer-intro). A CI-only failure takes an hour to guess at and a minute to read.
+
+:::caution[Don't hide the flake]
+`retries: 2` in CI makes red go away, but Playwright still labels a pass-on-retry "flaky". Treat that label as a bug.
+:::
+
+<Prompt title="Write one two-person journey test">
+
+```text
+Look at the real pages in the running app before you write any locator.
+Write e2e/<journey>.spec.ts with ONE test for our most important journey
+between two people, using two browser contexts.
+
+- Locators: getByRole, getByLabel, getByText only. If an element can't be
+  found that way, tell me and fix the page.
+- No waitForTimeout. Web-first assertions and expect.poll only.
+- Sign in through the local mail catcher. Search by recipient.
+- New email addresses and new data on every run.
+- Do not raise retries. Do not use test.only.
+
+Done when it passes 5 times with --repeat-each=5, and you have shown me
+three deliberate breaks of the app that each fail with a clear message.
+```
+
+</Prompt>
+
+<Checklist id="adv-testing-browser-tests" title="Check yourself">
+
+- One test uses two browser contexts and checks what one person's action does to the other's screen.
+- Your e2e folder has no `waitForTimeout` and no value read once and compared.
+- Sign-in goes through a mail catcher, searched by recipient.
+- You broke the app on purpose, saw a clear failure, and opened a trace.
+
+</Checklist>

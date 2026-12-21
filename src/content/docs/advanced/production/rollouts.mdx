@@ -1,0 +1,160 @@
+---
+title: "Deploy is not release"
+description: "Put code live without showing it to anyone, grow the audience in steps, and know what a rollback can't undo."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can ship risky code to a few users first, say what each step can and can't prove, and undo it in seconds." time="About 25 minutes" need="a deploy pipeline you trust" />
+
+<Short>
+
+- **Deploying is code on servers. Releasing is users running it.** Do them at different times, so a bad release is a flag flip.
+- **A small rollout only catches loud failures.** With 50 users and no errors, the real error rate could still be 5.8%.
+- **Rollback undoes code, never data.** Flip the flag, roll back the code, then fix the data. In that order.
+
+</Short>
+
+You deploy at 14:00. By 14:01 every user is running the new checkout, and it has a bug. The deploy took one minute. The cleanup will take a day.
+
+**Deploying** puts code on servers. **Releasing** lets users run it. If you do both in one step, you get one chance per change. Slide the dial to see what a small first step buys you.
+
+<Dial kind="canary" />
+
+## Two versions, live at once
+
+A deploy isn't instant. For a few minutes, old and new servers answer requests side by side. Anything you change in the database has to work for both.
+
+<Replay
+  title="Renaming a column during a deploy"
+  lanes={["Old servers", "New servers", "Database"]}
+  state="Columns"
+  labels={["Rename at once", "Add, switch, drop"]}
+  steps={[
+    { lane: 2, text: "Migration renames `name` to `full_name`.", state: "full_name" },
+    { lane: 1, text: "New servers start. They read `full_name`.", state: "full_name" },
+    { lane: 0, text: "Old servers, still serving users, read `name`.", state: "full_name" },
+    { lane: 0, text: "Error: column `name` does not exist.", state: "full_name", tone: "bad" },
+    { lane: -1, text: "Rolling back fails too. The old code needs the old column.", state: "full_name", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 2, text: "Step 1: add `full_name`. Keep `name`.", state: "both" },
+    { lane: 1, text: "New servers write both. They still read `name`.", state: "both" },
+    { lane: 0, text: "Old servers read and write `name`. Fine.", state: "both" },
+    { lane: 2, text: "Backfill: copy `name` where `full_name` is empty.", state: "both", tone: "good" },
+    { lane: 1, text: "Next release reads `full_name`.", state: "both" },
+    { lane: 2, text: "Last release drops `name`.", state: "full_name", tone: "good" },
+    { lane: -1, text: "Every step works with the version before it, so rollback stays safe.", state: "full_name", tone: "good" },
+  ]}
+/>
+
+That's the whole idea behind [live migrations](/advanced/data/live-migrations/). Flags work the same way: the code ships first, and the switch comes later.
+
+<Story
+  who="Cloudflare"
+  when="2 July 2019"
+  stat="27 minutes"
+  statNote="of 502 errors, worldwide"
+  href="https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/"
+  source="Cloudflare's postmortem"
+>
+
+An engineer pushed a firewall rule containing a regular expression that backtracked badly. Their process let a non-emergency rule change go worldwide with no staged rollout. CPU hit nearly 100% on the servers handling web traffic.
+
+Their normal releases go to their own staff first, then a few customers, then everyone.
+
+</Story>
+
+## Same users every time
+
+A 10% rollout must mean the same 10%. If a user sees the new checkout on one request and the old one on the next, you learn nothing. So hash the flag name with the user id into a fixed bucket:
+
+```ts title="src/flags/rollout.ts"
+export function bucket(flagKey: string, subjectId: string): number {
+  const h = createHash("sha256").update(`${flagKey}:${subjectId}`).digest();
+  return h.readUInt32BE(0) % 10_000;   // same inputs, same bucket, forever
+}
+
+export function isOn(flag: Flag | undefined, subjectId: string | null): boolean {
+  if (!flag || flag.killed) return false;   // unknown or killed: off
+  if (subjectId === null) return false;     // no stable identity: off
+  if (flag.allow?.includes(subjectId)) return true;
+  return bucket(flag.key, subjectId) < Math.round(flag.percent * 100);
+}
+```
+
+We ran it on 100,000 made-up user ids. A 10% flag turned on 9.98%. Everyone on at 10% was still on at 25%. Two different 10% flags overlapped on 0.95%, close to the 1% you'd get by chance.
+
+Put the flag name in the hash. Without it, every flag picks the same unlucky 10%. And every failure defaults to off.
+
+## What a small slice can prove
+
+Say your error rate is 1%. To notice it doubling to 2%, you need about 2,319 users on each version (standard two-proportion test, 95% confidence, 80% power). We simulated it 5,000 times: it caught the doubling in 81% of runs.
+
+Silence is weaker evidence than it feels:
+
+| Users seen, zero errors | The true rate could still be up to |
+|---|---|
+| 20 | 13.9% |
+| 50 | 5.8% |
+| 500 | 0.6% |
+| 5,000 | 0.1% |
+
+So a 1% canary on an app with 5,000 users is 50 people. It will catch a 500 on every request. It won't catch a quiet bug. Write the "bad" threshold before you look, and watch loud signals.
+
+## Can you roll this back?
+
+<Quiz
+  question="At 14:20 you find the new checkout charged 40 customers twice. You roll the code back. What's undone?"
+  answers={[
+    { text: "Everything. The site is back to how it was at 14:00.", why: "Code is back. The charges are in Stripe and your database, and they stay." },
+    { text: "Nothing, until the flag is deleted.", why: "Rollback acts on deployments. Flags are a separate switch." },
+    { text: "The code only. The 40 double charges are still there.", right: true, why: "Rollback swaps files. Data, queues and outside APIs keep whatever the bad code did to them." },
+  ]}
+/>
+
+So the order is: flip the flag (seconds, no deploy), roll back the code, then fix the data. [Vercel's Instant Rollback](https://vercel.com/docs/instant-rollback) adds small print. Environment variables aren't rolled back, and new pushes stop going live until you promote a deployment.
+
+## Where agents go wrong
+
+Agents add flags and never remove them. They also write `Math.random() < 0.1`, hash only the user id, check the flag in the UI but not in the server action behind it, and ship a migration and its code in one change.
+
+A kill switch is a flag you can flip without a deploy. If changing it needs a redeploy, it's a release flag with a better name. Flip yours once for practice.
+
+For flag kinds and lifetimes, see [Hodgson's essay](https://martinfowler.com/articles/feature-toggles.html).
+
+<Prompt title="Write the rollout plan">
+
+```text
+Take the next feature we ship. Write docs/rollouts/<feature>.md:
+1. Flag key, kind (release, ops, experiment), owner, expiry date.
+2. Every place it's checked: UI, server action, API route, job.
+3. Ramp steps (me, 1%, 10%, 50%, 100%). For each: how many users
+   that is, and the one number we watch.
+4. "Bad" thresholds, written first, with one loud signal that
+   triggers an immediate rollback.
+5. How to turn it off in under a minute without a deploy.
+6. Whether the previous code still works with the new data.
+7. The task to delete the flag.
+Then add the flag with a stable hash of (flag key, user id), off by default.
+```
+
+</Prompt>
+
+<Checklist id="adv-production-rollouts" title="Check yourself">
+
+- You can explain why a column rename needs three releases, not one.
+- Your rollout uses a stable bucket that includes the flag name and fails off.
+- You know how many users each ramp step holds, and what it can't detect.
+- You can flip a kill switch without a deploy, and you know what rollback leaves behind.
+
+</Checklist>

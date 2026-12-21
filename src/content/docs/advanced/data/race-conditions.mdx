@@ -1,0 +1,192 @@
+---
+title: "Race conditions"
+description: "Two fast requests can break a rule that every test says is safe. See it happen, then fix it in the database."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Bars from "../../../../components/Bars.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can spot a race in a diff, prove it with a test, and close it with the smallest fix." time="About 30 minutes" need="a Postgres database you can write to" />
+
+<Short>
+
+- **Look for a gap.** Any code that checks something, then acts on it, breaks when two requests land in between.
+- **Let the database say no.** A unique index or a `check` can't be raced. An `if` in your code can.
+- **Test with a crowd.** Send 8 requests at once, 20 times. One at a time will always pass.
+
+</Short>
+
+Think of two people sharing a fridge. Both look, both see no milk, both buy milk. Nobody made a mistake. The problem is the gap between looking and buying.
+
+That's a **race condition**: code that's right for one request and wrong for two at once.
+
+<Replay
+  title="The rule: two bookings per person. They already have one."
+  lanes={["Request A", "Request B"]}
+  state="Bookings"
+  steps={[
+    { lane: 0, text: "Counts bookings. Sees 1.", state: "1" },
+    { lane: 1, text: "Counts bookings. Also sees 1.", state: "1" },
+    { lane: 0, text: "1 is under 2, so it books", state: "2" },
+    { lane: 1, text: "1 is under 2, so it books", state: "3", tone: "bad" },
+    { lane: -1, text: "Three bookings. No error anywhere.", state: "3", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Locks this person's row", state: "1", tone: "good" },
+    { lane: 1, text: "Wants the same lock, so it waits", state: "1" },
+    { lane: 0, text: "Counts 1, books, and lets go", state: "2" },
+    { lane: 1, text: "Gets the lock. Counts again. Sees 2.", state: "2", tone: "good" },
+    { lane: -1, text: "Second booking refused. The rule holds.", state: "2", tone: "good" },
+  ]}
+/>
+
+Request B can't see A's booking because A hasn't saved it yet. By default, Postgres only shows you rows that were [saved before your query started](https://www.postgresql.org/docs/current/transaction-iso.html).
+
+## How often does it really happen?
+
+We ran it: a limit of two, eight requests at the same moment, on Postgres 17.
+
+<Bars
+  title="Bookings that got past a limit of 2"
+  items={[
+    { label: "Count, then insert", value: 8, show: "7 or 8", tone: "bad" },
+    { label: "Lock first, then count", value: 2, show: "2", tone: "good" },
+  ]}
+  note="Out of 8 sent together. The unsafe version broke the limit in all 10 rounds."
+/>
+
+You don't need heavy traffic. A double click is two requests. So is a retry on a slow phone.
+
+<Story
+  who="Starbucks gift cards"
+  when="2015"
+  stat="$5 spent twice"
+  statNote="from a card that held $5"
+  href="https://sakurity.com/blog/2015/05/21/starbucks.html"
+  source="Egor Homakov's write-up"
+>
+
+A security researcher sent the same gift card transfer from two browsers at once. On the sixth try, both went through, and $5 had turned into $10. They reported it, and it took weeks to reach anyone who would fix it.
+
+</Story>
+
+## The one that looks like plain maths
+
+<Quiz
+  question="A wallet holds 0. Twenty requests each add 1 at the same time. What's the balance?"
+  answers={[
+    { text: "20", why: "Only if each request sees the one before it. Here they all read 0 first." },
+    { text: "Somewhere around 10", why: "Reasonable guess, but nearly all of them read the same starting number." },
+    { text: "1", right: true, why: "All twenty read 0, and all twenty write 1. Nineteen additions vanished, with no error." },
+  ]}
+>
+
+```ts title="credits.ts"
+const { rows } = await db.query("select balance from wallets where id = $1", [id]);
+await db.query("update wallets set balance = $1 where id = $2", [rows[0].balance + 1, id]);
+```
+
+</Quiz>
+
+Do the maths inside the database and the gap disappears. The same twenty requests give 20.
+
+```sql
+update wallets set balance = balance + 1 where id = 1;
+```
+
+## Pick the smallest fix
+
+Start at the top. Stop at the first one that fits your rule.
+
+| Your rule | Use |
+|---|---|
+| Only one of these can exist (a username, a coupon use) | A unique index |
+| This number can't go below zero (stock, credit) | `check (qty >= 0)` and `set qty = qty - 1` |
+| These can't overlap (room bookings) | An exclusion constraint |
+| Count some rows, then decide (a limit per person) | Lock a row first, then count |
+
+We tried the second one with 5 items in stock and 20 buyers at once. Five sales, fifteen refusals, zero left, and no locking code at all.
+
+The last one needs a lock because there's no single row to check. Lock something both requests share, like the person's own row:
+
+```sql {3} title="Inside the trigger that checks the limit"
+begin
+  -- Same person? Wait here until the other request is done.
+  perform 1 from users where id = new.user_id for update;
+
+  if (select count(*) from bookings where user_id = new.user_id) >= 2 then
+    raise exception 'limit reached';
+  end if;
+  return new;
+end
+```
+
+:::caution[Lock first, then count]
+Swap those two and you have the bug back. And a transaction alone doesn't fix it: both requests can still read the old count.
+:::
+
+## Prove it with a crowd
+
+This is the heart of the test. It fires eight at once, twenty times over, because one round can pass by luck.
+
+```ts title="tests/booking-limit.test.ts"
+for (let round = 0; round < 20; round++) {
+  const { rows } = await pool.query("insert into users default values returning id");
+  const results = await Promise.allSettled(
+    Array.from({ length: 8 }, (_, slot) =>
+      pool.query("insert into bookings (user_id, slot) values ($1, $2)", [rows[0].id, slot]),
+    ),
+  );
+  accepted.push(results.filter((r) => r.status === "fulfilled").length);
+}
+
+expect(Math.max(...accepted)).toBe(2);
+```
+
+Open all eight connections before the loop starts. Without that warm-up, our test passed twice in three runs on code that was broken.
+
+## What to look for in a diff
+
+Agents write this bug constantly, because "check, then act" is how you'd say the rule out loud. Their tests send one request, so everything is green. Watch for:
+
+- A `select`, then an `if`, then an `insert` or `update`.
+- "If it doesn't exist, create it."
+- `const next = row.count + 1`.
+- A limit that's only checked in the browser or the API route.
+
+<Prompt title="Find the races in my app">
+
+```text
+Search this repo for places where we read something, decide, then write.
+Look for: limits per user, "is this name free", stock and balances, coupon
+use, and "create if missing".
+
+For each one, tell me the rule in one sentence, then the smallest fix:
+a unique index, a check constraint, a single UPDATE, or a lock. If it's a
+lock, say which row both requests can share.
+
+Then write a test for the riskiest one: 8 requests at once, 20 rounds,
+assert the most ever accepted. Show me it FAILS on today's code before you
+fix anything. Put schema changes in a new migration.
+```
+
+</Prompt>
+
+Seeing it fail first matters. A race test that has never failed might not be racing anything.
+
+<Checklist id="adv-data-race-conditions" title="Check yourself">
+
+- You can point at the gap in one "check, then act" in your own code.
+- You know why `balance = balance + 1` is safe and adding in your app isn't.
+- Your riskiest rule is held by the database, not by an `if`.
+- You watched a crowd test fail, then pass.
+
+</Checklist>

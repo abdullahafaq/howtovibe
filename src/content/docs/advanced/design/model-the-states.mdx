@@ -1,0 +1,208 @@
+---
+title: "Make illegal states impossible"
+description: "Five booleans allow 32 states and only 7 make sense. Replace them with one status that TypeScript and Postgres both enforce."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Spot from "../../../../components/Spot.astro";
+import Replay from "../../../../components/Replay.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can turn a pile of booleans into one status that the compiler and the database both enforce." time="About 30 minutes" need="TypeScript, and Postgres or Supabase" />
+
+<Short>
+
+- **Count the combinations.** N booleans allow 2 to the power N states. Most of them are nonsense.
+- **One status, one shape per state.** A union type makes the compiler reject a paid invoice with no payment date.
+- **Put the same rules in Postgres.** A `check` and a transition table stop scripts, races and agents.
+
+</Short>
+
+A customer emails: their invoice says paid and void. Your invoice has five yes/no columns, added one at a time, each a five-minute change.
+
+<Quiz
+  question="Out of the 32 possible combinations, how many make sense under these rules?"
+  answers={[
+    { text: "7", right: true, why: "Nothing set, sent, sent and paid, sent and overdue, sent and paid and refunded, void, sent and void. We counted all 32 by script, and 25 are nonsense." },
+    { text: "16", why: "Half would be a neat answer. The rules cut far deeper, because each one rules out many combinations at once." },
+    { text: "32", why: "That's how many the code allows. We made a Postgres table with the five columns and it accepted 32 of 32." },
+  ]}
+>
+
+```text
+Columns: is_sent, is_paid, is_overdue, is_refunded, is_void
+- paid means it was sent
+- overdue means sent, not paid, not void
+- refunded means paid
+- void means not paid and not refunded
+```
+
+</Quiz>
+
+Every `if` in the codebase must remember those rules, and a fresh agent session wasn't told them. Also, `is_overdue` isn't state at all. It's a fact you compute from the due date and the clock. Stored, it goes stale at midnight with no write to fix it.
+
+## Spot what a status can't promise
+
+The usual first fix is one `status` field. Is it enough?
+
+<Spot
+  title="This invoice type still allows nonsense"
+  lang="ts"
+  code={`
+  type Invoice = {
+    id: string;
+    status: "draft" | "sent" | "paid" | "void";
+    sentAt?: Date;
+    paidAt?: Date;
+    voidedAt?: Date;
+  };
+  function markPaid(inv: Invoice) {
+    return { ...inv, status: "paid", paidAt: new Date() };
+  }
+`}
+  line={[5, 8]}
+  hint="Look for what the status says but the other fields don't have to agree with."
+  why="`status` can say paid while `paidAt` is missing, and `markPaid` accepts a draft or a void invoice. The optional fields hide the rule."
+/>
+
+## One shape per state
+
+Yaron Minsky's name for the fix is [making illegal states unrepresentable](https://blog.janestreet.com/effective-ml-revisited/). Give each state exactly the fields that exist in it:
+
+```ts
+type Invoice =
+  | { status: "draft"; id: string }
+  | { status: "sent"; id: string; sentAt: Date; dueAt: Date }
+  | { status: "paid"; id: string; sentAt: Date; paidAt: Date; paymentRef: string }
+  | { status: "void"; id: string; voidedAt: Date; reason: string };
+
+type Sent = Extract<Invoice, { status: "sent" }>;
+
+// Only a sent invoice can be paid. The compiler checks every caller.
+function markPaid(inv: Sent, paymentRef: string, now: Date) { /* ... */ }
+```
+
+Under `tsc` strict mode, `markPaid(draft, ...)` is a compile error, and so is a `paid` invoice without `paidAt`. We checked both.
+
+Now add a fifth status, `disputed`. Finish every `switch` with `assertNever(inv)`, a function that takes `never`. The compiler then reports the one switch you forgot:
+
+```text
+error TS2345: Argument of type '{ status: "disputed"; id: string; }'
+is not assignable to parameter of type 'never'.
+```
+
+Adding a state now gives you a to-do list. Data from your database arrives untyped, so [parse it once at the edge](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/) with a schema library like Zod. Never write `row as Invoice`. That switches the checking off.
+
+## Make Postgres say no too
+
+Types vanish at runtime. A script, a bug or an agent holding a service key can still write garbage. So the database gets the same rules.
+
+```sql
+constraint invoice_shape check (
+  case status
+    when 'draft'    then sent_at is null and paid_at is null and voided_at is null
+    when 'sent'     then sent_at is not null and due_at is not null and paid_at is null
+    when 'paid'     then sent_at is not null and paid_at is not null and payment_ref is not null
+    when 'refunded' then paid_at is not null and refunded_at is not null and voided_at is null
+    when 'void'     then voided_at is not null and void_reason is not null and paid_at is null
+  end
+)
+```
+
+Each status lists the columns that must be filled and those that must be empty. Moves between states live in a small table, checked by a trigger, because a `check` sees only the new row:
+
+```sql
+insert into invoice_transitions values
+  ('draft', 'sent'), ('draft', 'void'), ('sent', 'paid'),
+  ('sent', 'void'), ('paid', 'refunded');
+-- a before-update trigger raises an error when (old.status, new.status)
+-- is missing from this table
+```
+
+We ran this on Postgres 17. A `draft` to `paid` jump failed, and so did a `sent` invoice with no due date. Then two people raced:
+
+<Replay
+  title="Someone pays while someone else voids"
+  lanes={["Customer pays", "Staff voids"]}
+  state="Status"
+  steps={[
+    { lane: 0, text: "Starts paying a sent invoice.", state: "sent" },
+    { lane: 1, text: "Clicks Void on the same invoice.", state: "sent" },
+    { lane: 0, text: "Payment commits.", state: "paid" },
+    { lane: 1, text: "Void writes anyway. No rule says no.", state: "void", tone: "bad" },
+    { lane: -1, text: "Money taken, invoice void. Someone sorts it out by hand.", state: "void", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Starts paying. Postgres locks the row.", state: "sent" },
+    { lane: 1, text: "Clicks Void. It waits for the lock.", state: "sent" },
+    { lane: 0, text: "Payment commits.", state: "paid" },
+    { lane: 1, text: "Trigger sees paid to void. Refused.", state: "paid", tone: "good" },
+    { lane: -1, text: "One winner. The loser gets a clear error.", state: "paid", tone: "good" },
+  ]}
+/>
+
+That's Postgres's default `read committed` mode. [Race conditions](/advanced/data/race-conditions/) covers when it isn't enough.
+
+## A flag that changed meaning
+
+<Story
+  who="Knight Capital"
+  when="August 2012"
+  stat="$460 million"
+  statNote="lost after 45 minutes of bad orders"
+  href="https://www.sec.gov/newsroom/press-releases/2013-222"
+  source="SEC press release"
+>
+
+Knight reused an old flag for a new feature. Seven of eight servers got the new code. On the eighth, [the same flag woke code](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf) unused for years.
+
+In 45 minutes the router sent over 4 million orders to fill 212 customer orders. A value that quietly changes meaning is a state nobody modelled.
+
+</Story>
+
+## Tell the agent, and audit your schema
+
+The smallest diff for "hide archived notes" is `is_archived boolean`. Each one looks fine alone. Put this in your [`AGENTS.md`](/structure/agents-md/):
+
+```md
+- Lifecycle is one `status` column, never booleans or nullable timestamps.
+- A new state is an enum value, a transition row and a check clause.
+- Derived facts (overdue, expired) are computed, not stored.
+```
+
+Booleans are fine when they're independent, like `email_opt_in` and `dark_mode`. If one flag implies another, they're one state.
+
+<Prompt title="Find the hidden state machines">
+
+```text
+Read supabase/migrations/ and the types in src/. Change nothing.
+
+Find tables with two or more booleans, or nullable timestamps
+like paid_at or archived_at, that together describe a lifecycle.
+For each table:
+1. List the columns that make up the state.
+2. Say which combinations the schema allows but no code can produce.
+3. Propose the statuses, the allowed transitions and the check.
+4. Write a SELECT that finds current rows violating the new check.
+
+Mark guesses "ASSUMPTION:".
+```
+
+</Prompt>
+
+Run the SELECT from step 4 yourself. Rows that fail are bugs already in your data.
+
+<Checklist id="adv-design-model-the-states" title="Check yourself">
+
+- You can count the states a set of booleans allows, and list the meaningful ones.
+- Your lifecycle is one union with an exhaustive switch, and a new state breaks the build in the right places.
+- Postgres has a check tying each status to its columns, plus a list of allowed moves.
+- Your `AGENTS.md` tells the agent not to add lifecycle booleans.
+
+</Checklist>

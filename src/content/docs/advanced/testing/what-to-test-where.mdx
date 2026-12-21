@@ -1,0 +1,143 @@
+---
+title: "What to test, and where"
+description: "Pick the cheapest test that can actually fail: when a mock lies, when to use a real database, and what to tell your agent."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Bars from "../../../../components/Bars.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can pick the cheapest layer where a test can really fail, and spot a mock that is lying to you." time="About 20 minutes" need="a project with a test runner and a database" />
+
+<Short>
+
+- **Mock where your system ends.** Fake Stripe and email. Never fake your own database or your own modules.
+- **A real database test is cheap.** About a fifth of a millisecond each, so most of your tests can use one.
+- **Make the agent break its code.** A test you have never seen fail has not been tested.
+
+</Short>
+
+Your agent wrote `redeemCoupon` and a test for it. Green. The shop goes live, and every coupon fails with `column "used" does not exist`.
+
+```ts title="test/coupons.mock.test.ts"
+it("returns the discount when the coupon is valid", async () => {
+  const db = { query: vi.fn().mockResolvedValue({ rows: [{ percent_off: 10 }] }) };
+  await expect(redeemCoupon(db, "SPRING10", "order-1")).resolves.toBe(10);
+});
+```
+
+<Quiz
+  question="The real table calls that column redeemed_at. What does this test say?"
+  answers={[
+    { text: "It fails with a column error", why: "Only a real database can complain about a column. The stand-in never looks at the SQL." },
+    { text: "It passes", right: true, why: "The stand-in returns 10 whatever the query says. The test only checks that your code can read a number out of an object." },
+    { text: "It fails, because the query text changed", why: "Nothing compares the query to anything. The mock accepts every query." },
+  ]}
+/>
+
+## Real database, real cost
+
+The old advice says database tests are slow, so mock them. We ran it: an embedded Postgres 17 started in about half a second, once. Then 300 rounds of "insert a coupon, redeem it, roll back" took 54 ms in total.
+
+<Bars
+  title="Time for one test"
+  items={[
+    { label: "Server code on a real database", value: 0.18, show: "0.18 ms", tone: "good" },
+    { label: "Browser test, two people", value: 1200, show: "1,200 ms", tone: "bad" },
+  ]}
+  note="Embedded Postgres 17 on a laptop, 300 rounds. One two-person browser test in a small app."
+/>
+
+So test your server code against a real database, and keep browser tests for the few journeys that need one. The famous shapes (the [pyramid](https://martinfowler.com/bliki/TestPyramid.html), the [trophy](https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications)) disagree because their stacks cost different amounts. Measure yours.
+
+| Layer | What it cannot see | How many |
+|---|---|---|
+| Types and lint | Wrong logic | Everything |
+| Plain function | How pieces fit together | A few, for real logic |
+| Server code and real database | What the browser does | Most of them |
+| Browser | Nothing, but it is slow | Only key journeys |
+
+## Which layer is this?
+
+<Sort
+  title="Plain test or real database?"
+  a="Plain test"  b="Real database"
+  items={[
+    { text: "Ten buyers redeem one coupon at once", answer: "b", why: "The race lives in the database. A stand-in cannot race." },
+    { text: "Split a bill into cents", answer: "a", why: "Only arithmetic. No database needed, so it runs in microseconds." },
+    { text: "A query returns only this user's rows", answer: "b", why: "A mock returns whatever you tell it to. Only the real policy can say no." },
+    { text: "Is exactly 50.00 free shipping?", answer: "a", why: "A pure rule. Test the edge with 5000 and 4999." },
+    { text: "Order total with 20% tax", answer: "a", why: "Pure maths. Agents often mock a database here that was never needed." },
+  ]}
+/>
+
+## Mock where your system ends
+
+You can't run Stripe inside your tests, so you mock it. The mock needs a reason to stay honest: a written **contract**, which is just the shape your code relies on.
+
+```ts title="src/payments.contract.ts"
+export const ChargeResponse = z.object({
+  id: z.string(),
+  status: z.enum(["succeeded", "pending", "failed"]),
+  amount_cents: z.number().int(),
+});
+```
+
+Check your fixtures against it, and check the provider's sandbox against it in a separate test. When they rename `amount_cents`, one test fails and says which field. Don't mock the line between two of your own modules. That line is where bugs live, and Fowler's [default is real collaborators](https://martinfowler.com/bliki/UnitTest.html).
+
+<Story
+  who="Mars Climate Orbiter"
+  when="September 1999"
+  stat="2 unit systems"
+  statNote="one spacecraft"
+  href="https://science.nasa.gov/mission/mars-climate-orbiter/"
+  source="NASA's mission page"
+>
+
+Ground software used English units. The spacecraft's own software worked in metric. The trajectory came out wrong, and the orbiter burned up in Mars' atmosphere. Each side was fine alone. The bug lived in the hand-off between them.
+
+</Story>
+
+## Three tests that cannot fail
+
+An agent left alone writes tests that are easy to pass. Picture an `orderTotal` that ignores quantity. All three of these still pass.
+
+| Kind | What it looks like | Why it cannot fail |
+|---|---|---|
+| Tautology | Expected value uses the same formula as the code | The bug is on both sides |
+| Mock test | `mockReturnValue(3600)`, then asserts 3600 | Nothing real runs |
+| Accepted snapshot | `vitest -u` after the first red | It records the bug as correct |
+
+A number worked out by hand fails properly: three items at 10.00 plus 20% is 36.00, and the code returned 1200.
+
+<Prompt title="Make tests that can fail">
+
+```text
+Write tests for orderTotal that call it the way the checkout route does.
+Work out each expected value by hand in a comment. Never copy the code's
+formula. Do not mock anything we own, and use the real database.
+
+After the tests pass, break the function on purpose (ignore qty, flip a
+sign). Show me which test goes red for each break. If none does, the
+test is useless: rewrite it.
+```
+
+</Prompt>
+
+Skip tests for the framework, for a getter, or for a constant. If you would delete it at the next refactor without noticing, it was never protecting you.
+
+<Checklist id="adv-testing-what-to-test-where" title="Check yourself">
+
+- You can name, for one test in your repo, the layer it runs at and what it cannot see.
+- You have at least one test that runs your server code on a real database.
+- You found a mock of your own code and replaced it.
+- You watched a test go red after you broke the code on purpose.
+
+</Checklist>

@@ -1,0 +1,156 @@
+---
+title: "Reading query plans"
+description: "Ask Postgres why a query is slow, read the plan it answers with, and fix the right thing instead of guessing."
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Bars from "../../../../components/Bars.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Spot from "../../../../components/Spot.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can read an EXPLAIN plan, say why an index is ignored, and pick the fix instead of guessing." time="About 25 minutes" need="a Postgres database, local is fine" />
+
+<Short>
+
+- **Run `explain (analyze, buffers)` before you touch anything.** Find "Rows Removed by Filter". A huge number there means a missing index.
+- **Compare `rows=` estimated against actual.** Off by 10 times or more, and the plan was chosen blind.
+- **Sort `pg_stat_statements` by total time.** A cheap query run 40 times per page often costs more than the slow one.
+
+</Short>
+
+"This page is slow" isn't a diagnosis. Postgres already knows why, and it will tell you. The answer is a **query plan**: the steps it chose, with its guess for each next to what really happened.
+
+<Bars
+  title="One customer's 57 orders, out of a million"
+  items={[
+    { label: "No index (scans every page)", value: 16.6, show: "16.6 ms", tone: "bad" },
+    { label: "With an index on customer_id", value: 0.07, show: "0.07 ms" , tone: "good" },
+  ]}
+  note="Postgres 17 on a laptop, warm caches. Your times will differ. The shapes won't."
+/>
+
+Same query, 240 times faster. Here's how to see which of those you have.
+
+## Ask for the plan, with buffers
+
+```sql
+explain (analyze, buffers)
+select * from orders where customer_id = 4242;
+```
+
+`analyze` runs the query for real and adds actual times. `buffers` counts the 8 kB pages each step touched ([docs](https://www.postgresql.org/docs/current/using-explain.html)). Pages are the honest cost, because time changes with a busy machine. Wrap a `delete` or `update` in `begin; ... rollback;`, since it really runs.
+
+## What's wrong with this plan?
+
+<Quiz
+  question="Postgres returned 57 rows in 16.6 ms. What does this plan tell you?"
+  answers={[
+    { text: "Postgres needs more memory", why: "It read pages from memory just fine (`shared hit`). It just read far too many." },
+    { text: "There's no index on customer_id", right: true, why: "It read all 11,363 pages and threw away 333,314 rows per worker to keep 19. That's the smell." },
+    { text: "Three parallel workers is too many", why: "Parallel is how it coped with reading the entire table. Fix the reading." },
+  ]}
+>
+
+```text
+Gather  (actual time=1.902..16.573 rows=57 loops=1)
+  ->  Parallel Seq Scan on orders  (actual rows=19 loops=3)
+        Filter: (customer_id = 4242)
+        Rows Removed by Filter: 333314
+        Buffers: shared hit=11363
+Execution Time: 16.585 ms
+```
+
+</Quiz>
+
+Read plans from the inside out. A big "Rows Removed by Filter" next to a small `rows=` means you read much more than you return.
+
+## Three ways to read a table
+
+| Query | Plan | Pages | Time |
+|---|---|---|---|
+| One customer (57 rows) | Bitmap Heap Scan | 60 | 0.07 ms |
+| One order by primary key | Index Scan | 7 | 0.01 ms |
+| `status = 'shipped'` (97% of rows) | Seq Scan | 11,363 | 62 ms |
+
+The last row isn't a mistake. When 97 percent of the table matches, reading it in order beats bouncing through an index. A **bitmap scan** collects matching row locations first, then visits each page once.
+
+## Why Postgres ignores your index
+
+<Spot
+  title="There's an index on email. Why is this a full scan?"
+  lang="sql"
+  code={`
+  select id, total
+  from orders
+  where lower(email) = 'user500@example.com'
+  order by id
+  limit 20;
+`}
+  line={3}
+  hint="What does the index actually store?"
+  why="The index holds email, not lower(email), so it can't answer this. We saw a 31.5 ms seq scan. After create index on orders (lower(email)) it took 0.018 ms. Same trap: date(created_at), created_at::date."
+/>
+
+Two more causes. **Low selectivity**: an index on a column with two values rarely pays, so index only the rare one (a partial index, `where status = 'pending'`). **A leading wildcard**: `like '%500@example.com'` can't use a B-tree, because it can't know where to start. Use [trigram or full-text search](https://www.postgresql.org/docs/current/pgtrgm.html).
+
+## Estimates, column order, deep pages
+
+Each node shows `rows=` twice. If the estimate is 10 times off, [extended statistics](https://www.postgresql.org/docs/current/planner-stats.html) often fix it. We had a column `b` always equal to `a`. Postgres expected about 65 rows and got 5,000, because it assumed unrelated columns.
+
+In a composite index, put equality columns first, then one range column ([docs](https://www.postgresql.org/docs/current/indexes-multicolumn.html)). For `status = 'pending' and created_at > now() - interval '1 day'`:
+
+| Index | Pages | Time |
+|---|---|---|
+| `(created_at, status)` | 1,033 | 3.4 ms |
+| `(status, created_at)` | 712 | 0.8 ms |
+
+`limit 20 offset N` gets slower as N grows, because Postgres walks every skipped row. Keyset paging (`where (created_at, id) < ($1, $2)`) doesn't ([why](https://use-the-index-luke.com/no-offset)):
+
+| Page | Time |
+|---|---|
+| offset 1,000 | 0.3 ms |
+| offset 900,000 | 99.6 ms |
+| keyset, same page | 0.6 ms |
+
+## Find the cost that adds up
+
+[`pg_stat_statements`](https://supabase.com/docs/guides/database/extensions/pg_stat_statements) records calls and time for every distinct query. Sort by total, not slowest:
+
+```sql
+select calls, round(total_exec_time::numeric, 1) as total_ms, left(query, 60) as query
+from pg_stat_statements order by total_exec_time desc limit 5;
+```
+
+Agents put a query inside a loop all the time (N+1). Locally, 200 single-row queries took 22 ms and one `= any($1)` took 0.8 ms. At a 20 ms round trip to a far database, 200 queries is 4 seconds.
+
+They also test as the admin. Row Level Security adds a hidden `where`, so run `explain` as the real role.
+
+<Prompt title="Find and fix one slow query">
+
+```text
+Using my LOCAL database only, show output at every step:
+1. Top 10 from pg_stat_statements by total_exec_time.
+2. For the top one, run explain (analyze, buffers) as the role the
+   app uses, inside begin and rollback.
+3. Tell me: scan type, estimated vs actual rows, rows removed by
+   filter, pages touched.
+4. Propose ONE change: an index, a rewrite, or statistics.
+5. Re-run the same explain. Give a before and after table.
+If the table has under 10,000 rows, say so. The plan means nothing.
+```
+
+</Prompt>
+
+<Checklist id="adv-data-query-plans" title="Check yourself">
+
+- You can find "Rows Removed by Filter" and the buffer counts in a plan and say what they mean.
+- You ran `explain (analyze, buffers)` on one real query, as the app's role.
+- You can name why a given index gets ignored.
+- You sorted `pg_stat_statements` by total time and know your top three.
+
+</Checklist>

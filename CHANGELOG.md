@@ -2,6 +2,17 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.7.0 (2026-12-21)
+
+- A second course, howtovibe advanced, at /advanced/: its own home page, sidebar and look, with standalone lessons on design, agent harnesses, data under pressure, failure, testing, AI engineering, security and running systems.
+- Advanced lessons are built to be played with: step-by-step replays with a broken and a fixed version, click-the-buggy-line games, sorting games, guess-first questions, sliders and sourced true stories. Each one opens with a three-line short version.
+- `npm run check` fails when an advanced lesson has long paragraphs, too many words, no short version or nothing to play with.
+- The "On this page" panel no longer runs off the right edge of the screen.
+- The advanced course has its own index for agents at /advanced/llms.txt.
+- The tutorial's booking limit locks the student's row before counting, so parallel requests can't get past it.
+- The tutorial's sign-in step uses `config.jsonc`, which the current Supabase CLI creates, and still explains `config.toml` for older projects.
+- Six new glossary terms.
+
 ## 0.6.4 (2026-12-21)
 
 - Tutorial step 6 installs `server-only`, which its prompt imports, so the build no longer fails.

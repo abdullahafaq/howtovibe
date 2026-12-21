@@ -46,6 +46,7 @@
 .top__inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(100% - 2 * var(--pad), 76rem); margin-inline: auto; height: 4rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--sl-color-white) !important; }
 .brand img { border-radius: 8px; }
+.brand em { font-style: normal; font-weight: 500; font-size: 0.95rem; letter-spacing: 0; color: var(--sl-color-accent); }
 .top__nav { display: flex; align-items: center; gap: clamp(0.8rem, 2vw, 1.75rem); font-weight: 500; font-size: 0.95rem; }
 .top__nav > a:not(.btn) { text-decoration: none; color: var(--sl-color-gray-2); }
 .top__nav > a:not(.btn):hover { color: var(--sl-color-white); }
@@ -338,6 +339,8 @@ a.pipe__card:hover { border-color: var(--sl-color-gray-4); }
 /* ---------- Routes and CTA ---------- */
 .routelist { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); gap: 0.8rem; }
 .routelist a { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "icon title go" "icon text go"; column-gap: 1rem; row-gap: 0.15rem; padding: 1.15rem; border-radius: 16px; border: 1px solid var(--line); background: var(--card); text-decoration: none; }
+/* An odd last card fills its row instead of leaving a hole. */
+.routelist li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .routelist a:hover { border-color: var(--sl-color-accent); }
 .routelist__icon { grid-area: icon; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; font-size: 1.2rem; background: var(--card-2); color: var(--sl-color-white); }
 .routelist__title { grid-area: title; font-weight: 650; font-size: 1.05rem; color: var(--sl-color-white); }

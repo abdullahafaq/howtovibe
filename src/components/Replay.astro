@@ -1,0 +1,100 @@
+---
+// A failure (or a fix) played step by step across two or three lanes.
+// Pass `steps`, and `fixed` to add a Broken / Fixed switch. Without JavaScript every step simply shows.
+import Icon from "./Icon.astro";
+import { inline } from "../lib/inline";
+interface Step { lane: number; text: string; state?: string; tone?: "bad" | "good" }
+interface Props { title: string; lanes: string[]; steps: Step[]; fixed?: Step[]; state?: string; labels?: [string, string] }
+const { title, lanes, steps, fixed, state, labels = ["Broken", "Fixed"] } = Astro.props;
+const tracks = fixed ? [steps, fixed] : [steps];
+---
+<figure class="hv-replay not-content" data-replay style={`--lanes:${lanes.length}`} data-state={state ? "" : undefined}>
+  <figcaption class="hv-replay__head">
+    <span class="hv-replay__title" set:html={inline(title)} />
+    {fixed && (
+      <span class="hv-seg" role="group" aria-label="Version">
+        {labels.map((l, i) => <button type="button" data-track={i} aria-pressed={i === 0 ? "true" : "false"}>{l}</button>)}
+      </span>
+    )}
+  </figcaption>
+  <div class="hv-replay__lanes" aria-hidden="true">
+    {lanes.map((l, i) => <span data-lane={i}>{l}</span>)}
+    {state && <span class="hv-replay__statehead">{state}</span>}
+  </div>
+  <div class="hv-replay__tracks">
+    {tracks.map((t, k) => (
+      <ol class="hv-replay__steps" data-steps={k} aria-label={fixed ? labels[k] : title} data-off={k > 0 ? "" : undefined}>
+        {t.map((s) => (
+          <li data-lane={s.lane < 0 ? "all" : s.lane} data-tone={s.tone} style={s.lane < 0 ? undefined : `--at:${s.lane + 1}`}>
+            <span class="hv-replay__step">
+              {s.lane >= 0 && <b class="hv-replay__who">{lanes[s.lane]}</b>}
+              <span set:html={inline(s.text)} />
+            </span>
+            {s.state && <span class="hv-replay__state"><i>{state}: </i>{s.state}</span>}
+          </li>
+        ))}
+      </ol>
+    ))}
+  </div>
+  <div class="hv-replay__bar" hidden>
+    <button type="button" class="hv-replay__play" data-play><span data-when="paused"><Icon name="play" />Play</span><span data-when="playing"><Icon name="pause" />Pause</span></button>
+    <button type="button" data-back aria-label="Previous step"><Icon name="chevron-left" /></button>
+    <button type="button" data-next aria-label="Next step"><Icon name="chevron-right" /></button>
+    <span class="hv-replay__count" aria-live="off"></span>
+    <span class="hv-replay__track"><i></i></span>
+  </div>
+</figure>
+<script>
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  function setup(root: HTMLElement) {
+    const tracks = [...root.querySelectorAll<HTMLElement>("[data-steps]")];
+    const bar = root.querySelector<HTMLElement>(".hv-replay__bar")!;
+    const fill = bar.querySelector<HTMLElement>(".hv-replay__track i")!;
+    const count = bar.querySelector<HTMLElement>(".hv-replay__count")!;
+    let track = 0;
+    let at = 0;
+    let timer = 0;
+    const items = () => [...tracks[track].children] as HTMLElement[];
+    const paint = () => {
+      const list = items();
+      list.forEach((li, i) => {
+        li.toggleAttribute("data-on", i <= at);
+        li.toggleAttribute("data-now", i === at);
+      });
+      count.textContent = `${at + 1} of ${list.length}`;
+      fill.style.transform = `scaleX(${(at + 1) / list.length})`;
+    };
+    const stop = () => { clearInterval(timer); timer = 0; root.removeAttribute("data-playing"); };
+    const play = () => {
+      stop();
+      if (at >= items().length - 1) at = 0;
+      paint();
+      root.setAttribute("data-playing", "");
+      timer = window.setInterval(() => {
+        at++;
+        paint();
+        if (at >= items().length - 1) stop();
+      }, 1500);
+    };
+    const go = (d: number) => { stop(); at = Math.min(items().length - 1, Math.max(0, at + d)); paint(); };
+    bar.querySelector("[data-play]")!.addEventListener("click", () => (timer ? stop() : play()));
+    bar.querySelector("[data-back]")!.addEventListener("click", () => go(-1));
+    bar.querySelector("[data-next]")!.addEventListener("click", () => go(1));
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-track]")];
+    tabs.forEach((b, i) => b.addEventListener("click", () => {
+      track = i;
+      tabs.forEach((x, j) => x.setAttribute("aria-pressed", String(i === j)));
+      tracks.forEach((t, j) => t.toggleAttribute("data-off", i !== j));
+      at = still.matches ? items().length - 1 : 0;
+      if (still.matches) { stop(); paint(); } else play();
+    }));
+    bar.hidden = false;
+    root.setAttribute("data-ready", "");
+    // Start on the finished picture for people who asked for less motion, otherwise play once on arrival.
+    if (still.matches) { at = items().length - 1; paint(); return; }
+    paint();
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) { io.disconnect(); play(); } }, { threshold: 0.6 });
+    io.observe(root);
+  }
+  document.querySelectorAll<HTMLElement>("[data-replay]").forEach(setup);
+</script>

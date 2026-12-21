@@ -35,6 +35,10 @@ Open the address it prints (usually `http://localhost:4321/`). Pages reload as y
 
 Each page needs `title`, `description` and `sidebar.order` in its frontmatter. Internal links start at the site root, like `/security/secrets/`.
 
+### Advanced lessons
+
+Lessons in `src/content/docs/advanced/` have limits, and `npm run check` enforces them: a `<Short>` block with three rules at the top, at least one thing to play with (`Replay`, `Quiz`, `Spot`, `Sort` or `Dial`), no paragraph over 50 words and no more than 900 words of prose. The blocks are in `src/components/`, their props are described at the top of each file, and the slider maths is in `src/lib/dials.ts`. Use `<Story>` only for something that really happened, with a link to a source you have read.
+
 ## Before you open a pull request
 
 ```bash

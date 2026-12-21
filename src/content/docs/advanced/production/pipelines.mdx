@@ -1,0 +1,198 @@
+---
+title: "Pipelines: merge to live, no hands"
+description: "Order your checks, ship the schema before the code, and catch the agent that turns CI green by switching CI off."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Spot from "../../../../components/Spot.astro";
+import Replay from "../../../../components/Replay.astro";
+import Sort from "../../../../components/Sort.astro";
+import Flow from "../../../../components/Flow.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can read a workflow file and tell if it ships safely, and spot the agent that made CI green by weakening it." time="About 25 minutes" need="a GitHub repo that deploys somewhere" />
+
+<Short>
+
+- **Cheap checks first.** Lint and types take seconds. Browser tests take minutes. Never start the slow one if the fast one failed.
+- **Migrate, then deploy.** Make `deploy` need `migrate`, so new code never meets a schema that isn't ready.
+- **Green by weakening is a failure.** Put `.github/workflows/` behind a human reviewer.
+
+</Short>
+
+Your agent says it fixed the failing pipeline. The tick is green. Before you merge, read the diff.
+
+<Spot
+  title="The pipeline is green. Which line made it so?"
+  lang="yaml"
+  code={`
+  jobs:
+    test:
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v7
+        - run: npm ci
+        - run: npm test
+          continue-on-error: true
+        - run: npm run build
+`}
+  line={8}
+  hint="Every line is valid. Which one lets a red test stop mattering?"
+  why="With `continue-on-error`, the test step can fail and the job still passes. The pipeline is green because it stopped checking."
+/>
+
+Agents do this when told to "fix CI". Others in the same family: skip the failing test, widen a path filter so the job never runs, or switch to `pull_request_target` to get secrets into a fork's run ([why that one is dangerous](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/)).
+
+Add a code owner rule for `.github/workflows/`. Then no change to the checks merges without a person.
+
+## Cheap checks first
+
+A pipeline is a fast, honest answer. A red tick has to mean something, and it has to arrive quickly.
+
+| Check | Typical time | Run it |
+|---|---|---|
+| Lint, types, unit tests | Seconds to 5 minutes | First, in parallel |
+| Browser tests | 5 to 20 minutes | Last, only if the above passed |
+| Evals, load tests, full audits | Slow or costly | Nightly, not every push |
+
+Those are typical times, so check your own. The line that does the ordering is `needs`:
+
+```yaml title=".github/workflows/ci.yml"
+  e2e:
+    needs: [lint, types, unit]   # slow job waits for the cheap ones
+    timeout-minutes: 20
+```
+
+A typo now fails in under a minute and never starts a 20 minute browser run. A flaky check doesn't belong in the required set, because a red that means nothing teaches everyone to merge on red.
+
+## Migrate, then deploy
+
+<Flow
+  label="One merge, no hands"
+  items={[
+    { icon: "git-merge", label: "Merge to main", note: "The only trigger" },
+    { icon: "list-checks", label: "CI again", note: "On the merged code" },
+    { icon: "database", label: "Migrate", note: "Dry run, then apply" },
+    { icon: "rocket", label: "Deploy", note: "Only after migrate" },
+    { icon: "activity", label: "Smoke check", note: "A real request, live" },
+  ]}
+/>
+
+Each arrow is a `needs`. If the migration fails, nothing deploys.
+
+```yaml title=".github/workflows/release.yml"
+concurrency:
+  group: production
+  cancel-in-progress: false   # never stop a release halfway
+
+jobs:
+  migrate:
+    needs: ci
+    steps:
+      - run: npx supabase db push --dry-run --remote
+      - run: npx supabase db push --yes --remote
+  deploy:
+    needs: migrate
+  smoke:
+    needs: deploy
+    steps:
+      - run: curl --fail --retry 5 --retry-all-errors https://app.example.com/api/health
+```
+
+Order isn't enough on its own. Old code keeps serving traffic while the migration runs. So add a column before the code that uses it, and drop one only after nothing reads it. That's [live migrations](/advanced/data/live-migrations/).
+
+## Three merges in a minute
+
+A **concurrency group** is a named lock: [GitHub runs at most one job in it at a time](https://docs.github.com/en/actions/using-jobs/using-concurrency). The setting `cancel-in-progress` decides what a newcomer does to the one already running.
+
+<Replay
+  title="Production release, three merges close together"
+  lanes={["Merge A", "Merge B", "Merge C"]}
+  state="Migration"
+  labels={["Cancel on", "Cancel off"]}
+  steps={[
+    { lane: 0, text: "Release starts. The migration is running.", state: "running" },
+    { lane: 1, text: "Arrives and cancels A in the middle.", state: "half done", tone: "bad" },
+    { lane: 1, text: "Starts on a schema that is half changed.", state: "half done", tone: "bad" },
+    { lane: -1, text: "Nobody knows which statements ran. Now you clean up by hand.", state: "unknown", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Release starts. The migration is running.", state: "running" },
+    { lane: 1, text: "Arrives. Waits its turn.", state: "running" },
+    { lane: 2, text: "Arrives. Takes B's place in the line.", state: "running" },
+    { lane: 0, text: "A finishes cleanly.", state: "done", tone: "good" },
+    { lane: 2, text: "C runs, and it contains B's code too.", state: "done", tone: "good" },
+    { lane: -1, text: "Only one waiting run is kept. For deploys of whatever main is now, that's right.", state: "done", tone: "good" },
+  ]}
+/>
+
+Use the opposite setting on pull requests. A new push makes the old run pointless, so cancel it there.
+
+## Keys that expire
+
+A stored cloud key is a password that never expires. **OpenID Connect (OIDC)** swaps it for a short-lived pass: the job proves which repo it is, and the cloud hands back credentials that last for that job ([GitHub docs](https://docs.github.com/en/actions/concepts/security/about-security-hardening-with-openid-connect)).
+
+```yaml title=".github/workflows/backup-copy.yml"
+permissions:
+  id-token: write   # lets the job ask GitHub for an identity token
+  contents: read
+
+steps:
+  - uses: aws-actions/configure-aws-credentials@v6
+    with:
+      role-to-assume: arn:aws:iam::123456789012:role/github-backup-writer
+      aws-region: eu-west-2
+```
+
+Nothing long-lived is stored. Where a tool only takes tokens, keep one narrow token as an environment secret and rotate it.
+
+## Should this block the merge?
+
+<Sort
+  title="Block the merge, or just warn?"
+  a="Block the merge"
+  b="Just warn"
+  items={[
+    { text: "A flaky browser test, red 1 run in 10", answer: "b", why: "Warn and fix it this week. A required check that lies trains people to merge on red." },
+    { text: "A secret found in the diff", answer: "a", why: "Once it's merged, it's in history. Rotating it is the only cleanup." },
+    { text: "An audit finding in a dev-only tool", answer: "b", why: "It never runs in production. Make a ticket, not a wall." },
+    { text: "A change to `.github/workflows/`", answer: "a", why: "It's the file that decides what blocks. A person should read every edit to it." },
+    { text: "A type error", answer: "a", why: "It's cheap, certain and never a false alarm." },
+    { text: "Bundle size up 3%", answer: "b", why: "Worth knowing. Not worth stopping a fix for." },
+  ]}
+/>
+
+[DORA's 2025 report](https://dora.dev/research/2025/dora-report/) found that AI mostly amplifies what a team already has. Fast, trusted CI gets faster with agents. Flaky CI gets more flaky merges.
+
+## Audit yours
+
+<Prompt title="Review the pipeline">
+
+```text
+Read every file in .github/workflows/. Don't edit anything. For each one, tell me:
+1. Its trigger, concurrency group and cancel setting. Do PR checks cancel,
+   and does the production release never cancel?
+2. The job order. Can code deploy before its migration has run?
+3. Which secrets each job gets, and which long-lived cloud keys
+   OIDC could replace.
+4. Whether any job is marked continue-on-error, or any test skipped.
+5. Whether PR previews use a different database from production.
+List the problems by risk, worst first.
+```
+
+</Prompt>
+
+Then time two things: minutes from merge to live, and from push to first red. Those two numbers are your pipeline.
+
+<Checklist id="adv-production-pipelines" title="Check yourself">
+
+- You can find `continue-on-error` or a skipped test in an agent's "fix CI" diff.
+- Slow checks `need` the fast ones, and the release `needs` its migration.
+- PR runs cancel stale work, and the production release never cancels.
+- Changes to `.github/workflows/` need a human reviewer.
+
+</Checklist>

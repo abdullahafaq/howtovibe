@@ -1,0 +1,180 @@
+---
+title: "Caching without lying"
+description: "What stale data costs, how a stampede starts and stops, and how a cache hands one user another user's page."
+sidebar:
+  order: 5
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Replay from "../../../../components/Replay.astro";
+import Spot from "../../../../components/Spot.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can decide what to cache, stop a stampede, and keep one user's data out of another user's cache entry." time="About 25 minutes" need="Node 22, and Next.js 16 for one section" />
+
+<Short>
+
+- **Finish this sentence first:** "If a user sees data N minutes old, then ___." The blank is your design.
+- **Cache with single flight.** One request reloads an expired entry. The other 199 wait for it.
+- **Put the user in the key.** Any personal answer stored under a shared key will be shown to someone else.
+
+</Short>
+
+A cache is a promise to be wrong in a controlled way. Before the risks, see what it buys. Move the sliders.
+
+<Dial kind="cache" />
+
+Notice the last bar. If the cache empties, all the traffic it was absorbing arrives at the database together.
+
+## Price the staleness
+
+| Data | If it's 10 minutes old | So |
+|---|---|---|
+| Blog post body | Nobody notices | Cache hard, clear on publish |
+| Price on the shop page | Shows $20, checkout charges $25 | Short TTL for display only |
+| Stock count | The last one sells twice | Cache the display, never the decision |
+| "Your cart" | Someone else's cart, or an old one | Per user, or don't |
+| Permissions | A fired employee still gets in | Don't cache |
+
+Caches are fine for **display** and wrong for **decisions**. Checkout reads the source of truth. Agents miss this, because "make this page fast" never mentions checkout.
+
+Before any cache, run the plan. One customer's orders took 16.6 ms with no index and 0.07 ms with one ([query plans](/advanced/data/query-plans/)). No cache beats that by enough to pay for a new way to be wrong.
+
+## The stampede
+
+A popular entry expires. In the next few milliseconds 200 requests arrive, each finds nothing, and each runs the expensive query.
+
+<Replay
+  title="An entry expires under load"
+  lanes={["200 requests", "Cache", "Database"]}
+  state="DB calls"
+  steps={[
+    { lane: 1, text: "The popular entry expires", state: "0" },
+    { lane: 0, text: "200 requests arrive. Every one misses.", state: "0" },
+    { lane: 2, text: "Runs the same query 200 times at once", state: "200", tone: "bad" },
+    { lane: 2, text: "Each copy slows down all the others", state: "200", tone: "bad" },
+    { lane: 0, text: "Median wait 959 ms. Slowest 1 percent: 1735 ms.", state: "200", tone: "bad" },
+    { lane: -1, text: "The cache meant to protect the database just flattened it.", state: "200", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 1, text: "The popular entry expires", state: "0" },
+    { lane: 0, text: "200 requests arrive. Every one misses.", state: "0" },
+    { lane: 1, text: "First one starts loading and keeps the promise", state: "1", tone: "good" },
+    { lane: 0, text: "The other 199 await that same promise", state: "1", tone: "good" },
+    { lane: 2, text: "Runs the query once. Median wait 158 ms.", state: "1", tone: "good" },
+    { lane: -1, text: "Allow 5 s of stale data and they get the old value at 0 ms.", state: "1", tone: "good" },
+  ]}
+  labels={["Every miss loads", "Single flight"]}
+/>
+
+That's **single flight**. The core is a map of loads in progress ([the stale part is RFC 5861](https://www.rfc-editor.org/rfc/rfc5861)):
+
+```ts
+refresh(key: string): Promise<T> {
+  const running = this.inflight.get(key);
+  if (running) return running; // someone is already loading it
+  const p = this.load(key)
+    .then((value) => {
+      this.entries.set(key, { value, freshUntil: Date.now() + this.ttlMs });
+      return value;
+    })
+    .finally(() => this.inflight.delete(key));
+  this.inflight.set(key, p);
+  return p;
+}
+```
+
+The map lives inside one process. On serverless, 30 cold instances still make 30 calls. It shrinks the herd, it doesn't remove it.
+
+## Clear it by time, or by tag
+
+A **TTL** kills the entry after N seconds, whatever happens. A **tag** lets you kill every entry about one product, now. Next.js 16's `use cache` does both ([docs](https://nextjs.org/docs/app/api-reference/directives/use-cache)). It needs `cacheComponents: true`, and this type-checked on 16.5.3:
+
+```ts title="app/data.ts"
+export async function getProduct(id: string) {
+  "use cache";
+  cacheTag(`product:${id}`);
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  return dbGetProduct(id);
+}
+
+export async function changePrice(id: string, cents: number) {
+  "use server";
+  await dbSetPrice(id, cents);
+  updateTag(`product:${id}`); // the editor sees their own change at once
+}
+```
+
+Everyone else should get [`revalidateTag(tag, "max")`](https://nextjs.org/docs/app/api-reference/functions/revalidateTag), which serves the old value while refreshing. A misspelled tag throws no error. The entry just never clears, so keep tag names in one function.
+
+## The key is the security boundary
+
+<Story
+  who="Steam"
+  when="25 December 2015"
+  stat="~34,000 users"
+  statNote="had pages shown to strangers"
+  href="https://store.steampowered.com/news/19852/"
+  source="Valve's own statement"
+>
+
+During a denial-of-service attack, a second caching rule was deployed that incorrectly cached pages for logged-in users. For 90 minutes, some people saw another user's account page. Valve shut the Store down and purged the caches. A cache returns whatever sits under the key.
+
+</Story>
+
+Here's your own version of that bug. Click the line.
+
+<Spot
+  title="Alice asks first. What does Bob get?"
+  lang="ts"
+  code={`
+  const cache = new Map<string, string>();
+  export async function cartPage(req: Request) {
+    const user = await getUser(req);
+    const key = new URL(req.url).pathname;
+    const hit = cache.get(key);
+    if (hit) return hit;
+    const html = await renderCart(user.id);
+    cache.set(key, html);
+    return html;
+  }
+`}
+  line={4}
+  hint="Two users ask for the same URL. What tells their entries apart?"
+  why="The key is only the path. We ran it: keyed by URL, Bob sees the cart for Alice. Keyed by URL and user, he sees his own."
+/>
+
+In `use cache`, pass `userId` in as an argument and it joins the key. It also blocks `cookies()` inside a cached function.
+
+For a CDN, `Cache-Control: private` keeps a response out of shared caches ([MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)). `Vary: Cookie` makes separate copies. Agents add `public, s-maxage=60` "for speed" to routes that read the session cookie. For anything personal, use `private, no-store`.
+
+<Prompt title="Audit every cache">
+
+```text
+List every place this app stores an answer instead of computing it:
+fetch cache options, 'use cache', cacheTag/cacheLife, revalidate,
+Cache-Control headers, in-memory Maps, Redis, CDN config.
+
+For each, give me a table: what is cached, the key (does it include
+the user or tenant when the data is personal?), how stale it can get,
+and which code path clears it on write.
+
+Flag personal data under a key without the user, any route with
+public or s-maxage that reads cookies or the session, and any cache
+with no invalidation on the write path. Report only. Change nothing.
+```
+
+</Prompt>
+
+<Checklist id="adv-data-caching" title="Check yourself">
+
+- For one cached item you can finish "if it's N minutes old, then ...".
+- You checked whether an index would fix the slow thing first.
+- Every cache of personal data includes the user in its key, or sends `private`.
+- Checkout, permissions and stock decisions read the source of truth.
+
+</Checklist>

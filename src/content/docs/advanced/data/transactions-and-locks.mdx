@@ -1,0 +1,187 @@
+---
+title: "Transactions and locks"
+description: "A transaction doesn't make check-then-act safe. See write skew and deadlocks happen, then pick the lock that fixes each."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Replay from "../../../../components/Replay.astro";
+import Bars from "../../../../components/Bars.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you know what a transaction does and doesn't protect, and can pick the lock or isolation level that closes the gap." time="About 25 minutes" need="Postgres 15 or newer" />
+
+<Short>
+
+- **A transaction is not a lock.** It makes your writes land together. It doesn't freeze what you read.
+- **Lock rows in the same order, every time.** Opposite order is how two transfers deadlock.
+- **Never `await fetch` inside a transaction.** One slow API call can hold a database connection for seconds.
+
+</Short>
+
+Your agent wrapped the code in `begin ... commit`. It says "safe, it's in a transaction". Try that claim on a hospital rota.
+
+<Quiz
+  question="Two doctors are on call. The rule: at least one must stay. Each runs one transaction at the same moment: count on-call doctors, and if 2 or more, take myself off. How many are on call afterwards?"
+  answers={[
+    { text: "1", why: "That's what you'd expect. But both counted 2 before either one wrote anything." },
+    { text: "0", right: true, why: "Both saw 2, both left, both committed. We ran it on Postgres 17 at the default level and got 0." },
+    { text: "It depends on who is faster", why: "The order doesn't matter. Each one made its decision from the same stale count." },
+  ]}
+/>
+
+## What a transaction does promise
+
+Three things, and the last one is narrower than people think.
+
+| Word | In plain terms |
+|---|---|
+| **Atomic** | All your changes happen, or none do |
+| **Durable** | After commit, a crash can't undo it |
+| **Isolated** | Others don't see your half-finished work |
+
+It doesn't promise that what you read is still true when you write.
+
+Postgres defaults to **Read Committed**: each statement sees whatever was saved when that statement started ([docs](https://www.postgresql.org/docs/current/transaction-iso.html)). We counted rows inside one transaction and got 0. Another connection inserted one and committed. Our second count, same transaction, said 1.
+
+## Write skew: two innocent writes
+
+Alice wrote her row and Bob wrote his. No row was written twice, so no row lock ever collided. Each decision was made from a snapshot the other one then broke. That's **write skew**.
+
+| Isolation level | Alice | Bob | Left on call |
+|---|---|---|---|
+| Read Committed (default) | commit | commit | **0** |
+| Repeatable Read | commit | commit | **0** |
+| Serializable | commit | error `40001` | 1 |
+
+**Serializable** promises the result matches some one-at-a-time order. To keep that promise, Postgres cancels one transaction with `40001`. That error is the mechanism, not a bug. You must retry the whole transaction, and re-read everything:
+
+```ts title="lib/serializable.ts"
+export async function serializable<T>(pool: Pool, work: (tx: PoolClient) => Promise<T>) {
+  for (let attempt = 1; ; attempt++) {
+    const tx = await pool.connect();
+    try {
+      await tx.query("begin isolation level serializable");
+      const result = await work(tx);
+      await tx.query("commit");
+      return result;
+    } catch (err) {
+      await tx.query("rollback").catch(() => {});
+      const code = (err as { code?: string }).code;
+      if ((code !== "40001" && code !== "40P01") || attempt >= 5) throw err;
+      await new Promise((r) => setTimeout(r, Math.random() * 20 * attempt));
+    } finally {
+      tx.release();
+    }
+  }
+}
+```
+
+With six doctors trying to leave at once, one stayed on call. It took 21 attempts for 6 transactions. Correct, but slower under contention.
+
+## Pick a lock instead
+
+If you can name the row both sides need, a lock is cheaper than Serializable.
+
+| Tool | What it does | Use it for |
+|---|---|---|
+| `for update` | Others wanting this row wait | Read a row, then change it |
+| `for no key update` | Same, but child inserts still pass | Locking a parent to serialise its children |
+| `for update nowait` | Fails at once, error `55P03` | "Someone else is editing this" |
+| `for update skip locked` | Skips rows others hold | Workers taking jobs from a table |
+| `pg_advisory_xact_lock(key)` | Locks a number you pick | No row to lock: a nightly job |
+
+The second row surprised us. With `for update` held, inserting a child row waited until our 300 ms timeout. With `for no key update` it took 1 ms ([docs](https://www.postgresql.org/docs/current/sql-select.html)).
+
+## Deadlocks: the order is the bug
+
+A **deadlock** is two transactions each holding the lock the other one wants. Two transfers in opposite directions do it.
+
+<Replay
+  title="Transfer A to B while someone sends B to A"
+  lanes={["Transfer 1 (A to B)", "Transfer 2 (B to A)"]}
+  steps={[
+    { lane: 0, text: "Locks account A" },
+    { lane: 1, text: "Locks account B" },
+    { lane: 0, text: "Wants B. Waits.", tone: "bad" },
+    { lane: 1, text: "Wants A. Waits.", tone: "bad" },
+    { lane: -1, text: "Each waits for the other. After 1 second Postgres cancels one with `40P01`.", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Locks the lower id first: A" },
+    { lane: 1, text: "Also wants A first. Waits.", tone: "good" },
+    { lane: 0, text: "Locks B, moves money, commits" },
+    { lane: 1, text: "Gets A, then B, moves money, commits", tone: "good" },
+    { lane: -1, text: "No cycle, so no deadlock. The pair took 205 ms, not 1104.", tone: "good" },
+  ]}
+  labels={["Any order", "Sorted by id"]}
+/>
+
+The Postgres docs call a consistent lock order the best defence ([source](https://www.postgresql.org/docs/current/explicit-locking.html)). It's a rule, not a setting. Retrying `40P01` is also fine, which is why the wrapper above does it.
+
+## Keep the network out
+
+A transaction holds a connection while it's open. A pool of 10 connections and 100 requests that each make one 300 ms call:
+
+<Bars
+  title="Requests served per second"
+  items={[
+    { label: "API call inside the transaction", value: 33, show: "33", tone: "bad" },
+    { label: "API call outside it", value: 310, show: "310", tone: "good" },
+  ]}
+  note="Pool of 10 connections, 100 simultaneous requests, one 300 ms call each. Same code except one line moved."
+/>
+
+Write `paying`, call the provider, then write `paid`. If the process dies in between, the order says `paying`. That's the design: make the call safe to repeat ([idempotency](/advanced/failure/idempotency/)). Also set `idle_in_transaction_session_timeout` so a forgotten open transaction gets killed ([docs](https://www.postgresql.org/docs/current/runtime-config-client.html)).
+
+## supabase-js has no transactions
+
+Each call becomes its own HTTP request, and [PostgREST runs each request in its own transaction](https://docs.postgrest.org/en/stable/references/transactions.html). Two `.insert()` calls are two transactions, whatever the agent calls them. To get one, put the steps in a function and call it with `rpc`:
+
+```sql title="supabase/migrations/20261221120000_transfer.sql"
+create function transfer(from_id int, to_id int, amount int)
+returns void language plpgsql as $$
+begin
+  perform 1 from acct where id in (from_id, to_id) order by id for update;
+  update acct set bal = bal - amount where id = from_id;
+  update acct set bal = bal + amount where id = to_id;
+end $$;
+```
+
+We fired 40 of these in parallel, half each way. All succeeded, no deadlock, and the total stayed exactly 2000. It still doesn't check that the caller owns `from_id`, or refuse a negative amount. Add both ([access control](/advanced/security/access-control-at-depth/)).
+
+## What to tell the agent
+
+Agents see the word "transaction" and stop thinking. They also put `fetch` calls between queries, and lock rows in whatever order the code touches them.
+
+<Prompt title="Audit our transactions">
+
+```text
+Find every transaction and every db.rpc / supabase.rpc call.
+For each, report:
+1. Does any await inside it call the network (HTTP, email, queue)?
+2. Does it read a value, then write based on it? What stops two
+   copies at once: a lock, a constraint, or Serializable?
+3. If it locks several rows, in what order?
+4. In supabase-js, flag two or more writes that must succeed
+   together but are separate calls.
+
+Fix network-inside-transaction first. Propose a Postgres function
+for multi-write cases, in a new migration. Show a parallel test
+that fails on the old code for the riskiest one.
+```
+
+</Prompt>
+
+<Checklist id="adv-data-transactions-and-locks" title="Check yourself">
+
+- You can explain how two transactions writing different rows break a rule, and name the error Serializable raises.
+- Every path that locks two rows locks them in the same order.
+- No transaction in your app stays open across a network call.
+- Any supabase-js flow needing two writes together is a function called through `rpc`.
+
+</Checklist>

@@ -1,0 +1,180 @@
+---
+title: "Blast radius: when one key leaks"
+description: "Assume one key is already stolen. Shrink what it can reach with narrow roles, per-job keys, short-lived access, and a rotation you've practised."
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Story from "../../../../components/Story.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Replay from "../../../../components/Replay.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can list what one of your keys can reach, and you've narrowed one database role and one credential so a theft costs less." time="About 30 minutes" need="a Postgres you can experiment on, and access to your project's keys" />
+
+<Short>
+
+- **Assume one key is gone.** Then ask what it reaches. That number is your blast radius.
+- **One key per job.** When it leaks, you revoke one thing and one thing breaks.
+- **Practise the rotation.** A drill you've never run won't work at 2am.
+</Short>
+
+<Story
+  who="CircleCI"
+  when="December 2022"
+  stat="19 days"
+  statNote="from stolen session to customer alert"
+  href="https://circleci.com/blog/jan-4-2023-incident-report/"
+  source="CircleCI's incident report"
+>
+
+Malware on one engineer's laptop stole a login session that had already passed two-factor. That engineer could create production tokens, so the attacker reached customers' stored environment variables, tokens and keys. The advice to every customer: rotate all of them.
+
+</Story>
+
+You can't stop every theft. You can choose how much one theft is worth. Everything one stolen thing can reach is its **blast radius**.
+
+## What does this one key reach?
+
+<Quiz
+  question="A screenshot leaks your Supabase secret key. What can the person who finds it reach?"
+  answers={[
+    { text: "Every table, ignoring all your row level security", right: true, why: "The secret key maps to a role that bypasses every policy. It reads, edits and deletes anything." },
+    { text: "Only the data one signed-in user could see", why: "That's the publishable key, which is built to be public. The secret key isn't." },
+    { text: "Nothing, because it only runs on the server", why: "Where it runs doesn't matter. Whoever holds the string has the power." },
+  ]}
+/>
+
+The [Supabase docs](https://supabase.com/docs/guides/api/api-keys) say it plainly: policies never apply to a secret key. It's the master key. Keep it for the few jobs that need it.
+
+## A login that can only do its job
+
+Most apps connect as one powerful role. Instead, give each caller its own. We made three on Postgres 17 and tried the same statements as each.
+
+```sql
+create role app_rw login;     -- the web app
+create role report_ro login;  -- the dashboard
+grant select, insert, update, delete on app.orders to app_rw;
+grant insert on app.audit_log to app_rw;      -- write the log, never read it
+grant select on app.order_totals to report_ro; -- one view, nothing else
+```
+
+| Statement | `app_rw` | `report_ro` |
+|---|---|---|
+| `select count(*) from app.orders` | ok | denied |
+| `insert into app.orders ...` | ok | denied |
+| `select * from app.api_keys` | denied | denied |
+| `drop table app.orders` | denied | denied |
+| `create role evil` | denied | denied |
+
+If someone injects SQL into your web app, they can touch orders. They can't drop tables or read `api_keys`. And `report_ro` read the view without any grant on `orders`, because a view runs with its owner's rights. That makes it a narrow, deliberate door.
+
+## Narrow or wide?
+
+<Sort
+  title="How far does a leak of this reach?"
+  a="Narrow"
+  b="Wide"
+  items={[
+    { text: "An email key that can only send", answer: "a", why: "A thief can send email. They can't read your data." },
+    { text: "Your Supabase secret key", answer: "b", why: "It bypasses every policy in the project." },
+    { text: "A cloud trust rule: any workflow in the repo may deploy", answer: "b", why: "Unit 42 named this mistake in the TanStack attack: trust the whole repo, not one workflow." },
+    { text: "A cloud trust rule tied to the `prod` environment", answer: "a", why: "Only a reviewed deploy on that environment can mint a credential." },
+    { text: "An admin key that expires tomorrow", answer: "b", why: "Expiry shortens the time, not the reach. For a day, it's still everything." },
+    { text: "A login that can read one view", answer: "a", why: "That's the whole of what it can do." },
+  ]}
+/>
+
+## Keys that expire on their own
+
+A stolen password only hurts while it works. Postgres can end one: `create role job_a login password '...' valid until '2026-12-21T10:50:00Z'`. We set it three seconds ahead. The login worked, then 3.5 seconds later: `password authentication failed`.
+
+For CI, the best version is **OIDC**: GitHub issues a short-lived token to one workflow, and your cloud trades it for a credential that lasts the job ([GitHub docs](https://docs.github.com/en/actions/concepts/security/openid-connect)). No long-lived secret sits in your repo. But the trust rule still has to be narrow.
+
+GitHub's [AWS guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) says to check the token's `sub` claim, and to tie it to a named environment with protection rules:
+
+```json
+"token.actions.githubusercontent.com:sub": "repo:octo-org/octo-repo:environment:prod"
+```
+
+## Rotate before you need to
+
+<Replay
+  title="A key leaks at 2am and you revoke it"
+  lanes={["You", "Your apps"]}
+  state="Apps down"
+  labels={["One shared key", "One key per job"]}
+  steps={[
+    { lane: 0, text: "You revoke the shared key", state: "0 of 4" },
+    { lane: 1, text: "Web, worker, emails and cron all lose access", state: "4 of 4", tone: "bad" },
+    { lane: 0, text: "You can't tell which one leaked it", state: "4 of 4", tone: "bad" },
+    { lane: 0, text: "You paste a new key into four places", state: "4 of 4" },
+    { lane: -1, text: "Everything works again, after a long hour.", state: "0 of 4" },
+  ]}
+  fixed={[
+    { lane: 0, text: "The key's name says it's the email key", state: "0 of 4" },
+    { lane: 0, text: "You revoke only that key", state: "0 of 4" },
+    { lane: 1, text: "Only emails stop. Web, worker and cron carry on.", state: "1 of 4", tone: "good" },
+    { lane: 0, text: "You add a new email key and deploy once", state: "1 of 4" },
+    { lane: -1, text: "One thing broke, and one thing was fixed.", state: "0 of 4", tone: "good" },
+  ]}
+/>
+
+Run this drill on a staging key, with a timer:
+
+1. **Create** the new key beside the old one.
+2. **Deploy** it everywhere the old one is used.
+3. **Check** that the old one has stopped being used.
+4. **Revoke** the old one.
+5. **Write down** how long it took.
+
+Supabase's new keys work this way: they sit beside the legacy ones until you disable those. The same page says the legacy keys are going away in early 2027, so the drill pays off anyway.
+
+## Logs and backups nobody can edit
+
+After an incident you ask "what was done?" If the attacker can edit the log, the answer is worthless. Let the app insert and nothing more, and add triggers that refuse updates, deletes and truncates, even from the table's owner:
+
+```text
+app_rw insert                 : ok
+app_rw update                 : DENIED: permission denied for table audit_log
+migrator (the owner) update   : DENIED: audit_log is append-only (UPDATE)
+migrator truncate             : DENIED: audit_log is append-only (TRUNCATE)
+```
+
+A superuser can still switch triggers off. So copy the log somewhere the database admin can't write, like [S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html), where even the account's root user can't delete a locked version.
+
+Do the same for backups: store them in a different account, give the app write-only access, and restore one into an empty database to prove it works.
+
+## Find your widest key
+
+Agents widen the radius to make an error go away. They grant `*` on `*`, swap in the secret key, and keep every environment's keys in one `.env`. Ask for the inventory first.
+
+<Prompt title="Key inventory and narrowing plan">
+
+```text
+Do not change anything. Never print a secret value.
+Find every credential this repo uses: env var names in code,
+.env.example, CI workflows, deploy config, MCP and agent config.
+Give a table: name, where it's read, which environment, what it can
+do now, the least it needs, and the smallest replacement (a new role,
+a restricted key, OIDC).
+Flag any key shared between environments or jobs, and any used where
+it isn't needed. Rank by "worst day if this leaks".
+```
+
+</Prompt>
+
+If you can't say what your riskiest key can do, that's the finding.
+
+<Checklist id="adv-security-blast-radius" title="Check yourself">
+
+- Your web app's database role can't drop tables or read tables it doesn't use.
+- No two jobs, environments or people share one key.
+- You rotated one real key with a timer and know how long it took.
+- Your audit log rejects edits, and your backups can't be deleted with the app's own credentials.
+
+</Checklist>

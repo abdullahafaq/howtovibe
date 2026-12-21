@@ -1,0 +1,182 @@
+---
+title: "Observability: ask your app questions"
+description: "Why averages lie, how one log line per request answers questions you didn't plan for, and what must never reach your logs."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import Bars from "../../../../components/Bars.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can find out why it is broken for one user and not another, from your logs, without having planned the question." time="About 25 minutes" need="an app in production, or about to be" />
+
+<Short>
+
+- **Never trust an average.** One slow request in fifty hides inside a fine-looking mean. Check p99.
+- **One event per request, with everything on it.** User, version, flags and timings in one line you can group by anything.
+- **Scrub in code, not in policy.** A function that redacts secrets on every event beats a rule that says "please don't log them".
+
+</Short>
+
+A customer writes: "checkout is broken for me." Your dashboard is green. Average response time is 216 ms.
+
+<Quiz
+  question="Average is 216 ms, errors are low. Is checkout fine?"
+  answers={[
+    { text: "Yes. 216 ms is fast, and the median agrees.", why: "The median here is 121 ms, which looks even better. That's the trap: both numbers ignore the slow few." },
+    { text: "Check p99 first. It could be hiding something.", right: true, why: "In 100,000 made-up requests, 2% took 4 to 6 seconds. p50 was 121 ms and p95 was 158 ms. p99 was 4,983 ms. A 20-request session meets one of those 33% of the time." },
+    { text: "Only if p95 is also under 200 ms.", why: "p95 was 158 ms in the same data and looked happy. The slow 2% sits beyond it." },
+  ]}
+/>
+
+A **percentile** is the value that share of requests stay under. At p99 = 5 s, one request in a hundred is slower than 5 s. Averages and medians can't show that. Percentiles can, if you keep the right facts.
+
+## One line per request
+
+Most apps log like the left side below: a line per step, and none of them tell you who or why. The right side is one **wide event**, written as the request finishes, with every useful fact attached.
+
+<Compare>
+<Bad title="Scattered lines">
+
+```text
+12:01:03 checkout started
+12:01:03 loading cart
+12:01:04 payment ok
+12:01:04 error sending receipt
+```
+
+Which user? Which version? Which payment provider? You'd have to join four lines and still not know.
+
+</Bad>
+<Good title="One wide event">
+
+```json
+{"event":"http.checkout","trace_id":"5e31...","user_id":"u_42",
+ "app_version":"v42","payment_provider":"klarna","payment_ms":212,
+ "flag_checkout_v2":true,"outcome":"error","duration_ms":4980}
+```
+
+Every fact sits in one row you can filter and group.
+
+</Good>
+</Compare>
+
+[Charity Majors](https://charity.wtf/2019/02/05/logs-vs-structured-events/) argues for this, and [Stripe](https://stripe.com/blog/canonical-log-lines) calls theirs canonical log lines. You can't know today which field you'll need at 2am, so keep many.
+
+The part that matters is the `finally`, so one line comes out even when the code throws:
+
+```ts title="src/observability/event.ts (trimmed)"
+try {
+  const out = await fn();
+  fields.outcome ??= "ok";
+  return out;
+} catch (err) {
+  fields.outcome = "error";
+  fields.error = err instanceof Error ? { type: err.name, message: err.message } : String(err);
+  throw err;
+} finally {
+  fields.duration_ms = Math.round(performance.now() - ctx.start);
+  sink(JSON.stringify(scrub(fields)));   // exactly one line, error or not
+}
+```
+
+## Slice until the fault shows
+
+We made 6,000 fake checkout events with errors hiding in one provider on one app version. Overall error rate looked like a mild 7.4%.
+
+```sql
+select fields->>'payment_provider' provider, fields->>'app_version' version,
+       count(*) n, round(100.0*count(*) filter (where outcome='error')/count(*),1) error_pct
+from app_events_safe where event='http.checkout' group by 1,2 order by error_pct desc;
+```
+
+<Bars
+  title="Error rate by provider and version"
+  items={[
+    { label: "Everything together", value: 7.4, show: "7.4%" },
+    { label: "Klarna on v42", value: 39.1, show: "39.1%", tone: "bad" },
+    { label: "PayPal on v42", value: 1.8, show: "1.8%", tone: "good" },
+    { label: "Klarna on v41", value: 1.0, show: "1.0%", tone: "good" },
+  ]}
+  note="6,000 generated events, 1,000 per group. Splitting by provider alone, or version alone, only shows a bump."
+/>
+
+Only the pair shows the fault. That works only if both fields were on the event. A field like `user_id` has millions of values, and event rows don't mind. Metric labels do, which is why dashboards drop it.
+
+## Follow it across the queue
+
+Work that leaves the request (a queue message, a webhook) loses its story unless you carry the id. Put `trace_id` in the message. The worker adopts it. Then one search returns the checkout and its failed receipt together. [Next.js has OpenTelemetry built in](https://nextjs.org/docs/app/guides/open-telemetry) if you want a trace viewer too.
+
+At volume, keep every error and every slow request, and a fraction of fast successes. Write `sample_rate` on each event so counts stay honest. We ran 10,000 requests (1% errors, 2% slow): it kept 1,171 events, and dividing the fast ones by 0.1 recovered 9,710 against 9,800 real, within 1%.
+
+## What goes in the log
+
+<Sort
+  title="Log it, or never log it?"
+  a="Log it"
+  b="Never log it"
+  items={[
+    { text: "Which feature flags were on", answer: "a", why: "It's the first thing you'll ask when only some users break." },
+    { text: "The `Authorization` header", answer: "b", why: "It's a working key. Anyone who can read logs can use it." },
+    { text: "The full request body, for debugging", answer: "b", why: "That's how passwords and card numbers end up in logs." },
+    { text: "How long the payment call took", answer: "a", why: "Timings are harmless and answer most slowness questions." },
+    { text: "The session id", answer: "b", why: "Keep it out of logs. Log a hash if you need to link requests." },
+    { text: "The user's id, like `u_42`", answer: "a", why: "It's the field you need when one customer says it's broken." },
+  ]}
+/>
+
+[OWASP's logging guide](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) lists passwords, tokens, session ids and card data as things to exclude.
+
+Make that a mechanism. Our `scrub` function redacts keys like `password`, `token`, `authorization`, masks emails inside values and cuts long strings, on every event. A CI test logs a fake secret and checks it never comes out.
+
+## A read-only door for the agent
+
+An agent can find that Klarna-on-v42 pair faster than you. Give it a door that only reads and can't see personal data:
+
+```sql
+create view app_events_safe as
+  select id, at, trace_id, event, outcome, duration_ms, fields - 'email' as fields
+  from app_events where at > now() - interval '7 days';
+
+create role agent_ro login nosuperuser;
+alter role agent_ro set statement_timeout = '3s';
+revoke all on all tables in schema public from agent_ro;
+grant select on app_events_safe to agent_ro;
+```
+
+We ran it on Postgres 17. The view returned rows without `email`. The raw table said `permission denied`. An `insert` failed, and `pg_sleep(5)` was cancelled at 3 seconds. A session can reset its own timeout, so the timeout only guards against accidents. The wall is the missing grants.
+
+<Prompt title="One event per request">
+
+```text
+Add a wide-event logger: one JSON line per HTTP request and per
+background job, emitted in a finally block, using AsyncLocalStorage.
+Fields: event, trace_id, route, user_id (not email), duration_ms,
+outcome, error type and message, app_version, every flag checked.
+Put trace_id in every queue message and adopt it in the worker.
+Redact keys matching password|token|secret|authorization|cookie|api_key
+and mask emails in values. Test that a fake secret never appears.
+Then write a read-only role over a view without personal data.
+Show me the SQL. Do not apply it.
+```
+
+</Prompt>
+
+After a day of traffic, pick a real complaint and find it by `user_id`. If you can't explain it from the event alone, the missing field is your next one to add.
+
+<Checklist id="adv-production-observability" title="Check yourself">
+
+- You can say why an average hides a slow tail, and what p99 shows.
+- Every request and job emits exactly one event, even when it fails.
+- A queue message carries a trace id, and the worker's event has the same one.
+- A test proves a fake secret never reaches your logs.
+
+</Checklist>

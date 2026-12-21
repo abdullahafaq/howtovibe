@@ -1,4 +1,6 @@
 // One place for chapter names, colours and icons. Pages, the sidebar and the home page read from here.
+import { ADVANCED, advancedChapters, isAdvanced } from "./advanced";
+
 export type Chapter = {
   dir: string;
   label: string;
@@ -23,5 +25,10 @@ export const chapters: Chapter[] = [
   { dir: "reference", label: "Reference", short: "Reference", icon: "book-open", hue: "reference", blurb: "Glossary, cheatsheet, FAQ and further reading." },
 ];
 
-export const chapterFor = (slug: string): Chapter | undefined =>
-  chapters.find((c) => slug === c.dir || slug.startsWith(c.dir + "/"));
+export const chapterFor = (slug: string): Chapter | undefined => {
+  if (isAdvanced(slug)) {
+    const c = advancedChapters.find((a) => slug.startsWith(`${ADVANCED}${a.dir}/`));
+    return c && { ...c, short: c.label, hue: `adv-${c.dir}` };
+  }
+  return chapters.find((c) => slug === c.dir || slug.startsWith(c.dir + "/"));
+};

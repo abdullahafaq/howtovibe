@@ -1,0 +1,172 @@
+---
+title: "Idempotency"
+description: "Networks deliver things twice. Make the second delivery harmless with a key the database enforces."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Spot from "../../../../components/Spot.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can make an endpoint or webhook handler safe to run twice, and prove it with 20 identical requests." time="About 25 minutes" need="Postgres, and the timeouts and retries lesson read first" />
+
+<Short>
+
+- **You can't stop duplicates, so make them harmless.** "Exactly once" is a property of the effect, not the delivery.
+- **Claim the key first.** Insert it before you do the work. Looking it up first lets two requests through.
+- **Compare the request too.** The same key with a different amount should be an error, not the old answer.
+
+</Short>
+
+You're paying a seller their $200 payout. You press Send, the spinner hangs, and the wifi drops. The money may have moved, or it may not. Your app doesn't know either.
+
+<Replay
+  title="The payout happened. The reply never arrived."
+  lanes={["Your app", "Payout service"]}
+  state="Payouts sent"
+  steps={[
+    { lane: 0, text: "Sends: pay Sam $200", state: "0" },
+    { lane: 1, text: "Pays Sam $200", state: "1" },
+    { lane: 1, text: "Sends the reply. Wifi drops. It never arrives.", state: "1" },
+    { lane: 0, text: "Hears nothing, so it retries the same request", state: "1" },
+    { lane: 1, text: "Sees a new request. Pays Sam $200 again.", state: "2", tone: "bad" },
+    { lane: -1, text: "Sam was paid twice. Nothing logged an error.", state: "2", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Sends: pay Sam $200, key payout-4821", state: "0" },
+    { lane: 1, text: "Saves the key, pays Sam $200", state: "1" },
+    { lane: 1, text: "Sends the reply. Wifi drops.", state: "1" },
+    { lane: 0, text: "Retries with the same key", state: "1" },
+    { lane: 1, text: "Knows payout-4821. Returns the saved answer.", state: "1", tone: "good" },
+    { lane: -1, text: "Sam was paid once. The retry changed nothing.", state: "1", tone: "good" },
+  ]}
+  labels={["No key", "With a key"]}
+/>
+
+The sender can't tell "my message was lost" from "the answer was lost". So it sends again, which is why [retries](/advanced/failure/timeouts-and-retries/) exist.
+
+Delivery happens at least once, so your code has to make that safe. That property is **idempotency**: doing something twice leaves the world as if you did it once.
+
+## What's already safe
+
+| Operation | Safe to run twice? |
+|---|---|
+| Set the order status to shipped | Yes. Still shipped. |
+| Delete invoice 7 | Yes. Still gone. |
+| Add a row | No. Now there are two. |
+| Add 10 to a balance | No. Now it's 20. |
+
+For the "No" rows you have two tools. A **natural key** is an ID that already exists in the data, like a payment provider's payment ID. Put a unique constraint on it and the second insert fails by itself. If your rule fits that, stop there.
+
+When no natural key exists, use an **idempotency key**: a random value the client makes once per intent and sends with every attempt, usually in an `Idempotency-Key` header. The server saves it with the answer. Stripe [keeps keys for at least 24 hours](https://docs.stripe.com/api/idempotent_requests), and an [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) standardises the header.
+
+## Claim the key first
+
+An agent asked for "idempotent payouts" writes: look up the key, return the saved answer if found, otherwise do the work and save it. Try it.
+
+<Quiz
+  question="20 identical requests arrive at once. Each looks up the key, finds nothing, then creates a payout. How many payouts?"
+  answers={[
+    { text: "1", why: "Only if they arrive one at a time. All 20 look before any of them saves." },
+    { text: "20", right: true, why: "We ran this shape on Postgres 17 with 20 connections: 20 orders, 20 different responses. The key table existed and nothing was protected." },
+    { text: "About 5", why: "No lucky filtering happens. Every request that looked before the first save goes through." },
+  ]}
+/>
+
+The fix is to insert the key first. When two transactions insert the same primary key, the second **waits** for the first to finish. The unique index is the lock, and nobody wrote lock code.
+
+```sql title="inside the payout function"
+insert into idempotency_keys (user_id, key, request_hash)
+values (p_user, p_key, p_hash)
+on conflict (user_id, key) do nothing;
+
+if not found then
+  select * into k from idempotency_keys
+   where user_id = p_user and key = p_key;
+  if k.request_hash <> p_hash then
+    raise exception 'key reused with different request' using errcode = 'P0422';
+  end if;
+  return k.response;   -- the first request already saved it
+end if;
+-- first one here: do the work, save the response, return it
+```
+
+The same 20 requests gave **1 order, 1 distinct response, 0 errors**. Reusing the key with a different amount raised the error. Without that fingerprint, a client bug silently gets the old result back.
+
+Scope keys to `user_id`, so nobody can read another person's saved answer. Delete keys past your expiry window.
+
+## Webhooks arrive twice, out of order
+
+Providers retry too. Stripe [retries failed webhooks for up to three days](https://docs.stripe.com/webhooks) and doesn't promise order. Your agent wrote this handler. Find the line that hurts on a duplicate.
+
+<Spot
+  title="This handler works until the provider retries"
+  lang="ts"
+  code={`
+  async function onWebhook(event: PaymentEvent) {
+    if (event.type === "invoice.paid") {
+      await db.query("update invoices set status = 'paid' where id = $1", [event.invoiceId]);
+      await sendReceipt(event.invoiceId);
+    }
+    return { status: 200 };
+  }
+`}
+  line={4}
+  hint="One of these two lines is safe to run twice. The other is not."
+  why="Setting status to paid twice leaves it paid. Sending the email twice sends two emails. Record the event ID first, and skip the whole handler if you've seen it."
+/>
+
+Record event IDs, and never let an old event overwrite newer state:
+
+```sql
+insert into webhook_events (event_id) values (p_event) on conflict do nothing;
+if not found then return 'duplicate'; end if;
+
+insert into subscriptions (id, status, version) values (p_sub, p_status, p_version)
+on conflict (id) do update set status = excluded.status, version = excluded.version
+  where subscriptions.version < excluded.version;
+if not found then return 'stale'; end if;
+```
+
+We delivered versions 3, 1, 2, then 3 again. Results: `applied`, `stale`, `stale`, `duplicate`, and the row ended at version 3. If your provider has no version, treat the event as "something changed" and fetch the current object.
+
+## When the work leaves your database
+
+That code is only exact because everything sits in one transaction. If a step calls a payment provider, a crash can land between "provider paid" and "we saved that".
+
+[Brandur's write-up](https://brandur.org/idempotency-keys) records each finished step in the key row and resumes from there. His advice is to skip that machinery when one local transaction is enough. Never hold a transaction open across a network call.
+
+## What agents get wrong
+
+They check then insert, put the key check outside the transaction, skip the fingerprint, and order webhooks by their `created` time. Their tests send one request at a time, so everything passes.
+
+<Prompt title="Find endpoints that can't run twice">
+
+```text
+List every endpoint, webhook handler and background job in this repo that
+creates a row, charges money, sends a message or increments a number.
+
+For each: what happens if the same request arrives twice, one second
+apart? And twice at the same instant? Is there a unique constraint or
+idempotency key that makes the second harmless?
+
+Give me a table. Change nothing yet. Then fix the worst one with the
+key claimed first, and add a test that fires 20 identical requests with
+Promise.all and expects exactly one effect.
+```
+
+</Prompt>
+
+<Checklist id="adv-failure-idempotency" title="Check yourself">
+
+- You can explain why "look up, then insert" lets duplicates through.
+- Every webhook handler you own records event IDs and ignores older state.
+- Reusing a key with a different payload returns an error.
+- One endpoint has a test that sends 20 identical requests at once.
+
+</Checklist>

@@ -1,0 +1,185 @@
+---
+title: "Boundaries that hold"
+description: "Hide one decision behind each module, then make a lint rule fail when an agent reaches past the front door or imports upward."
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="your modules have small front doors, dependencies point one way, and a lint rule fails when an import crosses a line." time="About 30 minutes" need="a TypeScript project with a few folders under src" />
+
+<Short>
+
+- **A boundary hides one decision.** Billing promises to charge an order. How it does that is private.
+- **Make the lint error say what to do.** An agent reads it and fixes its own import.
+- **Check `import type` too.** The default settings of dependency-cruiser skip it, and that's where upward dependencies hide.
+
+</Short>
+
+An agent is fixing a refund edge case. It finds `writeLedgerEntry` inside billing, which does exactly what it needs. It imports it from the orders code. Tests pass.
+
+<Replay
+  title="A shortcut that compiles"
+  lanes={["Agent", "Billing change"]}
+  state="Know ledger"
+  steps={[
+    { lane: 0, text: "Needs a refund entry. Finds `billing/ledger`.", state: "1 file" },
+    { lane: 0, text: "Imports it into `orders`. Tests pass.", state: "2 files", tone: "bad" },
+    { lane: 1, text: "A month later, the ledger gets a required column.", state: "2 files" },
+    { lane: 1, text: "Billing is updated and tested. All green.", state: "2 files" },
+    { lane: -1, text: "Checkout breaks, from a file nobody was reading.", state: "2 files", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Imports `billing/ledger`. Lint fails.", state: "1 file" },
+    { lane: 0, text: "Message: use `../billing`, or add the export and say why.", state: "1 file", tone: "good" },
+    { lane: 0, text: "Adds `refundOrder` to billing's front door.", state: "1 file" },
+    { lane: 1, text: "The ledger changes. Only billing is edited.", state: "1 file", tone: "good" },
+    { lane: -1, text: "Orders never knew a ledger existed.", state: "1 file", tone: "good" },
+  ]}
+/>
+
+## A boundary hides a decision
+
+David Parnas compared two ways to split one program. One followed the flowchart. The other gave each module [one decision likely to change](https://www.jezuk.co.uk/files/parnas-on-the-criteria-to-be-used-in-decomposing-systems-into-modules.pdf) and hid it. He found the second was far better.
+
+So a folder isn't a boundary. A promise is. Here's all that billing shows the world:
+
+```ts title="src/billing/index.ts"
+export type Receipt = { chargeId: string; cents: number };
+
+// The whole public surface: one function, one type.
+export async function chargeOrder(orderId: string, cents: number): Promise<Receipt> {
+  const total = cents + taxFor({ id: orderId, cents });
+  const chargeId = await createCharge(total);
+  await writeLedgerEntry(orderId, chargeId, total);
+  return { chargeId, cents: total };
+}
+```
+
+John Ousterhout calls this a [deep module](https://github.com/johnousterhout/aposd-vs-clean-code): a lot of work behind a simple front. Fourteen exports to call in the right order would be shallow. Count your exports to tell which you have.
+
+<Sort
+  title="Hide it, or promise it?"
+  a="Hide it"
+  b="Promise it"
+  items={[
+    { text: "Which payment provider is used", answer: "a", why: "A change here should touch only billing. That's the decision billing exists to hide." },
+    { text: "The ledger table's columns", answer: "a", why: "The agent in the replay broke exactly this." },
+    { text: "The `Receipt` a caller gets back", answer: "b", why: "Callers read it, so it's part of the contract." },
+    { text: "Whether tax is added before charging", answer: "a", why: "Callers only need the final total. The order of steps can change." },
+    { text: "The error for a declined card", answer: "b", why: "Surprising, but callers must handle it. Errors are part of what you promise." },
+    { text: "The name `chargeOrder`", answer: "b", why: "Everyone who calls it uses that name." },
+  ]}
+/>
+
+## Make the error teach
+
+[OpenAI's team](https://openai.com/index/harness-engineering/) found agents work best with strict boundaries, and wrote lint messages that carry the fix. Here's the rule that stops the replay:
+
+```js title="eslint.config.js (excerpt)"
+{
+  files: ["src/**/*.ts"],
+  ignores: ["src/billing/**"],
+  rules: {
+    "no-restricted-imports": ["error", { patterns: [{
+      group: ["**/billing/*"],
+      message: "Import from '../billing' only. Its files are private. " +
+        "If you need more, add it to src/billing/index.ts and say why in the PR.",
+    }] }],
+  },
+}
+```
+
+The pattern `**/billing/*` matches `../billing/ledger` but not `../billing` itself. We ran ESLint 10:
+
+```text
+src/orders/place-order.ts
+  2:1  error  '../billing/ledger' import is restricted ...
+  Import from '../billing' only. Its files are private. ...
+```
+
+The allowed `../billing` import on line 1 wasn't flagged. The message names the one legal escape: widen the front door, in the open.
+
+## Direction needs the whole graph
+
+ESLint checks one import at a time. "Billing must never import orders" needs a tool that sees everything. [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) does:
+
+```js title=".dependency-cruiser.cjs (excerpt)"
+forbidden: [
+  { name: "billing-does-not-know-orders", severity: "error",
+    from: { path: "^src/billing/" }, to: { path: "^src/orders/" } },
+  { name: "no-circular", severity: "error", from: {}, to: { circular: true } },
+],
+options: { tsPreCompilationDeps: true },
+```
+
+:::caution[The setting everyone misses]
+We added `src/billing/tax.ts` with `import type { Order } from "../orders/types"`. At the default settings, dependency-cruiser found 5 dependencies and missed it. With `tsPreCompilationDeps: true` it found 7, and failed. Types are how modules start to know each other.
+:::
+
+Starting a repo with 40 violations? Run `npx depcruise-baseline`, then `--ignore-known`. On our example, it ignored the 2 known ones and failed on the single new import.
+
+## Almost never split a service
+
+<Story
+  who="Segment"
+  when="July 2018"
+  stat="140+ services"
+  statNote="merged back into one"
+  href="https://segment.com/blog/goodbye-microservices/"
+  source="Segment's own write-up"
+>
+
+Segment gave every destination its own service and repo. Three new ones a month piled up repos and queues, and shared libraries drifted apart.
+
+Merged into one service, library improvements rose from 32 to 46 in a year. The cost they named: one bad destination can now crash them all.
+
+</Story>
+
+Martin Fowler's [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html) says the same: services need stable boundaries, which are hard to guess early. A boundary enforced inside one repo is the cheap way to find the line.
+
+| Reason | Split? |
+|---|---|
+| "The code is tangled" | No. Add boundary rules and untangle. |
+| "Agents get lost in the big repo" | No. Make modules deeper. |
+| One part must scale or fail alone, and you measured it | Maybe. A call is now a network call. |
+| Card data needs its own isolation | Often yes. |
+
+## Draw one boundary
+
+<Prompt title="Draw and enforce one boundary">
+
+```text
+Read the folders under src/ and the imports between them.
+Change nothing yet.
+
+1. List each top-level module and what it's responsible for.
+2. Count imports that reach into another module's internals
+   instead of its index file.
+3. Find upward imports, including `import type`.
+4. For the module with the most crossings, propose its front door.
+
+Wait for my approval. Then add the ESLint rule with a message
+that says what to do instead, plus a dependency-cruiser rule with
+tsPreCompilationDeps set to true. Run both and show me the output.
+```
+
+</Prompt>
+
+Keep the count from step 2. It's your baseline, and it should only go down.
+
+<Checklist id="adv-design-boundaries" title="Check yourself">
+
+- You can say what decision one of your modules hides.
+- You can count a module's exports and say whether it's deep or shallow.
+- A lint rule fails on imports of another module's internals, and the message says what to do instead.
+- You have a direction rule, and you know why `import type` needed a setting.
+
+</Checklist>

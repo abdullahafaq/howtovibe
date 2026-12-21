@@ -1,0 +1,134 @@
+---
+title: "Design docs that change the design"
+description: "A short doc written before the code, where the rejected options and non-goals expose the holes. Plus when to skip it."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can write a one-page design doc whose rejected options and non-goals catch holes before any code exists." time="About 30 minutes" need="a feature you haven't built yet" />
+
+<Short>
+
+- **Write down the option you were tempted by.** The smallest diff wins by default unless someone argues against it.
+- **A non-goal is something people will expect.** "Don't crash" isn't one. "No comments in v1" is.
+- **Skip the doc when undoing takes an hour.** Write it when something escapes your code.
+
+</Short>
+
+Your agent proposes how to let people share a note by link. Here's the plan. Find the hole.
+
+<Quiz
+  question="What's the biggest problem with this plan?"
+  answers={[
+    { text: "The switch needs a confirm dialog", why: "A nice touch, but it's easy to add later. It can't hurt anyone." },
+    { text: "One switch covers every reader, so you can't cut off just one", right: true, why: "Anyone who ever saw the link keeps access. Turn it off and every reader loses it. Turn it on again and old links work again." },
+    { text: "A boolean column is slow", why: "It isn't. One column on one row is about as cheap as data gets." },
+  ]}
+>
+
+```md
+Plan: share a note by link
+- Add a notes.is_public boolean
+- Route /n/<note id> shows the note when is_public is true
+- The owner flips a switch to share or stop sharing
+```
+
+</Quiz>
+
+That plan is the smallest diff, so it's the one that ships if nobody writes it down and argues with it. On paper, changing your mind costs one paragraph. After the code exists, it costs a rewrite.
+
+## Write down the options you rejected
+
+A **spec** says what you want. A **design doc** says how you'll build it and what else you considered. Malte Ubl, who wrote up [how Google does it](https://www.industrialempathy.com/posts/design-docs-at-google/), says the point is showing why this design beats the others.
+
+Here are two sections from a doc for the same feature:
+
+```md
+## Non-goals
+- Comments or co-editing. (Someone will ask. Separate design.)
+- Knowing who opened a link.
+- Expiry dates in v1.
+
+## Alternatives considered
+A. Invite by email. Lost: readers need accounts, and
+   we'd be building half a permissions system.
+B. Publish a copy. Lost: edits never reach readers.
+C. A public flag on the note. Lost: one switch for every
+   reader, and no way to cut off just one.
+```
+
+Option C is the plan from the quiz. Writing "Lost, and why" is what exposed the hole.
+
+## Non-goals people will expect
+
+Ubl's test for a non-goal: someone reads it and says "wait, I assumed we'd do that." That's the whole job. "The system should not crash" fails the test, because nobody wanted it to.
+
+## Does this need a doc?
+
+<Sort
+  title="Write a doc, or just build it?"
+  a="Write a doc"
+  b="Just build it"
+  items={[
+    { text: "Show a 'last seen' date on the profile page", answer: "b", why: "One sensible way, and undoing it takes minutes. Two lines in the pull request is enough." },
+    { text: "Let people share a note by link", answer: "a", why: "Links escape your code. Once someone has one, you can't take it back quietly." },
+    { text: "Swap the email provider behind one function", answer: "b", why: "Two real options, but easy to undo. One paragraph in the pull request." },
+    { text: "Add one field to a public API response", answer: "a", why: "It looks tiny, but other people's apps will start to read it. It can't be removed safely." },
+    { text: "A new table that links to orders", answer: "a", why: "Relationships and data are expensive to change later." },
+    { text: "Rename a button", answer: "b", why: "Nothing escapes. Just build it." },
+  ]}
+/>
+
+Ubl adds a warning: a doc that only says "this is how we'll implement it", with no trade-offs, is probably a program you should have written instead.
+
+## You write the options first
+
+Before the agent drafts anything, write three answers yourself: what must be true, what you could do but won't, and three options including the lazy one. If the agent goes first, you'll tend to agree with it, because a finished draft is easier to edit than to argue with.
+
+The agent is good at the middle: states, data, flows you missed. Check its options with one question each: would a sensible person have chosen this? Two weak options out of three means the decision was made in advance.
+
+If you haven't thought it through, [let it interview you](https://code.claude.com/docs/en/best-practices) one question at a time, then write the doc.
+
+## Get it attacked
+
+The session that wrote the doc will say it's good. [Anthropic found](https://www.anthropic.com/research/harness-design-long-running-apps) that a separate sceptical reviewer works better than self-criticism. Open a fresh session.
+
+<Prompt title="Review the design as a sceptic">
+
+```text
+You are reviewing docs/design/<name>.md. You did not write it and
+have not seen the discussion behind it.
+
+Find the three most serious problems. For each one give:
+- the exact sequence of events that goes wrong
+- who is hurt
+- the smallest change that prevents it
+
+Then: is there a simpler design that meets every goal? If yes,
+describe it in five lines. If the doc is fine, say so.
+Do not invent problems. Do not edit files.
+```
+
+</Prompt>
+
+Reviewers, human or model, tend to want a bigger design than the problem needs. You decide. A good review gives you one change you hadn't thought of, and two you decline with a reason.
+
+## Keep it where an agent can find it
+
+Put the doc in `docs/design/`, link it from the pull request, and record the final choice in a [decision record](/advanced/design/decision-records/). [OpenAI's team](https://openai.com/index/harness-engineering/) keeps design docs in the repo and `AGENTS.md` short, as a table of contents. An agent that opens your repo cold can only follow what it can find.
+
+<Checklist id="adv-design-design-docs" title="Check yourself">
+
+- Your doc has two non-goals that someone could reasonably have expected.
+- Every rejected option says why it lost, and one is the option you were tempted to build.
+- You wrote your own options before the agent drafted anything.
+- A fresh session reviewed the doc, and you answered each point in writing.
+
+</Checklist>

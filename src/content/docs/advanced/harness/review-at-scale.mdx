@@ -1,0 +1,172 @@
+---
+title: "Reviewing more code than you can read"
+description: "Sort a big agent diff by risk, read it in the right order, demand evidence, and keep understanding of your own system."
+sidebar:
+  order: 7
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Spot from "../../../../components/Spot.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can sort a big agent diff by risk in two minutes and know which parts a human must read." time="About 25 minutes" need="a branch with an agent's changes, and git" />
+
+<Short>
+
+- **Read by risk, not by file order.** Access, money, migrations, deletes, secrets and pipelines always get a person.
+- **Keep changes small.** Around 100 lines is comfortable. Past 400 you start missing things.
+- **Ask for evidence, not "tests pass".** What changed, how it was checked, what wasn't.
+
+</Short>
+
+Your agent opened a PR with four chunks. You have ten minutes. Which do you open first?
+
+<Quiz
+  question="Which diff gets your eyes first?"
+  answers={[
+    { text: "400 lines restyling the dashboard", why: "Big, but a bad colour is visible and a redeploy fixes it." },
+    { text: "12 lines in a migration that replaces an access policy", right: true, why: "A migration is hard to undo, and a policy decides who sees what. Small and quiet is the dangerous kind." },
+    { text: "150 lines of new tests", why: "Worth reading soon, but a missing test is a gap, not a hole." },
+    { text: "30 lines in the invoice code", why: "A close second. Money matters, but a code change can be rolled back by deploying again." },
+  ]}
+/>
+
+## Why size matters
+
+Google studied 9 million reviewed changes. The median was 24 lines, with one reviewer ([paper](https://research.google/pubs/modern-code-review-a-case-study-at-google/)).
+
+A study of a Cisco team found [defect-finding falls off past about 400 lines](https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/), or faster than 500 lines an hour. Google's guide says [about 100 lines is reasonable and 1,000 is usually too many](https://google.github.io/eng-practices/review/developer/small-cls.html).
+
+**You set the size, not the agent.** Tell it to produce small changes with their tests, and refuse a 1,500-line diff.
+
+## Sort the diff by risk
+
+[Osmani's three questions](https://addyosmani.com/blog/agentic-code-review/): how bad is it if this breaks, how long will it live, and how many people must understand it. This script scores a branch by file path:
+
+```bash title="scripts/review-map.sh (excerpt)"
+risk() {  # path -> score and reason
+  case "$1" in
+    *.test.*|*.spec.*)  echo "4 tests" ;;
+    */migrations/*)     echo "9 migration" ;;
+    *auth*|*policy*|*rls*) echo "9 access control" ;;
+    *billing*|*payment*|*checkout*) echo "8 money" ;;
+    .github/workflows/*|*.env*) echo "7 pipeline and secrets" ;;
+    */api/*|*/route.*)  echo "6 endpoint" ;;
+    *.md|docs/*)        echo "1 docs" ;;
+    *)                  echo "3 code" ;;
+  esac
+}
+git diff --numstat "$base...HEAD" | while read -r add del path; do
+  read -r score why <<<"$(risk "$path")"; echo "$score  $path  $why"
+done | sort -nr
+```
+
+We ran the full version on a scratch branch that adds refunds:
+
+```text
+9  supabase/migrations/002_refunds.sql   migration
+8  src/billing/invoice.ts                money
+6  src/app/api/orders/route.ts           endpoint
+4  src/billing/invoice.test.ts           tests
+3  src/components/Btn.tsx                code
+1  docs/notes.md                         docs
+```
+
+Its second half greps added lines for `delete from`, `drop policy`, `using (true)` and similar. It flagged a new route that deletes rows, and a migration that swapped the owner-only policy for `using (true)`, which lets everyone read and write every order. Skimming by filename, you'd have read the button.
+
+<Sort
+  title="Read every line, or let checks cover it?"
+  a="Read every line"
+  b="Let checks cover it"
+  items={[
+    { text: "A button colour change", answer: "b", why: "A screenshot or visual test shows it. Nothing breaks quietly." },
+    { text: "A migration that drops a policy", answer: "a", why: "No test fails when access gets wider." },
+    { text: "Renaming a variable across ten files", answer: "b", why: "The type checker catches every miss." },
+    { text: "A new route that deletes rows", answer: "a", why: "Who may call it, and what stops a wrong id?" },
+    { text: "A test whose expected value changed", answer: "a", why: "The agent may have edited the test to match the bug." },
+    { text: "A typo fix in the docs", answer: "b", why: "Worst case, a typo." },
+  ]}
+/>
+
+## Read in this order
+
+1. **The PR description and the tests.** Tests are the agent's claim about behaviour. Look for weakened assertions.
+2. **Migrations and anything that changes access.**
+3. **Entry points:** routes, actions, jobs. Where does untrusted input arrive?
+4. **The core logic.** You now know what it should do.
+5. **Glue, styling, docs.** Skim or sample.
+
+Here's an agent-written endpoint. One line is the problem.
+
+<Spot
+  title="Find the line a skimmer would miss"
+  lang="ts"
+  code={`
+  export async function POST(req: Request) {
+    const user = await getUser(req);
+    const { orderId } = await req.json();
+    const order = await db.orders.find(orderId);
+    await stripe.refunds.create({ charge: order.chargeId });
+    await db.orders.update(orderId, { status: "refunded" });
+    return Response.json({ ok: true });
+  }
+`}
+  line={4}
+  hint="Look at what `user` is used for."
+  why="`user` is loaded and never used. The order is found by id alone, so anyone signed in can refund someone else's order by guessing an id. The fix is to look it up by id and owner."
+/>
+
+## Ask for evidence
+
+"Added refunds. All tests pass" is a claim with nothing to check. Put this shape in your rules file or PR template:
+
+```text
+What changed: refund endpoint, migration 002, policy unchanged.
+How I checked: npm run check (last 8 lines pasted); refund flow driven
+  in a browser (screenshot attached).
+Not done or not checked: partial refunds, email receipt.
+Risks: nullable column; rollback is dropping it.
+```
+
+Every line is something you can verify or argue with. "Not checked" is the most useful one.
+
+## A reviewer with fresh eyes
+
+Agents praise their own work. A separate evaluator is [easier to tune to be skeptical](https://www.anthropic.com/research/harness-design-long-running-apps), though it's still a model that leans generous. Open a fresh session that never saw the author's reasoning. It can't inherit the author's assumptions.
+
+Automated review still misses things. [Böckeler's account](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html): sensors reliably catch structure like duplication and style, but not a misunderstood instruction or an unrequested feature. That part is yours.
+
+## Keep the model in your head
+
+In an Anthropic study, 52 engineers learned a new library, half with AI help. The AI group scored 50% on a quiz afterwards against 67% for hand coders, and [those who handed over all the code scored lower still](https://www.anthropic.com/research/AI-assistance-coding-skills). It's a small sample and an association, not proof of cause.
+
+Before you merge something important, say aloud what it does when it fails, what depends on it, and how you'd undo it. If you can't, ask the agent questions until you can.
+
+<Prompt title="Cold review in a fresh session">
+
+```text
+You didn't write this change. Run: git diff main...HEAD
+
+Review in this order: tests, then migrations and access rules, then
+entry points, then logic. For each finding, describe the sequence of
+events that ends badly, with file and line. Ignore style.
+
+Then list up to five questions a careful human would need to ask the
+author that nothing in this diff answers. If there are no blocking
+problems, say "no blocking problems" and stop.
+```
+
+</Prompt>
+
+<Checklist id="adv-harness-review-at-scale" title="Check yourself">
+
+- You can name the kinds of change that always get a human reviewer.
+- You ran a risk map on a real diff and found a line you'd have skimmed.
+- Your PR template asks for evidence, what wasn't checked, and rollback.
+- You have a maximum diff size, and an agent instruction that keeps changes under it.
+
+</Checklist>

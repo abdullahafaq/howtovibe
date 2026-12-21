@@ -1,0 +1,38 @@
+---
+// Put each thing in one of two buckets, then see why. Without JavaScript the reasons show under each item.
+import { inline } from "../lib/inline";
+interface Item { text: string; answer: "a" | "b"; why: string }
+interface Props { title: string; a: string; b: string; items: Item[] }
+const { title, a, b, items } = Astro.props;
+---
+<figure class="hv-sort not-content" data-sort>
+  <figcaption><span set:html={inline(title)} /><span class="hv-sort__score" aria-live="polite"></span></figcaption>
+  <ul>
+    {items.map((i) => (
+      <li data-answer={i.answer}>
+        <span class="hv-sort__text" set:html={inline(i.text)} />
+        <span class="hv-sort__picks"><button type="button" data-pick="a">{a}</button><button type="button" data-pick="b">{b}</button></span>
+        <p class="hv-sort__why" aria-live="polite"><b>{i.answer === "a" ? a : b}.</b> <span set:html={inline(i.why)} /></p>
+      </li>
+    ))}
+  </ul>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>("[data-sort]").forEach((root) => {
+    const rows = [...root.querySelectorAll<HTMLElement>("li")];
+    const score = root.querySelector<HTMLElement>(".hv-sort__score")!;
+    root.setAttribute("data-ready", "");
+    const paint = () => {
+      const done = rows.filter((r) => r.dataset.result);
+      score.textContent = done.length ? `${done.filter((r) => r.dataset.result === "right").length} right of ${done.length}` : `0 of ${rows.length}`;
+    };
+    rows.forEach((row) => row.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((b) => b.addEventListener("click", () => {
+      if (row.dataset.result) return;
+      row.dataset.result = b.dataset.pick === row.dataset.answer ? "right" : "wrong";
+      b.setAttribute("aria-pressed", "true");
+      row.querySelectorAll<HTMLButtonElement>("[data-pick]").forEach((x) => { x.setAttribute("aria-disabled", "true"); x.toggleAttribute("data-correct", x.dataset.pick === row.dataset.answer); });
+      paint();
+    })));
+    paint();
+  });
+</script>

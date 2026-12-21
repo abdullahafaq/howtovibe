@@ -1,0 +1,163 @@
+---
+title: "Queues and background jobs"
+description: "Move work out of the request without losing it or doing it twice: the outbox, a one-table queue, and the cron traps."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Bars from "../../../../components/Bars.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can build a safe job queue in one Postgres table, and know when you shouldn't have a queue at all." time="About 30 minutes" need="Postgres, and the idempotency lesson read first" />
+
+<Short>
+
+- **Every queue delivers at least once.** A crash after the work and before "done" runs the job again.
+- **Write the job in the same transaction.** Save the order and "email owed" together, or one can exist without the other.
+- **Claim jobs with `skip locked`.** Read-then-mark ran 720 jobs for 200 real ones.
+
+</Short>
+
+A worker sends a customer's email. Then the server restarts, one line before it writes "done". Watch what the queue does next.
+
+<Replay
+  title="The email went out. The worker died before saying so."
+  lanes={["Worker", "Email service", "Jobs table"]}
+  state="Emails sent"
+  steps={[
+    { lane: 0, text: "Claims job 91. The table hides it for 60 seconds.", state: "0" },
+    { lane: 1, text: "Sends the email", state: "1" },
+    { lane: 0, text: "Crashes before marking the job done", state: "1" },
+    { lane: 2, text: "60 seconds pass. Job 91 is visible again.", state: "1" },
+    { lane: 0, text: "Another worker claims job 91 and sends it", state: "2", tone: "bad" },
+    { lane: -1, text: "The queue did its job. The customer got two emails.", state: "2", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Claims job 91. The table hides it for 60 seconds.", state: "0" },
+    { lane: 1, text: "Sends the email, tagged job-91", state: "1" },
+    { lane: 0, text: "Crashes before marking the job done", state: "1" },
+    { lane: 2, text: "60 seconds pass. Job 91 is visible again.", state: "1" },
+    { lane: 0, text: "Another worker retries, tagged job-91", state: "1" },
+    { lane: 1, text: "Has seen job-91. Skips it.", state: "1", tone: "good" },
+  ]}
+  labels={["Plain job", "Safe to repeat"]}
+/>
+
+If the job disappeared when claimed, that same crash would lose the email instead. Hiding it for a while, then showing it again, is the **visibility timeout**. [SQS works the same way](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html).
+
+## Exactly once is a trick
+
+<Quiz
+  question="You want each email sent exactly once. What actually gets you there?"
+  answers={[
+    { text: "Buy a queue that promises exactly-once", why: "The promise covers delivery to your worker. It can't cover what your worker did before it crashed." },
+    { text: "At-least-once delivery, and a handler that's safe to repeat", right: true, why: "The queue repeats, your handler absorbs the repeat. That's exactly-once in effect, and the idempotency lesson is how you build it." },
+    { text: "Mark the job done before sending", why: "Now a crash loses the email instead. That's at-most-once, and silent." },
+  ]}
+/>
+
+Building the second half is the [idempotency lesson](/advanced/failure/idempotency/). A queue with a handler that isn't safe to repeat is a machine for double emails.
+
+## One table is a queue
+
+You don't need a broker for most apps. The key clause is `for update skip locked`: a worker locks the rows it picks, and other workers [skip locked rows](https://www.postgresql.org/docs/17/sql-select.html) instead of waiting.
+
+```sql title="claim_jobs, trimmed"
+with picked as (
+  select id from jobs
+  where (state = 'ready' and run_after <= now())
+     or (state = 'running' and locked_until < now())
+  order by run_after, id
+  limit n
+  for update skip locked
+)
+update jobs j set
+  state = 'running',
+  attempts = j.attempts + 1,
+  locked_until = now() + make_interval(secs => visibility_secs)
+from picked where j.id = picked.id
+returning j.*;
+```
+
+The first version agents write reads ready jobs, then marks them running in a second statement. Another worker reads the same rows in between.
+
+<Bars
+  title="Jobs processed from 200 real ones, 4 workers"
+  items={[
+    { label: "Read, then mark running", value: 720, show: "720", tone: "bad" },
+    { label: "skip locked", value: 200, show: "200", tone: "good" },
+  ]}
+  note="Local Postgres 17, 10 ms of fake work per job. skip locked also finished faster: 584 ms against 2045 ms."
+/>
+
+Set the visibility timeout longer than your slowest honest run. Too short and a healthy slow worker has its job handed to a second one. Too long and a crash waits that long.
+
+A job that always fails is a **poison message**. Cap `attempts`, and past the cap mark it `dead` so someone can look. With 3 workers and 50 jobs, 2 of them poison, we got 48 done once each and 2 dead with the error saved. Alert on the `dead` count.
+
+## Write the order and the email together
+
+Here's the code an agent writes:
+
+```ts
+const order = await createOrder(cart);     // 1. saved to the database
+await sendConfirmationEmail(order);        // 2. told the outside world
+```
+
+That's a **dual write**: two systems, no shared transaction. A crash between the lines leaves a paid order and a customer who never heard back. Swap the order and you can email about an order that doesn't exist. A `try/catch` doesn't help, because the process stops existing. It doesn't throw.
+
+The fix is the [transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html). Insert the order and a "send email" job in one transaction, and let a worker do the sending. On Postgres 17, a rolled-back transaction left 0 orders and 0 job rows.
+
+## Cron is a queue with a clock
+
+Scheduled jobs fail in their own ways.
+
+- **Overlap.** [pg_cron](https://github.com/citusdata/pg_cron) runs one copy of a SQL job at a time. It can't stop a job that only fires an HTTP call from running twice.
+- **Missed runs.** "Handle the last minute" skips a minute when one run is late. Write "handle everything that's due" instead.
+- **Time zones.** On Postgres 17 with `America/New_York`, 02:30 on 8 March 2026 doesn't exist, and 01:30 on 1 November 2026 happens twice. Schedule in UTC.
+
+```sql
+update offers set status = 'expired'
+where status = 'open' and expires_at <= now();
+```
+
+Run it ten times or skip ten runs, and the end state is the same.
+
+## When not to have a queue
+
+| Situation | Better than a queue |
+|---|---|
+| The user is waiting for the answer anyway | Do it in the request, with a timeout |
+| It must succeed or fail with the request | One transaction |
+| A few jobs a minute, losing one is fine | A cron job that scans for unfinished work |
+
+<Prompt title="Audit your background work">
+
+```text
+Find every place this repo writes to the database and then calls an
+outside system in the same code path. For each: what is lost if the
+process dies between the two?
+
+Then check every scheduled job and worker for: can two copies run at
+once, is the handler safe to repeat, is there a retry cap with somewhere
+for failures to go, and is the schedule in UTC. Output a table.
+
+Fix the worst dual write with a job row in the same transaction. Write
+a test that throws right after the database write and proves the work is
+still owed.
+```
+
+</Prompt>
+
+<Checklist id="adv-failure-queues-and-jobs" title="Check yourself">
+
+- You can draw the crash timeline for "save, then send" and say what the outbox changes.
+- Your claim query uses `skip locked`, not a read followed by an update.
+- Failed jobs stop at a cap and land somewhere you'll notice.
+- You've killed a worker mid-job once to watch the job come back.
+
+</Checklist>

@@ -1,0 +1,21 @@
+---
+// One question, a few answers, and a reason for each. Children (optional): code or context shown first.
+import Icon from "./Icon.astro";
+import { inline } from "../lib/inline";
+interface Answer { text: string; why: string; right?: boolean }
+interface Props { question: string; answers: Answer[]; label?: string }
+const { question, answers, label = "Your guess first" } = Astro.props;
+---
+<section class="hv-quiz" data-quiz>
+  <p class="hv-quiz__label"><Icon name="circle-question-mark" />{label}</p>
+  <p class="hv-quiz__q" set:html={inline(question)} />
+  <slot />
+  <div class="hv-quiz__answers not-content">
+    {answers.map((a) => (
+      <details data-right={a.right ? "" : undefined}>
+        <summary><span class="hv-quiz__mark" aria-hidden="true"></span><span set:html={inline(a.text)} /></summary>
+        <p><b>{a.right ? "Yes." : "No."}</b> <span set:html={inline(a.why)} /></p>
+      </details>
+    ))}
+  </div>
+</section>

@@ -1,0 +1,163 @@
+---
+title: "From it works to you can trust it"
+description: "Three questions that find the bugs your tests miss, and a map from what hurts to the lesson that fixes it."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Spot from "../../../../components/Spot.astro";
+import Replay from "../../../../components/Replay.astro";
+import Dial from "../../../../components/Dial.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can look at code that passes every test and find the way it will hurt someone." time="About 15 minutes" need="an app you ship with an agent" />
+
+<Short>
+
+- **Stop asking "does it work?"** Ask how it fails, who notices, and how you undo it.
+- **Passing tests prove very little here.** Agents test the good day. Customers find the bad one.
+- **You are the slow part now.** Agents type fast. Being sure still takes a person.
+
+</Short>
+
+Your agent just wrote a checkout. The tests are green. Would you ship it?
+
+<Spot
+  title="This code can charge a customer three times"
+  code={`
+  async function checkout(cents: number) {
+    try {
+      const id = await chargeCard(cents);
+      await sendReceipt(id);
+      return { status: 200 };
+    } catch {
+      return { status: 500 };
+    }
+  }
+`}
+  line={4}
+  hint="Nothing is wrong with that line by itself. Which step can fail after the money has already moved?"
+  why="If the email service is down, this line throws. The card is already charged, but the customer is told it failed. So they press Pay again."
+/>
+
+## Watch it go wrong
+
+Every line in that function is reasonable. The trouble only shows up when the email service has a bad hour.
+
+<Replay
+  title="One customer, one broken email service"
+  lanes={["Customer", "Your server"]}
+  state="Times charged"
+  steps={[
+    { lane: 0, text: "Presses Pay", state: "0" },
+    { lane: 1, text: "Charges the card. It works.", state: "1" },
+    { lane: 1, text: "Sends the receipt. The email service is down.", state: "1" },
+    { lane: 1, text: "Replies: something went wrong", state: "1", tone: "bad" },
+    { lane: 0, text: "Presses Pay again", state: "2", tone: "bad" },
+    { lane: 0, text: "And once more", state: "3", tone: "bad" },
+    { lane: -1, text: "Your logs show three email errors. Nothing mentions money.", state: "3", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Presses Pay", state: "0" },
+    { lane: 1, text: "Charges the card, tagged with this order's ID", state: "1" },
+    { lane: 1, text: "Saves the order and a note: receipt still to send", state: "1", tone: "good" },
+    { lane: 1, text: "Replies: paid", state: "1", tone: "good" },
+    { lane: 0, text: "Presses Pay again anyway", state: "1" },
+    { lane: 1, text: "Same order ID, so it returns the first result", state: "1", tone: "good" },
+    { lane: -1, text: "A background job sends the receipt when email is back.", state: "1", tone: "good" },
+  ]}
+/>
+
+Two ideas do all the work in the fixed version. The order ID makes a repeat harmless, which is [idempotency](/advanced/failure/idempotency/). Sending the receipt later is a [background job](/advanced/failure/queues-and-jobs/).
+
+## The three questions
+
+Ask these about every change, before you merge it.
+
+| Ask | For the checkout | You're done when you can show |
+|---|---|---|
+| **How does it fail?** | Email breaks after the card is charged | A test that breaks it on purpose |
+| **Who notices?** | The customer, on their bank statement | An alert or a report that tells you first |
+| **How do we undo it?** | Someone hunts for refunds by hand | A rollback you've really done once |
+
+You found that bug by asking about failure, not by running the feature. That habit is most of this course.
+
+## Why this matters more with agents
+
+Code used to be slow to write, so you had time to think about it. Now an agent can write a thousand lines before you've read one paragraph, and your reading speed hasn't changed ([Addy Osmani](https://addyosmani.com/blog/agentic-code-review/)). Try your own numbers.
+
+<Dial kind="review" />
+
+If the answer is more hours than you have, some code is merging unread. Nobody decides that. It just happens. The [harness chapter](/advanced/harness/harness-engineering/) is about making the machine check the work so you don't have to read all of it.
+
+## What stays with you
+
+<Sort
+  title="Who should do it, the agent or you?"
+  a="Agent"
+  b="You"
+  items={[
+    { text: "Write a test for the case you described", answer: "a", why: "It's fast and you can check the result by running it." },
+    { text: "Decide the feature is finished", answer: "b", why: "An agent grading its own work tends to be generous, even when a person would call it average." },
+    { text: "List every way a function can fail", answer: "a", why: "Agents are very good at this once you ask. They rarely offer it." },
+    { text: "Accept a known risk", answer: "b", why: "You can't page a model at 3am. Whoever merges it owns it." },
+    { text: "Prove a backup can be restored", answer: "b", why: "It can write the script. You need to see the data come back." },
+  ]}
+/>
+
+The point about generous self-grading comes from [Anthropic's own work on long-running agents](https://www.anthropic.com/research/harness-design-long-running-apps). Their fix was a second agent told to be sceptical.
+
+## Try it on your app
+
+Pick one thing that writes data or moves money, and run this.
+
+<Prompt title="Find what nobody would notice">
+
+```text
+Read the code for <one action, like "placing an order">. Don't change anything.
+
+List every side effect in the order it happens: database writes, emails,
+payments, webhooks, files. For each one, tell me in a table:
+
+1. If this step fails, what state is left behind?
+2. If the whole request runs twice, what gets duplicated?
+3. Who or what would notice, and how long would it take?
+4. How would we undo it?
+
+Mark guesses with "ASSUMPTION:". Finish with the two worst rows and the
+smallest fix for each.
+```
+
+</Prompt>
+
+Check the two worst rows against the code yourself. If any answer is "nobody would notice", that's your first job.
+
+## Start with what hurts
+
+You can read this course in order, or jump to your problem.
+
+| What you see | Go to |
+|---|---|
+| Two people got the last seat | [Race conditions](/advanced/data/race-conditions/) |
+| A page got slow as data grew | [Query plans](/advanced/data/query-plans/) |
+| A deploy or migration broke the site | [Live migrations](/advanced/data/live-migrations/), [Rollouts](/advanced/production/rollouts/) |
+| Someone was charged or emailed twice | [Idempotency](/advanced/failure/idempotency/) |
+| One slow service took everything down | [Timeouts and retries](/advanced/failure/timeouts-and-retries/) |
+| Tests pass and the bug ships anyway | [Tests that bite](/advanced/testing/tests-that-bite/) |
+| The agent ignores your rules file | [Walls, not rules](/advanced/harness/walls-not-rules/) |
+| Too many agent changes to review | [Review at scale](/advanced/harness/review-at-scale/) |
+| The AI feature is wrong sometimes | [Evals](/advanced/ai/evals/) |
+| Something broke and you can't tell what | [Observability](/advanced/production/observability/) |
+
+<Checklist id="adv-start-what-changes" title="Check yourself">
+
+- You can explain how the checkout charges three times while every line looks fine.
+- You can answer the three questions for one feature in your own app.
+- You ran the prompt and checked its two worst rows against the code.
+- You picked the lesson you need most.
+
+</Checklist>

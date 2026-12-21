@@ -1,0 +1,157 @@
+---
+title: "Incidents: the first 15 minutes"
+description: "Stop the harm before you find the cause, keep evidence, tell people, and test the backup you're counting on."
+sidebar:
+  order: 5
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can run an incident alone or with others, in the right order, and you know your backup works because you restored it." time="About 30 minutes" need="a live app, ideally with the symptom checks from the last lesson" />
+
+<Short>
+
+- **Stop the harm before you understand it.** Flag off, then roll back, then hunt for the cause.
+- **Save evidence first, then act.** Copy the logs and stuck rows before a rollback makes everything look healthy.
+- **Restore a backup once, on purpose.** Until then it's a hope, not a backup.
+
+</Short>
+
+16:52. A customer emails: "I paid, but my booking says pending." Here are the next 15 minutes, twice. Three people share the work, and one of them might be you in three hats.
+
+<Replay
+  title="Paid bookings stuck as pending"
+  lanes={["Commander (decides)", "Ops (changes things)", "Comms (tells people)"]}
+  state="Stuck orders"
+  labels={["Chaotic", "Calm"]}
+  steps={[
+    { lane: 1, text: "Opens the code to find the bug.", state: "12" },
+    { lane: 1, text: "Restarts the server. The logs are gone.", state: "18", tone: "bad" },
+    { lane: 2, text: "Nobody has told customers anything.", state: "25", tone: "bad" },
+    { lane: 1, text: "Pushes a quick fix. Nobody reviews it.", state: "31", tone: "bad" },
+    { lane: -1, text: "Fifteen minutes in: still broken, no evidence, no message.", state: "31", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Declares it. Opens a log with the time.", state: "12" },
+    { lane: 1, text: "Counts the stuck ones. Saves rows and logs.", state: "12" },
+    { lane: 1, text: "Sets the new flag to 0. Checks again.", state: "16" },
+    { lane: 1, text: "Rolls back the last deploy. It stops growing.", state: "16", tone: "good" },
+    { lane: 2, text: "Posts: we know, don't pay again, next update at 17:30.", state: "16", tone: "good" },
+    { lane: 0, text: "Users are safe. Now hunts for the cause.", state: "16", tone: "good" },
+  ]}
+/>
+
+The calm run isn't smarter. It just does things in a better order, because the order was written down.
+
+## Roll back first
+
+<Quiz
+  question="A deploy went out 30 minutes ago. Errors started right after. You have a hunch about the bug. What first?"
+  answers={[
+    { text: "Roll back, then look for the cause with users safe.", right: true, why: "Google's incident chapter says: stop the bleeding, restore service, preserve evidence. Understanding comes after. Save evidence before you roll back." },
+    { text: "Find the cause first, so the fix is right.", why: "Understanding feels like progress, but every minute of it is a minute users stay hurt." },
+    { text: "Write a fix and deploy it. That's faster than rolling back.", why: "A fix written under stress is a new change with no review. It's the slowest and riskiest option." },
+  ]}
+/>
+
+Prepare these in advance, fastest first:
+
+1. **Flip the kill switch** or set the flag to 0. It takes [seconds and needs no deploy](/advanced/production/rollouts/).
+2. **Roll back the code.** Check what rollback leaves behind.
+3. **Shed load.** Switch off the expensive feature and show a friendly error.
+4. **Fix forward.** Last.
+
+## The backup nobody restored
+
+<Story
+  who="GitLab"
+  when="31 January 2017"
+  stat="~300 GB"
+  statNote="deleted from the wrong server"
+  href="https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"
+  source="GitLab's postmortem"
+>
+
+An engineer fixing replication wiped the data directory on the primary, thinking it was the secondary. About 300 GB went in seconds. The daily backup had been failing on a wrong PostgreSQL version, and its error emails were rejected. They restored from a snapshot about 6 hours old.
+
+</Story>
+
+The backups failed quietly, and nobody was regularly testing a restore. A **restore drill** fixes that: restore your latest backup into a scratch database, then compare.
+
+```js title="scripts/verify-restore.mjs (core)"
+const q = `select count(*)::int as n,
+  coalesce(md5(string_agg(x::text, '|' order by ${pk})), '') as h
+  from public.${JSON.stringify(t)} x`;
+const [a, b] = await Promise.all([live.query(q), restored.query(q)]);
+const same = a.rows[0].n === b.rows[0].n && a.rows[0].h === b.rows[0].h;
+```
+
+We tested it on Postgres 17, two tables of 500 rows. A faithful copy matched. After we deleted three payment rows from the copy, it printed `MISMATCH payments live 500 rows, restored 497 rows` and exited 1. Time the restore too: that's your real recovery time.
+
+## Three hats and a log
+
+Google's incident roles are **commander** (decides), **ops** (the only one who changes the system) and **comms** (tells everyone else). Alone, you wear each in turn and say which aloud: "IC: roll back. Ops: rolling back. Comms: posting an update."
+
+Start the log at declaration, one fact per line with a time. It's also your evidence:
+
+```text
+16:55 checked payments: 14 succeeded since 16:20. bookings table: 14 pending
+16:58 deploy v118 at 16:20 touches webhook handler. HYPOTHESIS: rejects some events
+17:03 flag new-checkout set to 0 (still failing: old sessions)
+17:09 rolled back to v117. webhook errors stopped. 23 still pending.
+```
+
+A runbook is a checklist for a tired person. Start from a symptom, give a command you can paste, and say what you should see. Run it once on a quiet day, and add every step you had to think about.
+
+## An agent reads, you act
+
+An agent is fast and confident, which is useful and dangerous.
+
+Give it read-only access and paste the log. Ask "what else fits these facts, and what would tell them apart?" Ask for queries *you* run. Treat every claim as a guess until a query confirms it, and never hand it production write access mid-incident.
+
+## Factors, not a root cause
+
+Within two days, write a **blameless** postmortem ([Google's guidance](https://sre.google/sre-book/postmortem-culture/)). Richard Cook argues that failures need several small faults to line up, each necessary and none enough ([How Complex Systems Fail](https://how.complexsystems.fail/)). So list contributing factors. Here are four from a made-up one:
+
+```md
+1. A metadata key was renamed in two places in one PR. Sessions open at deploy still had the old key.
+2. The handler returned 500 instead of accepting both keys.
+3. Tests used fresh sessions. None replayed one from the previous version.
+4. No alert covered "paid, but not confirmed within 10 minutes".
+```
+
+If yours says "root cause: person forgot X", ask why the system let X through. Every follow-up gets an owner and a date, or it doesn't exist. Agents love a single tidy root cause, so tell them the format.
+
+<Prompt title="Build the runbook and templates">
+
+```text
+Create docs/runbooks/ in this repo with:
+1. One runbook per alert or symptom check we have. Each starts from
+   the symptom, has paste-ready steps with expected output, and a
+   "stop the bleeding" step (flag or rollback) before any debugging.
+2. comms.md: initial, update and resolved messages for customers.
+3. incident-log.md: an empty living-log template (time, fact, action).
+4. postmortem.md: Impact, Timeline, Contributing factors,
+   What went well, Follow-ups (each with owner and date).
+Use only commands that exist here. Where unsure, write TODO.
+Don't change application code.
+```
+
+</Prompt>
+
+Then run one drill on a Friday afternoon, not at 2am. Break something on staging, start a stopwatch, and follow the runbook exactly as written.
+
+<Checklist id="adv-production-incidents" title="Check yourself">
+
+- You can list your mitigations in order, and the first one needs no deploy.
+- You have a log template, a message template and one runbook you've followed.
+- Your agent has read-only access during an incident.
+- You restored a backup into a scratch database and compared the data.
+
+</Checklist>

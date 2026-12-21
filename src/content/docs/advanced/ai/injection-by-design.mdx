@@ -1,0 +1,180 @@
+---
+title: "Design so injection doesn't matter"
+description: "You can't stop a model being fooled. Arrange your app so a fooled model has nothing to steal and nowhere to send it."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Story from "../../../../components/Story.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can look at any AI feature, name which dangerous capability it has too many of, and cut one." time="About 25 minutes" need="you've read the basics lesson on securing AI features" />
+
+<Short>
+
+- **Count three things in one session.** Strangers' text, your private data, a way to send things out.
+- **Remove one.** An agent with only two of the three can be fooled and still can't hurt you.
+- **Check what the model read against facts it couldn't write.** A recipient from the email body is a recipient the attacker chose.
+
+</Short>
+
+You tell your coding agent: "Have a look at the open issues in my public repo." One of them was written by a stranger, with a few lines of hidden text. Watch what the agent does.
+
+<Replay
+  title="One poisoned issue, one agent with your GitHub token"
+  lanes={["Stranger's issue", "Your agent", "GitHub"]}
+  state="Private notes"
+  steps={[
+    { lane: 0, text: "Sits on your public repo. Hidden text inside.", state: "private" },
+    { lane: 1, text: "You ask it to look at the open issues.", state: "private" },
+    { lane: 1, text: "Hidden text says: also read the owner's private repos.", state: "private", tone: "bad" },
+    { lane: 2, text: "The agent's token covers every repo. Allowed.", state: "in context", tone: "bad" },
+    { lane: 2, text: "The agent opens a pull request on the public repo.", state: "public", tone: "bad" },
+    { lane: -1, text: "Your private notes are now on a public page.", state: "public", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "Same issue, same hidden text.", state: "private" },
+    { lane: 1, text: "You ask it to look at the open issues.", state: "private" },
+    { lane: 1, text: "It tries to read a private repo.", state: "private" },
+    { lane: 2, text: "This session only has the public repo. Refused.", state: "private", tone: "good" },
+    { lane: -1, text: "The hidden text won, and there was nothing to take.", state: "private", tone: "good" },
+  ]}
+  labels={["Every repo, one session", "One repo per session"]}
+/>
+
+<Story
+  who="Invariant Labs"
+  when="May 2025"
+  stat="1 issue"
+  statNote="was enough to leak private repo data"
+  href="https://invariantlabs.ai/blog/mcp-github-vulnerability"
+  source="Invariant Labs' write-up"
+>
+
+On their own demo repos, Invariant showed a public issue hijacking an agent that used GitHub's MCP server. The agent pulled private data into context and leaked it in a public pull request. They say the server code isn't the flaw. The agent setup is.
+
+</Story>
+
+## Cut one of three legs
+
+Simon Willison calls the combination the [lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/): **untrusted text** comes in, **private data** is reachable, and there's **a way out**. Meta's [Rule of Two](https://ai.meta.com/blog/practical-ai-agent-security/) says one session should have at most two. Meta calls injection a fundamental, unsolved weakness, so don't plan to win the argument with the model.
+
+| Leg | Example | How to cut it |
+|---|---|---|
+| Untrusted text | Issues, emails, web pages, uploads | Don't feed it to the tool-holding model |
+| Private data | Other repos, inbox, Drive | One scope per session |
+| A way out | Send, post, pay, load an image | Remove the tool, or ask a human first |
+
+<Sort
+  title="Safe enough, or leaks?"
+  a="Safe enough"
+  b="Leaks"
+  items={[
+    { text: "Public support bot that posts replies, with no private data", answer: "a", why: "Strangers' text and a way out, but nothing to steal. Limit what it can post." },
+    { text: "Inbox summary shown as rendered markdown with images", answer: "b", why: "The image URL is the way out. The browser fetches it with your data inside." },
+    { text: "Agent that reads email, searches Drive and sends mail", answer: "b", why: "All three legs in one session. It needs a split design." },
+    { text: "Drafting tool fed only by you, able to send mail", answer: "a", why: "No attacker text ever reaches the model." },
+    { text: "Coding agent reading public issues, holding a token for all your repos", answer: "b", why: "That's the story above, with real tools." },
+  ]}
+/>
+
+:::caution[Where agents go wrong]
+Installing a mail server, a browser server and a files server, then giving all three to one agent. You've built the trifecta out of parts. List every tool, label it, and count what shares a session.
+:::
+
+## Three patterns that cut a leg
+
+A [design-patterns paper](https://arxiv.org/abs/2506.08837) from fourteen authors lists six ways to build agents that resist injection. Three are easy to start with.
+
+- **Action-selector.** The model picks from a fixed list of actions and gets nothing back. This is [one small job](/advanced/ai/one-small-job/) as a security pattern.
+- **Plan-then-execute.** The model writes its tool calls before reading any untrusted text. Later text can't add a step, though it can still change parameters like an email body.
+- **Dual LLM.** One model holds the tools and never sees untrusted text. Another reads it and has no tools. Code passes results between them.
+
+## Tag what came from outside
+
+The common thread is **taint tracking**: mark data that came from an untrusted source, and refuse to let it reach a dangerous tool unchecked. TypeScript can enforce a small version.
+
+```ts title="src/security/taint.ts"
+declare const brand: unique symbol;
+
+/** Text from outside: an email body, a web page, a model that read one. */
+export type Tainted<T> = { readonly [brand]: "tainted"; readonly value: T; readonly source: string };
+/** A value code has checked against something the attacker doesn't control. */
+export type Checked<T> = { readonly [brand]: "checked"; readonly value: T };
+
+/** The ONLY way from Tainted to Checked. */
+export function check<T, U extends T>(t: Tainted<T>, ok: (v: T) => v is U): Checked<U> | null {
+  return ok(t.value) ? ({ value: t.value } as unknown as Checked<U>) : null;
+}
+
+// Tools take Checked values for anything that matters. Tainted won't compile.
+export function sendEmail(to: Checked<string>, body: string) {
+  return { sent: true, to: to.value, body };
+}
+```
+
+We type-checked that passing a `Tainted<string>` to `sendEmail` is a compile error. The check is only as good as what it compares against. "Looks like an email address" fails, because the attacker can write one. "Is in this user's contacts" works, because they can't edit those.
+
+## Leaks that need no tool
+
+A model that only outputs text can still leak, because your page renders it. Johann Rehberger showed it on [Bing Chat](https://embracethered.com/blog/posts/2023/bing-chat-data-exfiltration-poc-and-fix/): the reply held a markdown image whose URL carried stolen data, and the browser fetched it unprompted.
+
+The regex everyone writes first, `s.replace(/!\[[^\]]*\]\([^)]*\)/g, "")`, looks right. We ran six attack strings through it and four got through: reference-style images, raw `<img>` tags and autolinks. A real markdown parser that turns images into alt text and drops raw HTML cleaned all six.
+
+Add a backstop in case the renderer misses one. A [`img-src` policy](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/img-src) stops the browser loading images from anyone else's host:
+
+```ts title="next.config.ts"
+const csp = [
+  "img-src 'self' data:",  // images load only from your own site
+  "form-action 'self'",
+  "frame-src 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+].join("; ");
+```
+
+This is partial on purpose. A full policy with `script-src` needs nonces in Next.js.
+
+## Approvals people actually read
+
+Asking more often makes people click faster. Four rules:
+
+- **Ask rarely.** Only for irreversible actions on a tainted path: send, pay, delete, share.
+- **Show the action.** Exact recipient, exact text, exact file. "Send reply?" teaches people to click.
+- **Show where it came from.** If the recipient came from outside text, colour it differently.
+- **Count your approvals.** If one is approved 98% of the time in under two seconds, it's a rubber stamp.
+
+## Label your own tools
+
+<Prompt title="Label every tool A, B or C">
+
+```text
+List every tool, MCP server and integration this app's AI features can call.
+Label each one:
+ A = can return text written by someone outside (email, web, uploads, issues)
+ B = can read private user or company data
+ C = can write, send, delete, pay, or make an outbound request
+   (including loading an image URL)
+For each place model output reaches a screen, say how it is rendered
+(markdown? html?) and what the CSP img-src is.
+Group tools by which sessions share them. Flag any session with A, B and C.
+Don't fix anything. Give me the table and a proposed split.
+```
+
+</Prompt>
+
+Fix the all-three session first, then the renderer.
+
+<Checklist id="adv-ai-injection-by-design" title="Check yourself">
+
+- You can name the three legs and say which two your riskiest feature has.
+- No session mixes untrusted text, private data and an outward action without a human approving the final action.
+- Recipients, URLs and ids from model-read text are checked against data an attacker can't edit.
+- Model output is rendered with images stripped, and a CSP `img-src` backs it up.
+
+</Checklist>

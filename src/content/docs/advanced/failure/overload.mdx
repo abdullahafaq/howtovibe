@@ -1,0 +1,170 @@
+---
+title: "Overload"
+description: "Past a certain load a busy system serves almost nobody. Bound every line, shed work on purpose, and rate limit atomically."
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Bars from "../../../../components/Bars.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Story from "../../../../components/Story.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can predict where a system tips over, cap the lines that grow, and decide in advance what to drop." time="About 30 minutes" need="Postgres, for the rate limiter" />
+
+<Short>
+
+- **A queue is where overload lives.** Past about 80 percent busy, waiting grows much faster than traffic.
+- **Reject early, don't wait late.** A bounded queue kept 10 good replies a second. An unbounded one gave 0.9.
+- **Decide what to drop before you must.** Name the features you'd switch off first.
+
+</Short>
+
+Traffic goes up 20 percent. You'd expect 80 percent of it to be served. Often it's close to none. Push the dial toward "never catches up" and watch the wait.
+
+## The cliff
+
+Every server has a line in front of it, whether you built one or not: sockets, threads, database connections. Overload is that line growing.
+
+<Dial kind="queue" />
+
+[Little's law](https://en.wikipedia.org/wiki/Little%27s_law) gives the quick estimate: requests in flight equals arrivals per second times seconds each takes. At 100 per second and 200 ms, about 20 are in flight. If a dependency slows to 1 second, it's 100. **Slowness raises concurrency, and concurrency is what runs out.**
+
+We simulated one server with 100 ms jobs and random arrivals, 400,000 requests per row:
+
+| Server busy | Mean latency | 99th percentile |
+|---|---|---|
+| 50% | 199 ms | 914 ms |
+| 70% | 334 ms | 1,537 ms |
+| 90% | 974 ms | 4,293 ms |
+| 99% | 7,823 ms | 25,858 ms |
+
+So "the CPU is only at 85 percent" isn't comfortable. The knee is around 70 to 80.
+
+## Past the edge
+
+Now exceed capacity: 10 requests a second at 100 ms each, and clients who give up after 2 seconds. We offered 8, 12 and 20 per second for 300 simulated seconds.
+
+<Bars
+  title="Good replies per second (capacity is 10)"
+  items={[
+    { label: "Unbounded queue, 8 offered", value: 8.1, show: "8.1", tone: "good" },
+    { label: "Unbounded queue, 12 offered", value: 0.9, show: "0.9", tone: "bad" },
+    { label: "Unbounded queue, 20 offered", value: 0.1, show: "0.1", tone: "bad" },
+    { label: "Queue of 10, rest rejected, 20 offered", value: 10, show: "10.0", tone: "good" },
+  ]}
+  note="Simulation: 100 ms per request, clients leave after 2 s, seeded."
+/>
+
+At 12 offered, the unbounded server never idles, yet 93 percent of its work is wasted. Every request waits in a growing line, so the client has left by the time it's answered. AWS calls the useful part [goodput](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/).
+
+<Quiz
+  question="Capacity is 10 a second, 12 arrive, and replies are slow. You raise the queue limit from 10 to 10,000. Good replies per second?"
+  answers={[
+    { text: "About 10", why: "Only while the line is short. With a long line, every reply arrives after the client has left." },
+    { text: "About 12", why: "You can't serve more than capacity, however long the queue." },
+    { text: "Under 1", right: true, why: "That's the unbounded row: 0.9. A bigger queue hides the overload and spends all the work on answers nobody receives." },
+  ]}
+/>
+
+The fix is **load shedding**: when the line is long, refuse new work at once. People who get "try later" now are better off than people who get nothing later. Google's SRE book adds that a backend should [keep taking what it can handle](https://sre.google/sre-book/handling-overload/), not refuse everything.
+
+<Story
+  who="Amazon DynamoDB"
+  when="20 September 2015"
+  stat="55%"
+  statNote="of requests failed"
+  href="https://aws.amazon.com/message/5467D2/"
+  source="AWS's event summary"
+>
+
+A brief network blip made many storage servers ask an internal metadata service for data at once. The answers were too slow, so servers timed out and retried, which kept it overloaded. Engineers couldn't add capacity until they paused requests to it, to stop the retries.
+
+</Story>
+
+## Cap every line
+
+A **bulkhead** limits how many calls to one thing run at once, and how many may wait. We ran 500 simultaneous callers against a fake 50 ms dependency:
+
+| Setup | Peak in flight | Rejected | Total time |
+|---|---|---|---|
+| No limit | 500 | 0 | 52 ms |
+| 10 at a time | 10 | 0 | 2,547 ms |
+| 10 at a time, queue of 40 | 10 | 450 | 255 ms |
+
+The last row serves 50 callers in a quarter second and says "busy" to the rest. That's right for a user clicking a button. For a nightly import, the middle row is better.
+
+A job queue that accepts work faster than it drains is the same unbounded line. **Backpressure** means refusing the enqueue.
+
+## Choose what goes first
+
+Shedding means deciding. Google tags requests by [how critical they are](https://sre.google/sre-book/handling-overload/) and drops the least critical first.
+
+<Sort
+  title="Under heavy load: keep it or shed it?"
+  a="Keep"
+  b="Shed"
+  items={[
+    { text: "Checkout", answer: "a", why: "This is the revenue. It keeps its capacity longest." },
+    { text: "\"Recommended for you\" panel", answer: "b", why: "Nobody misses it for ten minutes." },
+    { text: "CSV export", answer: "b", why: "Slow and heavy. Ask them to try again later." },
+    { text: "The health check endpoint", answer: "a", why: "Shed it and the load balancer concludes you're dead and pulls you out, which makes things worse." },
+    { text: "Login", answer: "a", why: "Without it, people already inside can't come back." },
+    { text: "Search suggestions while typing", answer: "b", why: "A dropped suggestion costs the user nothing." },
+  ]}
+/>
+
+Doing less beats doing something different. Amazon warns that [fallback paths](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/) are rarely exercised and tend to fail together. Return a cached or shorter result.
+
+## A rate limiter that survives parallel calls
+
+A rate limiter is shedding at the front door, per caller. The common version reads the tokens, checks, then writes back. Under parallel calls, every request reads the same full bucket. Do it in one statement:
+
+```sql
+insert into rate_buckets as b (key, tokens, updated_at)
+values (p_key, p_capacity - 1, clock_timestamp())
+on conflict (key) do update
+  set tokens = least(p_capacity::double precision,
+        b.tokens + greatest(0, extract(epoch from clock_timestamp() - b.updated_at)) * p_refill_per_sec) - 1,
+      updated_at = clock_timestamp()
+  where least(p_capacity::double precision,
+        b.tokens + greatest(0, extract(epoch from clock_timestamp() - b.updated_at)) * p_refill_per_sec) >= 1;
+-- row_count > 0 means the request is allowed
+```
+
+It uses `clock_timestamp()` because `now()` is frozen at the transaction's start. From 50 connections at once, with capacity 10, the read-then-write version let **50 through**. This one let exactly **10**. Call it at the top of the handler, before any expensive work.
+
+## Where agents go wrong
+
+They fix slowness with a queue or a retry, which makes overload worse. They add a rate limiter that reads, then writes. They set no timeout, so the line never drains. They test with ten users.
+
+<Prompt title="Find your unbounded lines">
+
+```text
+List every place requests can wait in this app: HTTP handlers, database
+pool, job queues, outbound calls, in-memory arrays used as queues. For
+each, give the bound (pool size, queue limit, timeout) or say there is none.
+
+Then write a load test against a LOCAL copy: 5x normal traffic to the
+slowest endpoint for 60 seconds. Report good replies per second and
+99th percentile latency.
+
+Propose the one change that keeps good replies per second flat under
+that load. Do not add retries.
+```
+
+</Prompt>
+
+<Checklist id="adv-failure-overload" title="Check yourself">
+
+- You can estimate requests in flight for your busiest endpoint as arrivals times duration.
+- Every queue, pool and in-flight limit has a size and a rule for when it's full.
+- Your rate limiter is one atomic statement, tested with parallel connections.
+- You can name the two or three features you'd shed first.
+
+</Checklist>

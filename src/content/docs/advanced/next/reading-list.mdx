@@ -1,0 +1,98 @@
+---
+title: "Twelve things worth reading"
+description: "A short reading list grouped by the problem you have, with what each gives you and roughly how long it takes."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you know the one thing to read next for the problem you have right now." time="Skim in 5 minutes, read over months" />
+
+<Short>
+
+- **Read for the problem you have now.** Not the list top to bottom.
+- **If you only read three,** read the lethal trifecta, How Complex Systems Fail and Agentic Code Review.
+- **Write one change per reading.** Reading with no change is how a list becomes a pile.
+
+</Short>
+
+Twelve items, picked because each one changes how you look at code. Times are rough estimates for your first read.
+
+<Quiz
+  question="Your agent can now read your inbox and browse the web. What do you read first?"
+  answers={[
+    { text: "Designing Data-Intensive Applications", why: "Great for databases, but it won't tell you about an agent leaking your mail." },
+    { text: "The lethal trifecta for AI agents", right: true, why: "Private data plus untrusted content plus a way to send data out is the exact combination you just built. It takes 10 minutes." },
+    { text: "Simple Made Easy", why: "A fine talk about design, but it's not your problem today." },
+  ]}
+/>
+
+## My agent might leak something
+
+| Read | You get | Time |
+|---|---|---|
+| [The lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/), Simon Willison | A test for when an agent can leak your data | 10 min |
+
+## Things break in production
+
+| Read | You get | Time |
+|---|---|---|
+| [How Complex Systems Fail](https://www.adaptivecapacitylabs.com/HowComplexSystemsFail.pdf), Richard Cook | Why "find the root cause" misleads. Failures need several small things to line up. | 15 min |
+| [Dan Luu's postmortems](https://github.com/danluu/post-mortems) | Real outages grouped by cause. Pick five. | 30 min each |
+| [Timeouts, retries and backoff](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/), Amazon | Why retries pile onto a struggling server, and how to cap them | 30 min |
+
+## My database is slow or wrong
+
+| Read | You get | Time |
+|---|---|---|
+| [Use The Index, Luke](https://use-the-index-luke.com/), Markus Winand | Indexing from first principles. Start with the first chapters. | 2 hours |
+| [Postgres concurrency control](https://www.postgresql.org/docs/current/mvcc.html) | What each isolation level really allows | 40 min |
+| [Designing Data-Intensive Applications, 2nd edition](https://martin.kleppmann.com/2026/03/24/designing-data-intensive-applications-2e.html), Kleppmann and Riccomini | Why databases make the trade-offs they do | Months |
+
+## Code that's hard to change
+
+| Read | You get | Time |
+|---|---|---|
+| [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/), Alexis King | Check input once, carry the proof in a type | 25 min |
+| [A Philosophy of Software Design](https://web.stanford.edu/~ouster/cgi-bin/book.php), John Ousterhout | A vocabulary for complexity and deep modules | A weekend |
+
+## Working with agents
+
+| Read | You get | Time |
+|---|---|---|
+| [Agentic Code Review](https://addyosmani.com/blog/agentic-code-review/), Addy Osmani | Why shipping is now limited by confidence, not typing | 20 min |
+| [Harness engineering](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html), Birgitta Böckeler | Guides before the agent acts, sensors after | 25 min |
+| [Demystifying evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents), Anthropic | Start with 20 to 50 real failures | 25 min |
+
+## How to read them
+
+Pick one item, open your repo beside it, and look for the one place the idea applies. Stop when you find it.
+
+Some of these are long books. For those, read the first chapters, solve your problem, and come back later. A book you finish in a year beats three you abandon in a week.
+
+## Use the list
+
+<Prompt title="Turn a reading into a change">
+
+```text
+I just read <title>. My repo is open.
+1. Find the one place in this code where its main idea applies.
+2. Show me the smallest change that applies it. Don't make it.
+3. Tell me one thing in the piece that might not fit my project.
+```
+
+</Prompt>
+
+<Checklist id="adv-next-reading-list" title="Check yourself">
+
+- You picked the one item for your biggest problem right now.
+- You know who each piece is for and whether that's you.
+- You read one item and changed one thing in a repo or a habit.
+- You wrote down one thing you disagree with.
+
+</Checklist>

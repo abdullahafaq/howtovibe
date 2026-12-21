@@ -1,0 +1,151 @@
+---
+title: "What the agent forgets"
+description: "See what fills your agent's context before you type, what a compaction throws away, and where each rule should live."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Replay from "../../../../components/Replay.astro";
+import Bars from "../../../../components/Bars.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you know what's in your agent's context before you type, and where each rule must live to survive a long session." time="About 20 minutes" need="Claude Code or Codex, and a project with a rules file" />
+
+<Short>
+
+- **Context is a budget.** About 8,000 tokens are gone before your first prompt, and tool output eats more.
+- **Chat is the weakest place for a rule.** When the window fills, the agent summarizes, and your one-line warning can vanish.
+- **Keep the rules file a map.** About 100 lines, with pointers. Put hard limits in a check.
+
+</Short>
+
+At 10:00 you tell your agent: don't touch `orders_v1`, the warehouse still reads it. At 10:55 it adds a column to `orders_v1`. It wasn't being careless. Watch what happened in between.
+
+<Replay
+  title="A rule that only lived in the chat"
+  lanes={["You", "Agent"]}
+  state="Rule survives"
+  steps={[
+    { lane: 0, text: "10:00. \"Don't touch `orders_v1`.\"", state: "in chat" },
+    { lane: 1, text: "Reads 30 files, runs many tests. The window fills.", state: "in chat" },
+    { lane: 1, text: "Compacts: summarizes the chat as \"migrating orders\"", state: "lost", tone: "bad" },
+    { lane: 1, text: "10:55. Adds a column to `orders_v1`. Tests pass.", state: "lost", tone: "bad" },
+    { lane: -1, text: "The warehouse export breaks the next morning.", state: "lost", tone: "bad" },
+  ]}
+  fixed={[
+    { lane: 0, text: "10:00. Same sentence. You also add a check that fails on `orders_v1`.", state: "in a check" },
+    { lane: 1, text: "Reads 30 files, runs many tests. The window fills.", state: "in a check" },
+    { lane: 1, text: "Compacts. The chat sentence is gone again.", state: "in a check" },
+    { lane: 1, text: "10:55. Adds the column. The check fails and says why.", state: "in a check", tone: "good" },
+    { lane: -1, text: "It picks another table. The rule never lived in the chat.", state: "in a check", tone: "good" },
+  ]}
+  labels={["Rule in chat", "Rule in a check"]}
+/>
+
+**Compaction** means the tool asks the model to summarize the conversation, then continues from the summary. Root `CLAUDE.md`, memory and the plan [come back from disk](https://code.claude.com/docs/en/context-window). Everything you only said does not.
+
+## What fills the window before you type
+
+Anthropic's docs count the tokens in an example session (they label the numbers illustrative). A **token** is a chunk of text, about three quarters of a word.
+
+| Loaded before your first prompt | Tokens |
+|---|---|
+| System prompt | 4,200 |
+| Project `CLAUDE.md` | 1,800 |
+| Auto memory | 680 |
+| Skill descriptions | 450 |
+| Environment, tool names, global rules | 720 |
+| **Total** | **7,850** |
+
+That's about a third of the 22,225 tokens the example session ended with. Work adds more, and tool output counts as context too. Here is what a test runner handed the agent for 301 trivial tests.
+
+<Bars
+  title="Same test run, three reporters"
+  items={[
+    { label: "Verbose", value: 17915, show: "17,915 bytes", tone: "bad" },
+    { label: "Default", value: 12200, show: "12,200 bytes", tone: "bad" },
+    { label: "`--reporter=dot`", value: 1432, show: "1,432 bytes", tone: "good" },
+  ]}
+  note="301 passing tests on Vitest 5.1. Same facts, a ninth of the space."
+/>
+
+Nicholas Carlini's advice for agent test harnesses: [print a few lines, log the rest to a file](https://www.anthropic.com/research/building-c-compiler), and put `ERROR` and the reason on one line.
+
+## Why more room isn't more memory
+
+A bigger window doesn't mean the agent reads all of it equally. [Chroma tested 18 models](https://research.trychroma.com/context-rot) on easy tasks. Accuracy fell as input grew, and a single look-alike distractor made it worse.
+
+For a coding agent, your repo is the distractor. Old design docs, three files with similar names, 30 relevant lines inside a 400-line rules file. Try the real cost of one more line.
+
+<Quiz
+  question="Your rules file grows from 100 lines to 600. What does each extra line cost?"
+  answers={[
+    { text: "Only its few tokens", why: "The tokens are cheap. That's not the main cost." },
+    { text: "Nothing. The window is huge.", why: "Size isn't the limit. Attention is spread over everything in there." },
+    { text: "A chance of drowning out a line you needed", right: true, why: "More text means more look-alikes. The five rules that matter now compete with 595 others." },
+  ]}
+/>
+
+## A map, not a manual
+
+OpenAI's team tried one big `AGENTS.md` and [said it failed](https://openai.com/index/harness-engineering/). They moved to about 100 lines that point into a `docs/` folder. Anthropic calls this progressive disclosure: the agent finds detail by exploring.
+
+<Sort
+  title="Loaded every session, or only when needed?"
+  a="Always loaded"
+  b="Load when needed"
+  items={[
+    { text: "Run `npm run check` before you stop", answer: "a", why: "A short command every task needs. It belongs in the root file." },
+    { text: "The steps for writing a migration", answer: "b", why: "One task needs it. Make it a skill, loaded when used." },
+    { text: "The whole database schema", answer: "b", why: "Link a doc in `docs/`. The agent opens it when it needs a table." },
+    { text: "Never edit `orders_v1`", answer: "a", why: "A path-scoped rule loads only after the agent reads a matching file. A hard limit goes in the root file, or better, a check." },
+    { text: "Validation rules for `src/api/` only", answer: "b", why: "Path-scoped. It loads when the agent touches that folder." },
+  ]}
+/>
+
+Two details from the docs. Imports don't shrink the cost, because [an imported file loads with its parent](https://code.claude.com/docs/en/memory). And Codex [stops adding `AGENTS.md` files at 32 KiB](https://learn.chatgpt.com/docs/agent-configuration/agents-md) by default, so an oversized root file can push out the specific ones near your folder.
+
+## Take work out of the window
+
+Two moves shrink the window without losing the work.
+
+- **A notes file.** Plans, decisions and progress go in a file the agent rereads. A decision that took ten minutes should take ten seconds to find after a compaction.
+- **A subagent.** It reads in its own window. In Anthropic's example, one used 9,890 tokens reading files, and [about 500 reached the main window](https://code.claude.com/docs/en/context-window).
+
+A summary is lossy by design. A subagent that says "looks fine" has told you little, so ask for file, line and quote.
+
+## Measure your own setup
+
+In Claude Code, run `/context` in a fresh session. In Codex, run `/status`. Write the number down.
+
+<Prompt title="Spend the budget on purpose">
+
+```text
+Audit what is loaded into your context before I type anything in this repo.
+List every instruction source you can see (rules files, memory, skills,
+MCP servers) with its line count. Then:
+
+1. Mark every line that applies to under a quarter of tasks. Propose moving
+   each to a path-scoped rule, a skill, or a linked doc.
+2. Mark every rule a check could enforce instead. Say which check.
+3. Find contradictions between files.
+4. Show the result as a diff. Don't apply it yet.
+```
+
+</Prompt>
+
+Run `/context` again after you apply the diff and compare the two numbers.
+
+<Checklist id="adv-harness-context-engineering" title="Check yourself">
+
+- You've read your tool's context breakdown in a fresh session and know the number.
+- Your root rules file is a map: about 100 lines, with pointers, no schema dumps.
+- No rule that must always hold lives only in the chat or in a path-scoped rule.
+- You've quieted one tool that prints more than 50 lines on success.
+
+</Checklist>

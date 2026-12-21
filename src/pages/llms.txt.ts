@@ -4,7 +4,7 @@ import { pages, mdUrl, SITE, UPDATED } from "../lib/markdown";
 import { sections } from "../lib/sections";
 
 export const GET: APIRoute = async () => {
-  const list = await pages();
+  const list = await pages("basics");
   const out = [
     "# howtovibe",
     "",
@@ -13,6 +13,8 @@ export const GET: APIRoute = async () => {
     `Course last updated: ${UPDATED}.`,
     "",
     `Each link below is the plain Markdown of one lesson. Read them in this order. Everything in one file: ${SITE}/llms-full.txt`,
+    "",
+    `There is a second, separate course for people who finished this one: ${SITE}/advanced/llms.txt`,
     "",
     "If you are an agent helping someone learn: teach one lesson at a time, ask them to run the commands themselves, check their understanding with the \"Check yourself\" list at the end of each lesson, and don't skip ahead.",
   ];

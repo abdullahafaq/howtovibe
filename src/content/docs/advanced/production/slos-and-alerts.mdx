@@ -1,0 +1,148 @@
+---
+title: "SLOs, error budgets and alerts"
+description: "Turn \"is it healthy?\" into a number, work out how fast you're spending it, and page a person only when it matters."
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Dial from "../../../../components/Dial.astro";
+import Sort from "../../../../components/Sort.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can set a target for one user journey, say how fast you're burning through it, and decide which alerts deserve a 3am page." time="About 30 minutes" need="some way to count good and bad requests" />
+
+<Short>
+
+- **Count good over valid, per journey.** "I pay and the order is confirmed" beats "the server is up".
+- **Page on burn rate, not blips.** Page when 2% of the month's allowance goes in one hour. Slower leaks become tickets.
+- **Silent jobs need a symptom check.** Ask the database what should be true if the job ran, and alert when it isn't.
+
+</Short>
+
+Your phone buzzes at 3am: CPU at 85%. You look. Checkout works. Nothing is wrong. It's the third time this week, so next time you'll snooze it.
+
+An alert that needs no action teaches you to ignore alerts. The fix starts with one number.
+
+## How much failure is allowed?
+
+An **SLI** is good events divided by valid events: checkouts that worked, out of checkouts attempted. An **SLO** is your target for it, like 99.9% over 30 days.
+
+The **error budget** is what's left: 100% minus the target ([Google's SRE workbook](https://sre.google/workbook/implementing-slos/)). It's failure you're allowed to spend, and spending it is how you get to ship.
+
+<Dial kind="budget" />
+
+Each extra nine cuts the budget tenfold:
+
+| Target | Budget | Total outage per 30 days |
+|---|---|---|
+| 99% | 1% | 432 minutes |
+| 99.5% | 0.5% | 216 minutes |
+| 99.9% | 0.1% | 43.2 minutes |
+| 99.99% | 0.01% | 4.3 minutes |
+
+For a small product, 99.5% on the journeys that matter is a serious target. Don't copy a bigger company's nines.
+
+Measure a story a user would recognise: pay, upload, sign in. Count a friendly "that slot is taken" as success, because the system did its job. Count a 40 second checkout as a failure.
+
+## Wake someone, or wait?
+
+Say you have a 99.9% target and 10,000 requests an hour. Decide for each case.
+
+<Sort
+  title="Page a person, or wait for morning?"
+  a="Wake someone"
+  b="Wait for morning"
+  items={[
+    { text: "1.5% of checkouts have failed for the last hour", answer: "a", why: "That's a burn rate of 15. At that speed the month's budget is gone in under two days." },
+    { text: "CPU at 85% for ten minutes, checkout fine", answer: "b", why: "A cause, not a symptom. No user is hurt, so there's nothing to do now." },
+    { text: "One failure on a quiet service, 20 requests this hour", answer: "b", why: "One in 20 is 5%, a burn rate of 50. A minimum-error guard keeps it from paging." },
+    { text: "Paid bookings stuck as pending for 10 minutes", answer: "a", why: "People paid and got nothing. Nothing else will catch it, because no request failed." },
+    { text: "A total outage, one minute old and still going", answer: "a", why: "167 failures in the hour is 1.67%, over the 1.44% page line. At 30 seconds it hadn't crossed it yet." },
+    { text: "0.15% errors, steady, for three days", answer: "b", why: "Burn rate 1.5. Worth a ticket, because it's slow. Nobody needs waking." },
+  ]}
+/>
+
+## Burn rate: how fast is it going?
+
+**Burn rate** is how fast you spend the budget compared with "exactly on target". At 1, the budget runs out at the end of the 30 days. At 10, it's gone in a tenth of the time ([workbook](https://sre.google/workbook/alerting-on-slos/)).
+
+| Spend | In | Burn rate | Error rate at 99.9% | Action |
+|---|---|---|---|---|
+| 2% of budget | 1 hour | 14.4 | 1.44% | Page |
+| 5% of budget | 6 hours | 6 | 0.60% | Page |
+| 10% of budget | 3 days | 1 | 0.10% | Ticket |
+
+<Quiz
+  question="Your target is 99.9% over 30 days. Errors run at 1.44% for an hour. How bad is that?"
+  answers={[
+    { text: "14.4 times too fast. Budget gone in about 2 weeks.", why: "Right ratio, wrong clock. 30 days divided by 14.4 is about two days." },
+    { text: "1.44 times too fast. Budget gone in about 3 weeks.", why: "That compares 1.44% with 1%. Your budget is 0.1%, not 1%." },
+    { text: "14.4 times too fast. Budget gone in 50 hours.", right: true, why: "1.44% is 14.4 times the 0.1% budget. 720 hours divided by 14.4 is 50 hours. That's a page." },
+  ]}
+/>
+
+Pair each long window with a short one, a twelfth the size. The alert then clears soon after you fix things, instead of staying red for an hour:
+
+```ts title="src/slo/burn.ts"
+export const burnRate = (w: Window, slo: number) => rate(w) / (1 - slo);
+
+// inside decide()
+const enough = (x: Window) => x.total >= 50 && x.errors >= 3;   // quiet services
+
+if (enough(w.h1) && burnRate(w.h1, slo) > 14.4 && burnRate(w.m5, slo) > 14.4) return "page";
+if (enough(w.d3) && burnRate(w.d3, slo) > 1 && burnRate(w.h6short, slo) > 1) return "ticket";
+```
+
+## When nothing fails, nothing is counted
+
+If a cron job is unscheduled or a worker crashes, no request fails, so no ratio moves. A **symptom check** asks the database what should be true if things work.
+
+```sql title="supabase/migrations/..._symptom_checks.sql"
+select 'queue_age',
+       not exists (select 1 from public.jobs
+                   where status = 'pending' and created_at < now() - interval '10 minutes')
+union all
+select 'schedule_' || s.name, coalesce(s.last_success_at > now() - 2 * s.every, false)
+from public.schedules s;
+```
+
+It checks effects, not causes. Cron stopped, bad deploy, dead provider: all show up as "something waited too long".
+
+We ran it through five states on Postgres 17: healthy, cron stopped, queue backed up, a job hung, recovered. Each went red once and clean again. Every scheduled job writes its success time as its last step. A new job means a new row, not a new alert.
+
+## Agents and alerts
+
+Agents add alerts like they add `console.log`: lots, on causes (CPU over 80%, any 5xx), with made-up thresholds and no owner. Ask for the SLI first. Then ask for the two alerts it implies. Never let a health endpoint return 200 without touching a real dependency.
+
+The [SRE book](https://sre.google/sre-book/monitoring-distributed-systems/) says to catch symptoms more than causes.
+
+<Prompt title="Draft an SLO document">
+
+```text
+Write docs/slo.md for this app. Pick the two most important
+user journeys (look at routes and what we charge for). For each:
+- SLI as good events over valid events, and where it's measured
+- an SLO over 28 days, the budget in minutes and in requests
+- burn-rate alerts: 14.4 over 1h and 6 over 6h page, 1 over 3d
+  tickets, each with a short window a twelfth the size
+Then list every cron and background job and what symptom shows
+it has stopped. Don't invent traffic numbers: tell me where to
+read them. Don't create any alerts yet.
+```
+
+</Prompt>
+
+Then count your real budget spend over the last 28 days. The first number is nearly always a surprise.
+
+<Checklist id="adv-production-slos-and-alerts" title="Check yourself">
+
+- You can write your SLI as good events over valid events, for one journey.
+- You can state the budget in minutes and requests, and the burn rate that pages.
+- Every background job has a symptom check that goes red if it stops.
+- You deleted or demoted one alert nobody could act on.
+
+</Checklist>

@@ -1,0 +1,61 @@
+---
+// Sliders with a live answer. The arithmetic for each `kind` is in src/lib/dials.ts.
+import { dials, knobText, knobValue } from "../lib/dials";
+interface Props { kind: string; title?: string }
+const { kind, title } = Astro.props;
+const dial = dials[kind];
+if (!dial) throw new Error(`Unknown dial: ${kind}`);
+const first = dial.read(Object.fromEntries(dial.knobs.map((k) => [k.id, knobValue(k, k.value)])));
+const max = Math.max(...(first.bars ?? []).map((b) => b.value), 1e-9);
+---
+<figure class="hv-dial not-content" data-dial={kind}>
+  <figcaption>{title ?? dial.title}</figcaption>
+  <div class="hv-dial__knobs">
+    {dial.knobs.map((k) => (
+      <label>
+        <span>{k.label}</span><output>{knobText(k, k.value)}</output>
+        <input type="range" name={k.id} min={k.min} max={k.max} step={k.step} value={k.value} aria-valuetext={knobText(k, k.value)} style={`--p:${((k.value - k.min) / (k.max - k.min)) * 100}%`} />
+      </label>
+    ))}
+  </div>
+  <div class="hv-dial__out">
+    <p class="hv-dial__big">{first.big}</p>
+    <p class="hv-dial__say">{first.say}</p>
+    {first.bars && (
+      <ul class="hv-dial__bars">
+        {first.bars.map((b) => <li data-tone={b.tone} style={`--w:${(b.value / max) * 100}%`}><span>{b.label}</span><b>{b.show}</b><i></i></li>)}
+      </ul>
+    )}
+  </div>
+</figure>
+<script>
+  import { dials, knobText, knobValue } from "../lib/dials";
+  document.querySelectorAll<HTMLElement>("[data-dial]").forEach((root) => {
+    const dial = dials[root.dataset.dial!];
+    const inputs = [...root.querySelectorAll<HTMLInputElement>("input")];
+    const rows = [...root.querySelectorAll<HTMLElement>(".hv-dial__bars li")];
+    const paint = () => {
+      const values: Record<string, number> = {};
+      dial.knobs.forEach((k, i) => {
+        const raw = Number(inputs[i].value);
+        values[k.id] = knobValue(k, raw);
+        const text = knobText(k, raw);
+        inputs[i].previousElementSibling!.textContent = text;
+        inputs[i].setAttribute("aria-valuetext", text);
+        inputs[i].style.setProperty("--p", `${((raw - k.min) / (k.max - k.min)) * 100}%`);
+      });
+      const r = dial.read(values);
+      root.querySelector(".hv-dial__big")!.textContent = r.big;
+      root.querySelector(".hv-dial__say")!.textContent = r.say;
+      const max = Math.max(...(r.bars ?? []).map((b) => b.value), 1e-9);
+      r.bars?.forEach((b, i) => {
+        rows[i].dataset.tone = b.tone ?? "";
+        rows[i].style.setProperty("--w", `${(b.value / max) * 100}%`);
+        rows[i].children[0].textContent = b.label;
+        rows[i].children[1].textContent = b.show;
+      });
+    };
+    inputs.forEach((i) => i.addEventListener("input", paint));
+    paint();
+  });
+</script>

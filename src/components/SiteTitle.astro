@@ -1,0 +1,8 @@
+---
+// The logo and name, with the course you are in next to it. The link goes to that course's home.
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+import { isAdvanced } from "../lib/advanced";
+const advanced = isAdvanced(Astro.locals.starlightRoute.id);
+---
+<Default />
+<a class="hv-edition" href={advanced ? "/advanced/" : "/"}>{advanced ? "advanced" : "basics"}</a>

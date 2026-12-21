@@ -1,0 +1,127 @@
+---
+title: "Ten drills for your own app"
+description: "Ten small drills, 15 to 60 minutes each, that break or test your own app on purpose. Pick one and do it today."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Sort from "../../../../components/Sort.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you've broken your own app on purpose at least once and written down what happened." time="15 to 60 minutes per drill" need="your app running locally, and an agent" />
+
+<Short>
+
+- **Pick one drill and do it today.** Reading about a race condition isn't the same as being bitten by one.
+- **Write the failing condition yourself.** If the agent writes the test, you skip the part that teaches you.
+- **Every drill ends with a note.** One line: what surprised you.
+
+</Short>
+
+Nobody learns restoring a backup from reading about it. You learn it at 2 a.m., or you learn it on a Tuesday afternoon with a timer running. These drills are the Tuesday version.
+
+## Pick your drill
+
+| # | Drill | Time | You find out |
+|---|---|---|---|
+| 1 | Fire 8 requests at once at a "only N allowed" rule | 20 min | If [it holds](/advanced/data/race-conditions/) |
+| 2 | Press Pay twice, fast | 15 min | If you [charge twice](/advanced/failure/idempotency/) |
+| 3 | Cut the database connection mid-checkout | 20 min | What users see, what's left half done |
+| 4 | Restore your latest [backup](/after-launch/backups/) into a fresh project | 45 min | How many minutes, and what's missing |
+| 5 | Rename a column on a million rows while reading it | 60 min | The [real lock time](/advanced/data/live-migrations/) |
+| 6 | Run `EXPLAIN ANALYZE` on your slowest page | 30 min | Whether it [scans the table](/advanced/data/query-plans/) |
+| 7 | List what your agent can see: `env \| cut -d= -f1` | 15 min | Whether it holds a [production key](/advanced/harness/walls-not-rules/) |
+| 8 | Ask a fresh agent to review your last branch | 30 min | What [nobody read](/advanced/harness/review-at-scale/) |
+| 9 | Read three postmortems, score who noticed first | 40 min | If your weak spot is [detection](/advanced/production/incidents/) |
+| 10 | Get an agent to list every side effect of one action | 20 min | What runs twice if the request does |
+
+## Which one first?
+
+<Quiz
+  question="Your app takes payments and has never been load tested. Which drill first?"
+  answers={[
+    { text: "5: migrate a million rows", why: "Useful, but only when you have a big table to change." },
+    { text: "2: press Pay twice, fast", right: true, why: "It takes 15 minutes and finds the failure that costs real money and trust. Do the cheap, costly-if-wrong one first." },
+    { text: "9: read three postmortems", why: "Good habit, but you learn less than from breaking your own app." },
+  ]}
+/>
+
+**Rule of thumb:** start with the drill that is cheapest and most likely to find something. If that's close, pick the one where being wrong costs most.
+
+## Break the network
+
+Drill 3 needs no tools beyond Node. This proxy sits between your app and its database and misbehaves.
+
+```js title="chaos-proxy.mjs"
+// node chaos-proxy.mjs <listenPort> <targetHost:targetPort> <mode> [ms]
+//   delay      add ms of latency to every chunk, both directions
+//   cut        accept the connection, then destroy it after ms
+//   blackhole  accept the connection and never answer
+import net from "node:net";
+const [listen, target, mode, msArg] = process.argv.slice(2);
+const [host, port] = target.split(":");
+const ms = Number(msArg ?? 0);
+net.createServer((client) => {
+  if (mode === "blackhole") return;
+  const up = net.connect(Number(port), host);
+  const pipe = (a, b) => a.on("data", (d) => (mode === "delay" ? setTimeout(() => b.write(d), ms) : b.write(d)));
+  pipe(client, up); pipe(up, client);
+  if (mode === "cut") setTimeout(() => { client.destroy(); up.destroy(); }, ms);
+  for (const s of [client, up]) s.on("error", () => {}).on("close", () => { client.destroy(); up.destroy(); });
+}).listen(Number(listen));
+```
+
+Run `node chaos-proxy.mjs 5433 localhost:5432 delay 100`, then point your app at port 5433. Try `blackhole` and `cut 5` too.
+
+On a local Postgres 17, a direct connect and `select 1` took 17 ms. With 100 ms of delay per chunk it took 627 ms, because the handshake needs several round trips.
+
+Through `blackhole`, the client waited for its own 3 second timeout. With `cut 5` it failed in 7 ms with "Connection terminated unexpectedly".
+
+For each fault, write down what your app did, how long a user waited, what the logs said, and whether anything was left half done. A fault with no log line is the finding.
+
+## Safe here, or use a copy?
+
+<Sort
+  title="Where should this drill run?"
+  a="Safe on your real app"
+  b="Use a copy first"
+  items={[
+    { text: "Ask an agent to list a function's side effects", answer: "a", why: "It reads code and changes nothing." },
+    { text: "Fire 8 parallel requests at an \"only one\" rule", answer: "b", why: "It writes rows. Run it against a local or test database." },
+    { text: "Restore a backup into a fresh project", answer: "a", why: "The restore goes into a new project. Your live one isn't touched." },
+    { text: "Cut the database connection mid-checkout", answer: "b", why: "Use a local database and a test card." },
+    { text: "Fill a table with a million rows and migrate it", answer: "b", why: "It holds locks and fills your disk." },
+    { text: "Read three postmortems", answer: "a", why: "Nothing to break." },
+  ]}
+/>
+
+## Keep a log
+
+<Prompt title="Pick my next three drills">
+
+```text
+Read AGENTS.md, the schema and the folder structure. Here are ten drills
+(paste the table). Pick the three that would expose the most risk in this
+repo, in an order that builds up. For each:
+- the exact file or table it would touch
+- the failing condition I should write first
+- what a good result looks like, as a number or a test
+Don't start any of them. Don't write the failing condition for me.
+```
+
+</Prompt>
+
+Keep `docs/practice-log.md`: the date, the drill, the surprise, the change you made. In three months, your surprises are your real syllabus. For postmortems, [Dan Luu's collection](https://github.com/danluu/post-mortems) has hundreds, grouped by cause. For drill 3, the [Amazon Builders' Library on timeouts and retries](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) tells you what good behaviour looks like.
+
+<Checklist id="adv-next-practice" title="Check yourself">
+
+- You picked three drills and wrote each failing condition before opening an agent.
+- You've run at least one drill against your own app.
+- You know what your app logged during a fault, or that it logged nothing.
+- You have a dated practice log with one surprise in it.
+
+</Checklist>

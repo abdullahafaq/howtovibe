@@ -72,6 +72,7 @@ const routes = [
   { title: "I've already built something", text: "Check it for the ten common leaks before someone else finds them.", href: "security/the-big-ten/", icon: "shield-alert" },
   { title: "I learn by doing", text: "Build StudyBuddy, a real app with accounts and a database.", href: "tutorial/overview/", icon: "hammer" },
   { title: "I'm about to launch", text: "Go through the launch checklist and tick things off.", href: "after-launch/launch-checklist/", icon: "list-checks" },
+  { title: "I already ship with agents", text: "Take the advanced course: races, failure, evals and running what you build.", href: "advanced/", icon: "cable" },
 ];
 ---
 <!doctype html>
@@ -122,11 +123,12 @@ const routes = [
       <div class="top__inner">
         <a class="brand" href={to("/")} rel="home">
           <img src={to("mark.svg")} alt="" width="30" height="30" />
-          <span>howtovibe</span>
+          <span>howtovibe</span><em>basics</em>
         </a>
         <nav class="top__nav" aria-label="Main">
           <a class="top__link" href={to("start/welcome/")}>Course</a>
           <a class="top__link" href={to("tutorial/overview/")}>Tutorial</a>
+          <a class="top__link" href={to("advanced/")}>Advanced</a>
           <a class="top__link" href={to("extend/overview/")}>Skills and MCP</a>
           <a class="top__link" href={to("toolkit/overview/")}>Toolkit</a>
           <a class="top__gh" href="https://github.com/abdullahafaq/howtovibe" aria-label="howtovibe on GitHub"><Fragment set:html={brand("github").svg} /></a>
@@ -137,6 +139,7 @@ const routes = [
             <div class="top__panel">
               <a href={to("start/welcome/")}>Course</a>
               <a href={to("tutorial/overview/")}>Tutorial</a>
+              <a href={to("advanced/")}>Advanced course</a>
               <a href={to("extend/overview/")}>Skills and MCP</a>
               <a href={to("toolkit/overview/")}>Toolkit</a>
               <a class="top__panel-xs" href="https://github.com/abdullahafaq/howtovibe">GitHub</a>
@@ -449,7 +452,7 @@ tests/</pre>
       <div class="wrap">
         <div class="foot__top">
           <div class="foot__intro">
-            <a class="brand" href={to("/")}><img src={to("mark.svg")} alt="" width="30" height="30" /><span>howtovibe</span></a>
+            <a class="brand" href={to("/")}><img src={to("mark.svg")} alt="" width="30" height="30" /><span>howtovibe</span><em>basics</em></a>
             <p>Build real apps with AI agents, the way engineers do. Free, open source, no sign-up.</p>
             <p class="foot__note">Made by someone who enjoys tech for fun, not a professional engineer. Spot a mistake? <a href="https://github.com/abdullahafaq/howtovibe/issues">Open an issue</a>.</p>
             <div class="foot__row">
@@ -470,6 +473,7 @@ tests/</pre>
             <div>
               <p class="foot__h">Build</p>
               <a href={to("tutorial/overview/")}>StudyBuddy tutorial</a>
+              <a href={to("advanced/")}>Advanced course</a>
               <a href={to("agents/pick-your-tools/")}>Pick your agent</a>
               <a href={to("agents/how-engineers-work/")}>How engineers work</a>
               <a href={to("after-launch/launch-checklist/")}>Launch checklist</a>

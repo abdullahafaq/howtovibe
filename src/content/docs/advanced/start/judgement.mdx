@@ -1,0 +1,139 @@
+---
+title: "Choosing between two working answers"
+description: "When two designs both pass the tests, count what can't be undone, prefer the one that adds nothing, and write down when to change your mind."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Short from "../../../../components/Short.astro";
+import Sort from "../../../../components/Sort.astro";
+import Quiz from "../../../../components/Quiz.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can choose between two designs that both work, and write down when you'd change your mind." time="About 20 minutes" need="a decision you're facing, or the worked one below" />
+
+<Short>
+
+- **Count what escaped your code.** Emails, URLs and other people's apps hold your choices, and you can't edit those.
+- **Try the design that adds nothing first.** A query and a cron job beat a new service until a number says otherwise.
+- **Write one "revisit when" line.** It names a number or an event, so the choice has an end date.
+
+</Short>
+
+Tests can't pick between two answers that both pass. An agent will pick anyway, sounding sure. First, sort some choices by how hard they are to take back.
+
+<Sort
+  title="Can you walk back through this door?"
+  a="One-way"
+  b="Two-way"
+  items={[
+    { text: "Rename an internal helper function", answer: "b", why: "Only your repo knows the name. Undo it with find and replace." },
+    { text: "Put a user ID in a link you email out", answer: "a", why: "Inboxes now hold that link. Changing the format breaks every old email." },
+    { text: "Change the cron schedule", answer: "b", why: "Edit one line. Nobody outside notices." },
+    { text: "Pick the type of a primary key", answer: "a", why: "Other tables, URLs and exports point at it. Changing it means touching all of them." },
+    { text: "Drop a column nobody reads", answer: "a", why: "The data is gone, and there's always one reader you forgot. Rename it first, drop it later." },
+    { text: "Swap the date-formatting library", answer: "b", why: "It sits behind your own code. Swap it back if it hurts." },
+  ]}
+/>
+
+Jeff Bezos called these [one-way and two-way doors](https://strategymemos.com/memos/amazon-2015-letter/). Decide two-way doors fast. Slow down for one-way doors.
+
+## Count what escaped
+
+Notice what the one-way doors share. The hard part isn't your code. It's what left your code.
+
+Ask two questions about any choice:
+
+1. How many days would undoing it take?
+2. How many people outside your repo must help?
+
+Days and nobody: decide now. Weeks, or anyone you can't email at 3am: write it down first, in a [design doc](/advanced/design/design-docs/).
+
+## Three ways to send a reminder
+
+A booking app has about 200 bookings a day. Customers should get an email 24 hours before. All three of these pass a quick test.
+
+<Quiz
+  question="Which one would you ship first?"
+  answers={[
+    { text: "A Redis queue, with one delayed job per booking", why: "It works. But now there's a service to run, and 'was it sent' lives in Redis, away from the booking. A moved booking means hunting down its old job." },
+    { text: "A cron job that runs a query every 5 minutes", right: true, why: "Nothing new to run. A `reminded_at` column records the answer next to the booking, and a moved booking is picked up on the next poll." },
+    { text: "A timer inside the web server", why: "Every deploy restarts the server and wipes every pending timer. Customers silently get no reminder." },
+  ]}
+/>
+
+Dan McKinley's advice is to give yourself a [small budget of new things](https://mcfunley.com/choose-boring-technology), and spend it on what makes your product different. Reminders aren't that.
+
+## Is the plain query fast enough?
+
+Don't guess. We ran it on Postgres 17 with 1,005,000 bookings, of which 5,000 were upcoming.
+
+```sql
+create index bookings_to_remind on bookings (starts_at) where reminded_at is null;
+
+select id, user_email from bookings
+where reminded_at is null
+  and starts_at > now() and starts_at <= now() + interval '24 hours'
+order by starts_at limit 100
+for update skip locked;
+```
+
+It took 0.044 ms and read 100 rows. The index was 128 kB, and the table was 73 MB. Polling every 5 minutes is 288 cheap queries a day.
+
+## Write when you'd change your mind
+
+This is a two-way door: drop the column and the cron entry and it's gone. Still, add a last line to the decision:
+
+```md
+Revisit when: reminders per minute exceed what one 5-minute poll can send,
+or customers need delivery at an exact minute.
+```
+
+Without that line, nobody knows whether the choice still holds. With it, the choice expires on purpose. Put it in a [decision record](/advanced/design/decision-records/) so the next agent finds it.
+
+## Before an agent deletes the odd line
+
+Agents "clean up" things that look pointless. G. K. Chesterton's [fence](https://en.wikipedia.org/wiki/G._K._Chesterton) is the rule against that: find out why it's there first. Make the agent do it.
+
+```bash
+git log -S'5 * 60_000' --format='%h %s' -- src/slots.ts
+```
+
+We ran this on a scratch repo. It printed the commit saying the door lock syncs late, which explained a five-minute buffer someone wanted to remove.
+
+## Make the agent argue the other side
+
+An agent grades its own plan generously, [Anthropic found](https://www.anthropic.com/research/harness-design-long-running-apps). Use a fresh session and require the "add nothing" option.
+
+<Prompt title="Argue against my choice">
+
+```text
+You are reviewing a decision you did not make.
+
+Context: <two sentences about the app and its size today>.
+We chose: <option A>. The alternative: <option B>.
+
+1. Make the strongest case for the option we did NOT choose.
+2. Describe the version that adds nothing: no new service, dependency
+   or table. What does it honestly cost?
+3. For each option: what would make us regret it in six months,
+   and how many days to undo it?
+4. What number or event would make us switch?
+Do not invent problems. If our choice is right, say so.
+Do not edit any files.
+```
+
+</Prompt>
+
+Point 2 matters most. Agents like to add things, so the baseline has to be asked for.
+
+<Checklist id="adv-start-judgement" title="Check yourself">
+
+- You can sort a choice into one-way or two-way by asking what has escaped your code.
+- You asked an agent to argue for the option you didn't choose, including the one that adds nothing.
+- Before an agent removed something odd, you found the commit that introduced it.
+- Your last decision has a "revisit when" line with a number or an event in it.
+
+</Checklist>
