@@ -58,7 +58,7 @@ Typing "make me an app" into Claude Code, Grok Build (formerly Cursor) or Lovabl
 | **7. Ship it** | Choosing a host, Cloudflare, Vercel, Supabase, domains and DNS, secrets in production, CI with GitHub Actions. |
 | **8. After launch** | Monitoring, backups, avoiding surprise bills, keeping dependencies updated, and the launch checklist. |
 | **Tutorial** | Build StudyBuddy (Next.js, Supabase, Vercel) from idea to live site, using everything above. |
-| **Level up** | An advanced tutorial on the same app: race conditions, live migrations, background jobs, browser tests, speed, gradual rollouts and incidents. |
+| **[Advanced](https://howtovibe.iabd.dev/advanced/)** | A separate course for people who already ship: races, failure, evals, security in depth, rollouts and incidents. |
 | **Reference** | Glossary, cheatsheet, FAQ and further reading. |
 
 ## The toolkit

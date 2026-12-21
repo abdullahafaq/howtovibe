@@ -1,0 +1,219 @@
+---
+title: "Supply chain: what npm attacks do"
+description: "How real npm and GitHub Actions compromises worked, and the settings that would have stopped them: cooldowns, install-script policy, pinning."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can explain how a real package compromise reaches your machine, and you have the settings in place that would have blocked the recent ones." time="About 60 minutes" need="a JavaScript project with a package-lock.json, and npm 11 or newer" />
+
+Your app is mostly other people's code. A **supply chain attack** doesn't break into your app at all. Someone gets the ability to publish a new version of something you already trust, and your own tooling fetches it for you. The beginner course covers [secrets](/security/secrets/) and [leaks](/security/i-leaked-a-key/). This lesson is about the code you run before you've read a line of it.
+
+## Three incidents, as timelines
+
+**Debug and chalk, 8 September 2025.** A maintainer was phished by an email pretending to be npm support, according to the security firm Aikido's write-up, and 18 packages with over 2 billion combined weekly downloads (including `chalk`, `debug`, `ansi-styles` and `strip-ansi`) got a malicious version. The payload ran in the browser and silently rewrote crypto wallet payment addresses ([Aikido](https://www.aikido.dev/blog/npm-debug-and-chalk-packages-compromised)). The registry's own data shows the `debug@4.4.2` publish at 13:12 UTC; Aikido's feed flagged it at 13:16. That version is gone from the registry today. The clean follow-up, 4.4.3, appeared on 13 September.
+
+**Shai-Hulud, mid-September 2025.** The first self-replicating npm worm. After landing on a developer's machine, it harvested GitHub tokens and cloud keys, then used the victim's own npm login to inject code into other packages that victim could publish and republish them. CISA reported over 500 packages ([CISA alert](https://www.cisa.gov/news-events/alerts/2025/09/23/widespread-supply-chain-compromise-impacting-npm-ecosystem)). A package you depend on gets infected because one of its maintainers installed something else.
+
+**TanStack, 11 May 2026.** This one needed no stolen password. TanStack's own [postmortem](https://tanstack.com/blog/npm-supply-chain-compromise-postmortem) gives the timeline:
+
+| Time (UTC) | What happened |
+|---|---|
+| 19:20 to 19:26 | 84 malicious versions published across 42 `@tanstack` packages |
+| 19:46 | A researcher at StepSecurity files a public issue; the compromise is known |
+| about 20:00 | Maintainers acknowledge, incident response starts |
+| within the hour | All affected versions deprecated |
+
+The attacker chained three GitHub Actions weaknesses: a workflow triggered by `pull_request_target` that ran code from a fork, a poisoned build cache, and extraction of a short-lived publishing token (OIDC) from the runner's memory. The packages were published with valid provenance. Palo Alto's Unit 42, which tracked the wider campaign, notes that provenance proves which pipeline built a package, not that the pipeline was clean ([Unit 42](https://unit42.paloaltonetworks.com/monitoring-npm-supply-chain-attacks/)). The same family went on to hit Red Hat packages on 1 June and AsyncAPI on 14 July 2026. In the AsyncAPI case, a developer opened a workspace in GitHub Copilot and the tool's automated dependency loading imported the trojanized package. The developer never ran `npm install`.
+
+Look at the window. The TanStack versions were publicly known inside half an hour. Anyone who installed after 19:46 UTC, or who simply waited a day, was safe.
+
+## What installing actually runs
+
+When you run `npm install`, npm picks the newest version matching each range (`^4.4.1` means "4.4.1 or any newer 4.x"), downloads it, and runs the package's **lifecycle scripts**: `preinstall`, `install`, `postinstall`, and `prepare` for packages fetched from git. These run as you, on your machine or CI runner, with your environment variables. I built a package whose `postinstall` writes one file, and installed it:
+
+```text
+$ npm install ../pk/tiny-colors-1.0.0.tgz
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   tiny-colors@1.0.0 (postinstall: node -e "...")
+$ cat PWNED.txt
+postinstall ran with 108 env vars visible
+```
+
+All 108 environment variables of my shell were visible to it, and nothing asked permission. Real payloads read `~/.npmrc`, `.env` files, SSH keys, cloud credentials and, per Unit 42's analysis, agent files such as `~/.claude.json` and MCP configs. The TanStack malware arrived through a different door: a git dependency in `optionalDependencies` whose `prepare` script ran on install.
+
+## Defences, with proof that they work
+
+### The lockfile and `npm ci`
+
+`package-lock.json` records the exact version and an integrity hash of every package. `npm install` may rewrite it; `npm ci` installs exactly what it says and refuses to continue if it disagrees with `package.json`:
+
+```text
+$ npm ci
+npm error `npm ci` can only install packages when your package.json and package-lock.json are in sync.
+npm error Invalid: lock file's debug@4.4.1 does not satisfy debug@4.4.3
+```
+
+Use `npm ci` in CI and for deploys, and commit the lockfile. Be clear about what it buys: it pins what you got the last time you ran `npm install`. If you ran that in the bad 20 minutes, you locked the bad version. A lockfile stops surprises; it doesn't judge.
+
+### A cooldown on new versions
+
+Most malicious versions are found and pulled within hours. Unit 42 recommends blocking any version less than 24 to 72 hours old, because most are identified and removed in that window. npm now has the setting built in, counted in days ([config docs](https://docs.npmjs.com/cli/v11/using-npm/config)). pnpm calls it `minimumReleaseAge`, counted in minutes ([pnpm](https://pnpm.io/supply-chain-security)). Dependabot has a `cooldown` option for version updates, with a default of three days, and it does not delay security updates ([GitHub docs](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)).
+
+```ini title=".npmrc"
+min-release-age=7
+allow-git=root
+strict-allow-scripts=true
+```
+
+I checked that npm 11.20 reads all three from `.npmrc`. To see the window act on resolution, I installed `debug` with `--min-release-age=3650` (ten years) and npm picked `2.5.1`, the newest version old enough. The trade-off: a fix for a vulnerability published an hour ago is also blocked. npm says so, keeps the vulnerable version, and exits non-zero, and `min-release-age-exclude` lets you exempt a package when you need the fix now.
+
+### An install-script policy
+
+Current npm tracks which dependencies may run install scripts in an `allowScripts` field of `package.json`. In the version I ran, it is advisory: scripts still run, but npm lists the ones nobody approved. You review with `npm install-scripts ls`, then `approve` or `deny` each, and turn the warning into a hard stop with `strict-allow-scripts`:
+
+```text
+$ npm ci --strict-allow-scripts
+npm error code ESTRICTALLOWSCRIPTS
+npm error   tiny-colors@1.0.0 (install: (install scripts present))
+npm error Approve them with `npm install-scripts approve`, deny them with `npm install-scripts deny`, ...
+$ ls PWNED.txt
+ls: PWNED.txt: No such file or directory
+```
+
+After `npm install-scripts deny tiny-colors`, a plain `npm ci` skips the script silently. The blunt alternative is `ignore-scripts=true`, which also breaks packages that need a build step. In my own setup, `embedded-postgres` needs its `postinstall` to link its binaries, which is why a reviewed allowlist beats a global off switch. For the git route TanStack's malware used, `allow-git=root` blocks any git dependency that isn't in your own `package.json`. I tested a package that depended on a git repo with a `prepare` script. By default the script ran. With `--allow-git=root`:
+
+```text
+npm error code EALLOWGIT
+npm error Fetching non-root packages of type "git" have been disabled
+```
+
+### GitHub Actions: pin to a commit
+
+In March 2025, `tj-actions/changed-files` was compromised and leaked secrets from the CI logs of repositories that used it ([CISA](https://www.cisa.gov/news-events/alerts/2025/03/18/supply-chain-compromise-third-party-tj-actionschanged-files-cve-2025-30066-and-reviewdogaction)). Workflows that said `uses: tj-actions/changed-files@v45` ran whatever the tag pointed to that day, because tags move. A full commit SHA can't be moved ([GitHub](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions)).
+
+```bash
+git ls-remote https://github.com/actions/checkout refs/tags/v7.0.1
+# 3d3c42e5aac5ba805825da76410c181273ba90b1	refs/tags/v7.0.1
+```
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+```
+
+GitHub's newer answer is a workflow lockfile, `.github/workflows/actions.lock`, generated by the `gh actions-lock` extension; its docs say it covers transitive actions too and supersedes SHA pinning ([docs](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)). The TanStack postmortem also lists unaudited `pull_request_target` workflows and floating action refs as what went wrong. Treat a workflow that runs fork code with secrets as a vulnerability.
+
+### Provenance and trusted publishing
+
+If you publish packages: npm's [trusted publishing](https://docs.npmjs.com/trusted-publishers) replaces long-lived tokens with short-lived OIDC credentials tied to one repository and workflow, and attaches provenance automatically. Scope the trust to a specific workflow file and a protected environment. The docs' own example turns package-manager caching off in release builds, and TanStack's cache poisoning shows why. If you only consume packages, `npm audit signatures` checks registry signatures and attestations. On a two-package project it reported `3 packages have verified registry signatures` and `1 package has a verified attestation`. Treat that as a check that nothing was tampered with in transit, not as a statement that the code is good ([npm provenance](https://docs.npmjs.com/generating-provenance-statements)).
+
+## Slopsquatting: packages that models invent
+
+Models sometimes recommend packages that don't exist. Spracklen and colleagues generated 576,000 code samples from 16 models and found that at least 5.2 percent of recommended packages were hallucinated for commercial models and 21.7 percent for open-source ones, with 205,474 unique invented names ([paper](https://arxiv.org/abs/2406.10279)). An attacker's play is easy: register a plausible invented name with a malicious payload and wait for an agent to run `npm install` on it. Your defence is to look before installing, which takes two minutes.
+
+## Judge a package in two minutes
+
+This script asks the registry the questions a careful person would ask. It needs Node 22 or newer and no dependencies.
+
+```js title="check-pkg.mjs"
+const day = 86_400_000;
+for (const name of process.argv.slice(2)) {
+  const enc = encodeURIComponent(name).replace("%40", "@");
+  const res = await fetch(`https://registry.npmjs.org/${enc}`);
+  if (res.status === 404) { console.log(`${name}\n  NOT ON NPM. If an assistant suggested it, it may have invented it.\n`); continue; }
+  const doc = await res.json();
+  const tag = doc["dist-tags"]?.latest, latest = doc.versions?.[tag] ?? {};
+  const created = new Date(doc.time.created), modified = new Date(doc.time[tag] ?? doc.time.modified);
+  const dl = await (await fetch(`https://api.npmjs.org/downloads/point/last-week/${enc}`)).json();
+  const scripts = Object.keys(latest.scripts ?? {}).filter((s) => /^(pre|post)?install$|^prepare$/.test(s));
+  const flags = [];
+  if ((Date.now() - created) / day < 30) flags.push("first published under 30 days ago");
+  if ((Date.now() - modified) / day < 3) flags.push("latest version is under 3 days old");
+  if (scripts.length) flags.push(`runs scripts on install: ${scripts.join(", ")}`);
+  if ((dl.downloads ?? 0) < 1000) flags.push("under 1,000 downloads last week");
+  if (!latest.repository) flags.push("no repository link");
+  if (latest.deprecated) flags.push(`deprecated: ${latest.deprecated}`);
+  console.log(`${name}@${tag}\n  first published ${created.toISOString().slice(0, 10)}, latest ${modified.toISOString().slice(0, 10)}`
+    + `\n  downloads/week ${(dl.downloads ?? 0).toLocaleString("en")}, provenance ${latest.dist?.attestations ? "yes" : "no"}`
+    + `\n  flags ${flags.length ? flags.join("; ") : "none"}\n`);
+}
+```
+
+```text
+$ node check-pkg.mjs zod left-pad express-session-validator-pro
+zod@4.6.7
+  first published 2020-03-07, latest 2026-10-12
+  downloads/week 521,606,263, provenance yes
+  flags none
+
+left-pad@1.3.0
+  first published 2014-03-14, latest 2018-04-09
+  downloads/week 2,112,082, provenance no
+  flags deprecated: use String.prototype.padStart()
+
+express-session-validator-pro
+  NOT ON NPM. If an assistant suggested it, it may have invented it.
+```
+
+No score replaces judgment. `chalk` had hundreds of millions of weekly downloads when it was compromised, and TanStack had valid provenance. Popularity and provenance tell you who you are trusting, not that they are safe today. The most useful question is the cheapest: do I need this at all? Ten lines you can read beat a package you can't.
+
+## Skills and MCP servers are dependencies too
+
+An **MCP server** is a program your agent launches, often with a line like `npx -y some-server`, which fetches the newest version each time and runs it with your credentials in reach. A **skill** is instructions the agent obeys, sometimes bundled with scripts. Both are dependencies with no lockfile. Unit 42 documents the malware reading `~/.claude.json` and MCP config files for secrets, and pushing `.vscode/setup.mjs`, `.claude/execution.js` and `.claude/settings.json` into victim repositories, in commits made under a fake `claude` author with the message `chore: update dependencies`. A change to an agent or editor config file is not harmless housekeeping. Treat those files like CI config: review changes to them in every pull request, pin the version in the command (`some-server@1.4.2`, not `latest`), read a skill before installing it, and don't launch agent tools from a shell that holds production keys.
+
+<Compare>
+<Bad title="How agents add dependencies by default">
+
+```text
+npm install fast-json-validator-pro
+npx -y some-mcp-server@latest
+```
+
+</Bad>
+<Good title="What you should require">
+
+```text
+Check the package exists, its age, downloads and install scripts
+(node check-pkg.mjs <name>) before installing. Explain why a
+dependency is needed instead of 10 lines of code. Use npm ci, never
+npm install, unless changing dependencies. Never edit .npmrc.
+```
+
+</Good>
+</Compare>
+
+## Harden your own project
+
+<Prompt title="Supply chain audit of this repo">
+
+```text
+Do not install or change anything yet. Report:
+1. Run `npm install-scripts ls` and list every dependency with install scripts
+   and what each script does.
+2. List every GitHub Actions `uses:` line that is not pinned to a 40-character
+   commit SHA, and every workflow using pull_request_target.
+3. List every MCP server and agent hook configured in this repo or my user
+   config, and whether each is pinned to a version.
+4. For the five most recently added dependencies, run check-pkg.mjs and report.
+5. Propose .npmrc settings (min-release-age, allow-git, strict-allow-scripts) and
+   what would break. Wait for my approval before changing anything.
+```
+
+</Prompt>
+
+<Checklist id="adv-security-supply-chain" title="Check yourself">
+
+- Your CI installs with `npm ci`, and the lockfile is committed.
+- `.npmrc` has a `min-release-age`, and you know what it does to a same-day security fix.
+- You ran `npm install-scripts ls` and decided about every script it listed.
+- Every third-party action in your workflows is pinned to a SHA or a workflow lockfile, and none runs fork code with secrets.
+- Your MCP servers and skills are pinned, reviewed, and not started with production credentials.
+
+</Checklist>

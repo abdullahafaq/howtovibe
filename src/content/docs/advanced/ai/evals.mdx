@@ -1,0 +1,253 @@
+---
+title: "Evals: tests for things that vary"
+description: "Read outputs first, build a set from real inputs, grade with code, check your judge, and gate changes on numbers you understand."
+sidebar:
+  order: 2
+---
+
+import { Steps } from "@astrojs/starlight/components";
+import Glance from "../../../../components/Glance.astro";
+import Checklist from "../../../../components/Checklist.astro";
+import Prompt from "../../../../components/Prompt.astro";
+
+<Glance outcome="you can build a small eval from real inputs, say how much a score can be trusted, and block a bad change in CI." time="45 minutes to read, 1 hour to apply" need="one place in your app where a model makes a decision" />
+
+An **eval** is a test whose answer key is a score instead of a green tick. You run the model over a fixed set of inputs, grade each output pass or fail, and read the rate. It exists because a prompt change can't be judged by trying three examples. Here is how that goes wrong, as an example timeline:
+
+1. Tuesday: the email router sends "chargeback" messages to the refund queue about a third of the time. You add a line to the prompt about chargebacks.
+2. You try five emails, including two chargebacks. All route correctly. You ship.
+3. Thursday: support notices that "where is my parcel, I'll dispute this" now goes to refunds. Your new line made the model read any hint of a dispute as a refund.
+4. Nobody can say how many emails were affected, because nobody ever measured how many were right before.
+
+An eval doesn't make the model better. It tells you which way a change moved things, and by how much, before customers do.
+
+## Read before you build
+
+Teams reach for a framework first. Hamel Husain and Shreya Shankar say to start with error analysis instead: about 30 minutes reading 20 to 50 real outputs whenever something significant changes ([source](https://hamel.dev/blog/posts/evals-faq/)). Their method comes from qualitative research:
+
+<Steps>
+
+1. **Open coding.** Read real traces. Write a short free-text note on each problem. Note the first failure in each trace, because later ones are often fallout.
+2. **Sort into piles.** Group the notes into a few named failure types (axial coding). Count each pile.
+3. **Fix the biggest pile.** Not the most interesting one.
+
+</Steps>
+
+A made-up example of what the counts look like after 40 emails:
+
+| Pile | Count | What it tells you |
+|---|---|---|
+| Dispute language read as a refund request | 9 | A prompt problem, and a measurable one |
+| Order number picked from the wrong place | 6 | Not a model problem: use a regex |
+| Non-English message sorted as `other` | 4 | Needs examples in the set |
+| Rude but fine emails marked `unclear` | 3 | Maybe acceptable |
+
+One pile needs no model at all (see [one small job](/advanced/ai/one-small-job/)). The rest show you what your failures look like, which you could not have invented. Let one person's judgement be the answer key, or you will spend the week arguing about labels.
+
+## Build the set from real inputs
+
+Anthropic suggests 20 to 50 simple tasks drawn from real failures to start, because early changes have large effects that small sets can see ([source](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)). A good case is one where two experts would reach the same verdict alone. If you and a colleague would argue, fix the case first.
+
+Rules that save you later:
+
+- **Real text, lightly cleaned.** Strip names and emails. Keep the typos and the shouting.
+- **One line on why each case exists.** In six months you will want to know.
+- **Mark a few cases as blocking.** These are where a miss is expensive. The rest are tracked as a rate.
+- **Freeze the answer key.** Changing a label to raise a score is cheating yourself.
+
+## Grading: code first, binary always
+
+Use code to grade whenever a rule can: an exact match on an enum, a regex, "the order number appears in the reply". It is fast, free and doesn't drift. Hamel and Shankar prefer pass or fail to 1 to 5 scores, because people disagree about the gap between a 3 and a 4 and drift to the middle when unsure. For finer detail, split one score into several yes/no checks ([source](https://hamel.dev/blog/posts/evals-faq/)).
+
+```ts title="evals/runner.ts"
+import type { Result } from "./gate";
+
+type Case = { id: string; text: string; want: string; blocking?: boolean };
+
+// classify is your real model call. Passing it in keeps this file testable.
+export async function runEval(
+  cases: Case[],
+  classify: (text: string) => Promise<string | null>,
+  runs = 3,
+): Promise<Result[]> {
+  const out: Result[] = [];
+  for (const c of cases) {
+    let passes = 0;
+    for (let i = 0; i < runs; i++) {
+      const got = await classify(c.text).catch(() => null); // a crash is a fail, not a skipped case
+      if (got === c.want) passes++;                          // code grader: exact match, binary
+    }
+    out.push({ id: c.id, blocking: c.blocking ?? false, passes, runs });
+  }
+  return out;
+}
+```
+
+### When you need a model as the judge
+
+"Is this reply polite and does it admit the delay?" has no regex. A second model can grade it, but now you have two things to test. Treat the judge as a classifier and measure it against human labels before you trust its scores. The same authors suggest 100 to 200 hand labels per failure mode, split into train, dev and test so you don't tune the judge on the examples you grade it with.
+
+Here is the measurement on 40 made-up labels (22 pass/pass, 3 human-pass judge-fail, 5 human-fail judge-pass, 10 fail/fail):
+
+```ts title="evals/judge-check.ts"
+export type Labelled = { human: boolean; judge: boolean }; // true = "pass"
+
+export function agreement(rows: Labelled[]) {
+  const tp = rows.filter((r) => r.human && r.judge).length;
+  const tn = rows.filter((r) => !r.human && !r.judge).length;
+  const fp = rows.filter((r) => !r.human && r.judge).length; // judge passed a bad output
+  const fn = rows.filter((r) => r.human && !r.judge).length; // judge failed a good output
+  const n = rows.length;
+  const observed = (tp + tn) / n;
+  const pYes = ((tp + fn) / n) * ((tp + fp) / n);
+  const pNo = ((tn + fp) / n) * ((tn + fn) / n);
+  const kappa = (observed - (pYes + pNo)) / (1 - (pYes + pNo));
+  return { tpr: tp / (tp + fn), tnr: tn / (tn + fp), precision: tp / (tp + fp), observed, kappa };
+}
+```
+
+The output on those labels:
+
+```text
+tpr 0.88   tnr 0.67   precision 0.81   observed agreement 0.80   kappa 0.56
+```
+
+(Example numbers from invented labels, not a measurement of any model.)
+
+Agreement is 80%, which sounds good. But `tnr`, the share of truly bad outputs the judge catches, is 67%: a third of bad outputs sail through. Raw agreement hides that. Kappa discounts the agreement you'd get by chance, and 0.56 is mediocre. If "bad output ships" is the failure you fear, improve `tnr`: read the five cases the judge got wrong, change its instructions, then check again on examples it hasn't seen.
+
+You can also correct a judge's headline number. It says 68% pass. Since `judgeRate = p * tpr + (1 - p) * (1 - tnr)`, the real rate is `(judgeRate + tnr - 1) / (tpr + tnr - 1)`, which gives 63% here, the human's number. It is only as good as TPR and TNR estimated from 40 labels.
+
+## One run proves nothing
+
+The same input can give different answers. Run each case several times and pick which question to ask. Anthropic defines two ([source](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)): `pass@k` is the chance at least one of k tries works, `pass^k` the chance all k work. For a task the model gets right 75% of the time per try (arithmetic run):
+
+| k | pass@k | pass^k |
+|---|---|---|
+| 1 | 75% | 75% |
+| 3 | 98% | 42% |
+| 5 | 100% | 24% |
+| 10 | 100% | 6% |
+
+`pass@k` suits work where you can retry and keep the winner, like generating code until tests pass. `pass^k` suits anything a customer sees once: a router right 75% of the time looks great at `pass@3` and is wrong for a quarter of your customers. The runner above counts a case as passed only if every run passes.
+
+## How many cases is enough
+
+A score from n cases has an error bar. This is a Wilson interval (it behaves near 0% and 100% where the textbook formula doesn't), for an observed 90% pass rate:
+
+| Cases | Passed | 95% interval for the true rate |
+|---|---|---|
+| 20 | 18 | 70% to 97% |
+| 50 | 45 | 79% to 96% |
+| 200 | 180 | 85% to 93% |
+
+And a perfect score isn't perfect: 20 out of 20 is consistent with a true rate of 84%; 50 out of 50, with 93%.
+
+With 20 cases you can see a 40 point drop and nothing smaller. That is fine early on. To tell an 80% prompt from a 90% one on separate cases takes about 197 per version (two-proportion sample size, 95% confidence, 80% power).
+
+Do better by running both versions on the **same** cases and counting only where they disagree. If B fixes 8 cases and breaks 2, an exact sign test gives p = 0.11: not convincing. If B fixes 5 and breaks 4, p = 1.0: a coin toss. The question becomes "did B win more of the cases where they differ".
+
+## The gate in CI
+
+```ts title="evals/gate.ts"
+export type Result = { id: string; blocking: boolean; passes: number; runs: number };
+
+export function gate(base: Result[], next: Result[], floor: number) {
+  const baseById = new Map(base.map((r) => [r.id, r]));
+  const problems: string[] = [];
+  let fixed = 0, broke = 0;
+  for (const r of next) {
+    const was = baseById.get(r.id);
+    const ok = r.passes === r.runs;                 // pass^k: every run must pass
+    const wasOk = was ? was.passes === was.runs : ok;
+    if (ok && !wasOk) fixed++;
+    if (!ok && wasOk) {
+      broke++;
+      if (r.blocking) problems.push(`blocking case broke: ${r.id}`);
+    }
+  }
+  const rate = next.filter((r) => r.passes === r.runs).length / next.length;
+  if (rate < floor) problems.push(`pass rate ${(rate * 100).toFixed(0)}% is under the floor of ${floor * 100}%`);
+  return { rate, fixed, broke, problems, ok: problems.length === 0 };
+}
+```
+
+On ten cases where one blocking case went from 3 of 3 to 2 of 3, it fails with `blocking case broke: c1` even though the overall rate was 90%. An average would have hidden that.
+
+Block on blocking cases and a floor, and only report the flips for the rest. A noisy statistical gate on 50 cases fails good changes and passes bad ones, and the team learns to override it. And keep your key away from fork pull requests; this workflow skips them (linted with actionlint):
+
+```yaml title=".github/workflows/evals.yml"
+name: Evals
+on:
+  pull_request:
+    paths: ["src/support/**", "evals/**"]
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    # Secrets are not passed to pull requests from forks.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.EVAL_ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run eval -- --out results.json
+      - run: npm run eval:gate -- evals/baseline.json results.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-results
+          path: results.json
+```
+
+Give CI its own API key with its own spending limit. Evals on every push are a bill.
+
+## Feed it from production, and don't fool yourself
+
+The best new cases are the ones real users handed you. Save inputs where a person overrode the model (an agent re-routed the email, a user edited the filters), names removed. Review a fresh sample every few weeks; Hamel and Shankar suggest 100 or more traces per cycle. A production failure that isn't in the set is a set bug: add the case first, then fix it.
+
+Overfitting is the quiet failure. You tweak the prompt until the failing cases pass, the score climbs, and real quality doesn't. Tune on a dev set and keep a test set you open only before a release. If test is far below dev, you tuned to the examples. The opposite problem also exists: a score stuck at 100% teaches nothing. Anthropic calls it saturation, and Hamel and Shankar say a 70% pass rate can be more informative.
+
+## Do this on your own app
+
+<Prompt title="Start an eval from real data">
+
+```text
+Find the one model call in this repo that makes a decision (a label, a route, an extraction).
+1. Write evals/cases.json with 20 cases from real inputs I will paste, and ask me
+   for them. Each case needs: id, input text, expected output, and a one-line reason.
+   Mark at most 3 as blocking.
+2. Write evals/runner.ts that runs each case 3 times against the real classify
+   function and counts a case as passed only if all 3 pass. Grade with exact match.
+3. Add an `npm run eval` script that is NOT part of `npm test`.
+4. Run it once and show me the failures, grouped by what they have in common.
+Do not change the prompt. I want the baseline first.
+```
+
+</Prompt>
+
+Then do the 30 minute read: open every failing output yourself, write one line each, and count the piles. You'll know what to fix before you open the prompt.
+
+<Checklist id="adv-ai-evals" title="Check yourself">
+
+- You can explain why 20 out of 20 doesn't mean 100%, with a number.
+- Your eval cases came from real inputs, and each has a reason written beside it.
+- Cases count as passed only if all runs pass, and at least one case is marked blocking.
+- If you use a model judge, you have its true-positive and true-negative rate against human labels, not only its overall agreement.
+- Your CI job can't run with your key on a fork's pull request.
+- You have a rule for adding a production failure to the set before fixing it.
+
+</Checklist>

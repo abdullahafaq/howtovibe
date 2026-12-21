@@ -2,19 +2,27 @@
 import type { APIRoute, GetStaticPaths } from "astro";
 import { getCollection } from "astro:content";
 import { renderCard } from "../../lib/og.mjs";
-import { sections } from "../../lib/sections";
-
-const chapters = Object.fromEntries(sections);
+import { isAdvanced } from "../../lib/advanced";
+import { chapterFor } from "../../lib/chapters";
 
 export const getStaticPaths = (async () => {
   const docs = await getCollection("docs");
   return [
     { params: { slug: "home" }, props: {} },
+    {
+      params: { slug: "advanced" },
+      props: {
+        title: "It works. Now make it hold.",
+        description: "The advanced course: races, failure, evals, rollouts and agents you can trust, for people who already ship.",
+        chapter: "Advanced",
+        chapterKey: "advanced",
+      },
+    },
     ...docs.map((doc) => {
-      const key = doc.id.split("/")[0];
+      const advanced = isAdvanced(doc.id);
       return {
         params: { slug: doc.id },
-        props: { title: doc.data.title, description: doc.data.description, chapter: chapters[key], chapterKey: key },
+        props: { title: doc.data.title, description: doc.data.description, chapter: chapterFor(doc.id)?.label, chapterKey: advanced ? "advanced" : doc.id.split("/")[0] },
       };
     }),
   ];

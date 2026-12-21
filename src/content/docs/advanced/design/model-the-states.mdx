@@ -1,0 +1,282 @@
+---
+title: "Make illegal states impossible"
+description: "Booleans multiply into states nobody meant. Model state as a TypeScript union and enforce it with Postgres constraints and transitions."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can turn a pile of booleans and nullable columns into one status that the compiler and the database both enforce." time="About 90 minutes" need="TypeScript, and Postgres or Supabase" />
+
+Most bugs in business apps are not algorithm bugs. They are rows in states nobody planned for: an order that is shipped and cancelled, an invoice that is paid and void, a booking held by nobody. The usual cause is a design where the code can express those states, and the only thing keeping them out is everyone remembering.
+
+## Five booleans, thirty-two states
+
+An invoice gets built up over time. Someone adds `isSent`, later `isPaid`, then `isOverdue`, `isRefunded`, `isVoid`. Each one was a reasonable five-minute change. Together they describe 2 to the power 5, which is 32 combinations. I wrote down the rules everyone on the team would agree on, and counted:
+
+- paid means it was sent
+- overdue means sent, not paid, not void
+- refunded means paid
+- void means not paid and not refunded
+
+Seven of the 32 combinations make sense: nothing set, sent, sent and paid, sent and overdue, sent and paid and refunded, void, sent and void. The other 25 are nonsense that the code can represent perfectly well. I then created a Postgres table with those five `boolean` columns and inserted all 32 combinations. It accepted **32 of 32**.
+
+So every `if` in the codebase has to remember the rules, and each new feature has to rediscover them. An agent starting a fresh session is exactly the developer who has not been told. It will write `if (!invoice.isPaid)` and not know that `isVoid` also matters.
+
+One of those five is not state at all. `isOverdue` is a fact you can compute from `due_at` and the current time. If you store it, something must flip it, and time passes without any write. It will be wrong at midnight. Derived facts belong in a function or a query.
+
+## The principle, and the two places to apply it
+
+Yaron Minsky's phrase for the fix is to make illegal states unrepresentable. The example in the Jane Street post takes a connection record where most fields are optional (last ping time, session id, disconnect time) and splits it into one shape per state, so a connecting connection has no ping time to forget to check ([Effective ML Revisited](https://blog.janestreet.com/effective-ml-revisited/)). Alexis King makes the companion point in "Parse, don't validate": check input once, at the edge, and produce a value whose type proves the check happened, so nothing downstream needs to check again ([Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/)).
+
+You get two chances to enforce this. In the type system, so the compiler catches mistakes in your code. In the database, so nothing can cheat, including a script, an agent with a service key, or a bug in another service. You want both, because the first checks what you wrote and the second checks what actually gets stored.
+
+## In TypeScript: one status, one shape per state
+
+```ts title="src/invoice.ts"
+import { z } from "zod";
+
+export type Invoice =
+  | { status: "draft"; id: string }
+  | { status: "sent"; id: string; sentAt: Date; dueAt: Date }
+  | { status: "paid"; id: string; sentAt: Date; paidAt: Date; paymentRef: string }
+  | { status: "refunded"; id: string; paidAt: Date; refundedAt: Date; paymentRef: string }
+  | { status: "void"; id: string; voidedAt: Date; reason: string };
+
+type Sent = Extract<Invoice, { status: "sent" }>;
+
+// Overdue is not stored. It is a fact you compute from two others.
+export const isOverdue = (inv: Invoice, now: Date): boolean => inv.status === "sent" && inv.dueAt < now;
+
+// Only a sent invoice can be paid. The type says so, so the compiler checks every caller.
+export function markPaid(inv: Sent, paymentRef: string, now: Date): Extract<Invoice, { status: "paid" }> {
+  return { status: "paid", id: inv.id, sentAt: inv.sentAt, paidAt: now, paymentRef };
+}
+
+function assertNever(x: never): never {
+  throw new Error(`unhandled invoice: ${JSON.stringify(x)}`);
+}
+
+export function label(inv: Invoice): string {
+  switch (inv.status) {
+    case "draft": return "Draft";
+    case "sent": return `Due ${inv.dueAt.toISOString().slice(0, 10)}`;
+    case "paid": return `Paid ${inv.paidAt.toISOString().slice(0, 10)}`;
+    case "refunded": return "Refunded";
+    case "void": return `Void: ${inv.reason}`;
+    default: return assertNever(inv);
+  }
+}
+
+// Parse, don't validate: turn an untrusted row into the union once, at the edge.
+const date = z.coerce.date();
+const Row = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("draft"), id: z.string() }),
+  z.object({ status: z.literal("sent"), id: z.string(), sent_at: date, due_at: date }),
+  z.object({ status: z.literal("paid"), id: z.string(), sent_at: date, paid_at: date, payment_ref: z.string() }),
+  z.object({ status: z.literal("refunded"), id: z.string(), paid_at: date, refunded_at: date, payment_ref: z.string() }),
+  z.object({ status: z.literal("void"), id: z.string(), voided_at: date, void_reason: z.string() }),
+]);
+
+export function parseInvoice(row: unknown): Invoice {
+  const r = Row.parse(row);
+  switch (r.status) {
+    case "draft": return { status: "draft", id: r.id };
+    case "sent": return { status: "sent", id: r.id, sentAt: r.sent_at, dueAt: r.due_at };
+    case "paid": return { status: "paid", id: r.id, sentAt: r.sent_at, paidAt: r.paid_at, paymentRef: r.payment_ref };
+    case "refunded": return { status: "refunded", id: r.id, paidAt: r.paid_at, refundedAt: r.refunded_at, paymentRef: r.payment_ref };
+    case "void": return { status: "void", id: r.id, voidedAt: r.voided_at, reason: r.void_reason };
+  }
+}
+```
+
+Three things are happening here. Each variant carries only what exists in that state: a draft has no `paidAt` to forget to check. `markPaid` accepts only a `sent` invoice, so passing a draft is a compile error. And `label` ends in `assertNever`, which makes the switch exhaustive.
+
+I type-checked this with `tsc` in strict mode. Both of these lines fail, which is what the `@ts-expect-error` comments assert (TypeScript reports an unused directive if the line stops failing):
+
+```ts title="src/misuse.ts"
+const draft: Invoice = { status: "draft", id: "inv_1" };
+// @ts-expect-error a draft cannot be paid
+markPaid(draft, "ch_1", new Date());
+
+// @ts-expect-error a paid invoice with no paidAt does not exist
+const bad: Invoice = { status: "paid", id: "inv_2", sentAt: new Date(), paymentRef: "ch_2" };
+```
+
+Then I added a sixth status to the union, `disputed`, and compiled again (message shortened):
+
+```text
+invoice.ts(32,33): error TS2345: Argument of type '{ status: "disputed"; ... }'
+is not assignable to parameter of type 'never'.
+```
+
+That error points at the `assertNever` line in `label`, the one place that had not been updated. Adding a state now produces a to-do list from the compiler.
+
+Types disappear at runtime, so the data from your database arrives as `unknown`. `parseInvoice` above does the parsing once, with a Zod discriminated union, and rejects a `paid` row that has no `paid_at`. Do not write `row as Invoice`. That tells the compiler to stop checking, which is the opposite of the point.
+
+## In Postgres: constraints that cannot be forgotten
+
+Here is the same machine in SQL. It has a status, a check that ties each status to the columns that must or must not be filled, a partial unique index, a table of allowed moves, and two triggers.
+
+```sql title="supabase/migrations/20261221000000_invoice_states.sql"
+create type invoice_status as enum ('draft', 'sent', 'paid', 'refunded', 'void');
+
+create table invoices (
+  id           uuid primary key default gen_random_uuid(),
+  order_id     uuid not null,
+  status       invoice_status not null default 'draft',
+  sent_at      timestamptz,
+  due_at       timestamptz,
+  paid_at      timestamptz,
+  payment_ref  text,
+  refunded_at  timestamptz,
+  voided_at    timestamptz,
+  void_reason  text,
+
+  -- each status says which columns must be filled and which must be empty
+  constraint invoice_shape check (
+    case status
+      when 'draft'    then sent_at is null and paid_at is null and refunded_at is null and voided_at is null
+      when 'sent'     then sent_at is not null and due_at is not null and paid_at is null
+                           and refunded_at is null and voided_at is null
+      when 'paid'     then sent_at is not null and paid_at is not null and payment_ref is not null
+                           and refunded_at is null and voided_at is null
+      when 'refunded' then paid_at is not null and payment_ref is not null and refunded_at is not null
+                           and voided_at is null
+      when 'void'     then voided_at is not null and void_reason is not null
+                           and paid_at is null and refunded_at is null
+    end
+  )
+);
+
+-- at most one open invoice per order
+create unique index one_open_invoice_per_order
+  on invoices (order_id) where status in ('draft', 'sent');
+
+-- the allowed moves, as data
+create table invoice_transitions (
+  from_status invoice_status not null,
+  to_status   invoice_status not null,
+  primary key (from_status, to_status)
+);
+insert into invoice_transitions values
+  ('draft', 'sent'), ('draft', 'void'), ('sent', 'paid'), ('sent', 'void'), ('paid', 'refunded');
+
+create function enforce_invoice_transition() returns trigger language plpgsql as $$
+begin
+  if new.status is distinct from old.status
+     and not exists (select 1 from invoice_transitions t
+                     where t.from_status = old.status and t.to_status = new.status) then
+    raise exception 'illegal invoice transition: % -> %', old.status, new.status
+      using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+
+create trigger invoice_transition before update of status on invoices
+  for each row execute function enforce_invoice_transition();
+
+-- new rows may only start at the start of the machine
+create function invoice_starts_as_draft() returns trigger language plpgsql as $$
+begin
+  if new.status <> 'draft' then
+    raise exception 'new invoices must start as draft, got %', new.status using errcode = 'check_violation';
+  end if;
+  return new;
+end $$;
+
+create trigger invoice_start before insert on invoices
+  for each row execute function invoice_starts_as_draft();
+```
+
+The `check` constraint is the "one shape per state" rule. Postgres checks it on every insert and update. The partial unique index ([partial indexes](https://www.postgresql.org/docs/current/indexes-partial.html)) says that only one invoice per order may be open, which a plain unique index could not say, since an order will have many void and paid ones over its life. The transitions are data, so a new state is one `insert` and not a rewrite of a function.
+
+Why a trigger and not a constraint for transitions? A `check` sees only the new row, and Postgres refuses subqueries in it (I tried; the error is "cannot use subquery in check constraint"). A transition compares the old row to the new one, and a `before update` trigger has both.
+
+I ran every line of this on Postgres 17. This is the output, trimmed to one line per attempt:
+
+```text
+boolean table accepted 32 of 32 combinations
+OK     draft invoice
+ERROR  second open invoice for same order -> duplicate key value violates unique constraint "one_open_invoice_per_order"
+ERROR  insert a fully formed 'paid' invoice -> new invoices must start as draft, got paid
+ERROR  draft -> paid (skips sent) -> illegal invoice transition: draft -> paid
+ERROR  draft -> sent with no due date -> new row for relation "invoices" violates check constraint "invoice_shape"
+OK     draft -> sent
+ERROR  B: sent -> void while A is paying -> illegal invoice transition: paid -> void
+OK     paid -> refunded
+ERROR  refunded -> sent -> illegal invoice transition: refunded -> sent
+```
+
+The `B:` line is the one worth reading. Connection A started paying the invoice and had not committed. Connection B tried to void the same invoice, and waited on the row lock. When A committed, B did not clobber the result. Its trigger ran against the row as A left it, `paid`, and refused a move from `paid` to `void`. With the machine in the database, two requests racing on one invoice end with exactly one winner, and the loser gets a clear error. That is the behaviour on Postgres 17 in the default `read committed` mode ([isolation levels](https://www.postgresql.org/docs/current/transaction-iso.html)); [race conditions](/advanced/data/race-conditions/) covers when this is not enough.
+
+A few honest limits:
+
+- An `enum` accepts new values (`alter type ... add value`) but Postgres cannot drop one: "dropping an enum value is not implemented". If you expect to retire states, use `text` with a `check (status in (...))` instead.
+- Adding a constraint to a table that already has rows can lock it while it scans. Use `add constraint ... not valid`, which checks new rows at once, then `validate constraint` later. I ran both on Postgres 17: new rows were refused straight away, and `convalidated` became true afterwards ([ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html)). See [live migrations](/advanced/data/live-migrations/).
+- A superuser or the table owner can disable triggers. Constraints are stronger than triggers, so use a constraint whenever one can express the rule.
+
+## Where agents go wrong, and how to steer
+
+The smallest diff for "we need to hide archived notes" is `is_archived boolean default false`. The smallest diff for "let people pause a subscription" is `paused_at timestamptz`. Each is locally sensible, and each is how you get to 32 states. An agent with no memory of the earlier columns will add the next one.
+
+Give it a rule it can follow, in your [agent instructions file](/structure/agents-md/), and a test that bites:
+
+```md title="AGENTS.md"
+- Lifecycle is one `status` column, never booleans or a set of nullable timestamps.
+- A new state is a new enum value, a row in the transitions table, and a row in the
+  check constraint. Show me all three in the migration.
+- Every status change goes through one function. Do not write `update ... set status`
+  anywhere else.
+- Derived facts (overdue, expired) are computed, not stored.
+```
+
+Then add a database test that tries each illegal row and each illegal move and expects an error. The output above is that test. It runs in a second, and it is the check that stops the next agent session from loosening a constraint to make its own test pass.
+
+## When not to do this
+
+| You have | Do this |
+|---|---|
+| Two flags that can all be on at once, with no rules between them (`email_opt_in`, `dark_mode`) | Leave them as booleans. They are independent. |
+| One flag that implies or excludes another | They are one state. Merge them. |
+| A timestamp that only records when something happened, with no behaviour hanging off it | Fine as a column. |
+| A nullable column that decides what the row is | That is a status in disguise. Model it. |
+| A state machine with dozens of states and rules that change monthly | Keep the transitions as data and put the rules in one function, and do not spread them across triggers. |
+
+## Audit your schema
+
+<Prompt title="Find the hidden state machines">
+
+```text
+Read the schema in supabase/migrations/ and the types in src/.
+Do not change files.
+
+Find every table with two or more boolean columns, or nullable timestamp columns
+like paid_at / cancelled_at / archived_at, that together describe a lifecycle.
+For each table:
+1. List the columns that make up the state.
+2. Enumerate the combinations the code actually produces, from the code that
+   writes them, and say which combinations the schema allows but no code can
+   produce.
+3. Propose the status values, the allowed transitions, and the check constraint.
+4. Say which current rows (by a SELECT, not a guess) would violate the new check.
+
+Mark guesses "ASSUMPTION:".
+```
+
+</Prompt>
+
+Run the SELECT from step 4 yourself before trusting it. Rows that would fail are real bugs that already exist in your data.
+
+<Checklist id="adv-design-model-the-states" title="Check yourself">
+
+- You can compute the number of states a set of booleans allows, and list the ones that are meaningful.
+- Your TypeScript has one union per lifecycle, with an exhaustive switch, and adding a state breaks the build in the right places.
+- Your database has a check constraint tying each status to its columns, and a table or function that lists the allowed transitions.
+- You wrote a test that tries an illegal insert and an illegal move, and both fail.
+- Your AGENTS.md tells the agent not to add lifecycle booleans, and says what to do instead.
+
+</Checklist>

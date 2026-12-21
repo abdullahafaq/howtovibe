@@ -1,0 +1,191 @@
+---
+title: "SLOs, error budgets and alerts"
+description: "Pick a user journey, set a target, do the budget arithmetic, and page only when the budget is burning fast."
+sidebar:
+  order: 4
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Checklist from "../../../../components/Checklist.astro";
+import Prompt from "../../../../components/Prompt.astro";
+
+<Glance outcome="you can turn 'is it healthy?' into a number with a target, work out how fast you are burning through it, and page only when that matters." time="50 minutes to read, 40 to apply" need="some way to count good and bad requests" />
+
+The beginner course ends with an uptime monitor and a rule of thumb: alert on symptoms, not causes ([Monitoring](/after-launch/monitoring/)). That is right and it is the start. It leaves open what "healthy" means, how unhealthy is too unhealthy, and how long you can wait before waking someone up. Google's site reliability engineers answer those with four ideas: SLI, SLO, error budget and burn rate.
+
+## SLI, SLO, budget
+
+An **SLI** (service level indicator) is a measurement of good events over valid events: successful checkouts out of attempted checkouts. An **SLO** (objective) is the target for it, such as 99.9% over 30 days. The **error budget** is whatever is left: 100% minus the SLO ([Google SRE workbook](https://sre.google/workbook/implementing-slos/)). The SRE book's position is that insisting on 100% is neither realistic nor desirable ([source](https://sre.google/sre-book/service-level-objectives/)). The budget is the amount of failure you are allowed to spend, and spending it is what lets you ship.
+
+Arithmetic, run in a script, for a 30-day window:
+
+| SLO | Budget | In minutes of total outage | In bad requests per 100,000 |
+|---|---|---|---|
+| 99% | 1% | 432 | 1,000 |
+| 99.5% | 0.5% | 216 | 500 |
+| 99.9% | 0.1% | 43.2 | 100 |
+| 99.99% | 0.01% | 4.3 | 10 |
+
+Each extra nine shrinks the budget tenfold, and most users can't feel the difference. For a small product, 99.5% on the journeys that matter is a serious target. Don't copy a bigger company's nines.
+
+## Choose a user journey, not a server
+
+The best SLI is a story a user would recognise: "I pay and the order is confirmed", "I upload and the file appears", "I sign in". It is not CPU, not "the API is up". Pick two or three journeys. For each, define:
+
+- **Valid events**: attempts by real users. A user picking a slot that's taken and getting a friendly "that's taken" is a success, because the system did its job. Count your own wrongness, not the world's refusals.
+- **Good**: succeeded, and fast enough (a checkout that takes 40 seconds is a failure to the user).
+- **Where measured**: as close to the user as you can. The load balancer or your wide events ([observability](/advanced/production/observability/)), not a health endpoint that answers 200 while checkout is dead.
+
+## Averages hide the tail
+
+Latency SLIs need percentiles. I ran a synthetic example: 100,000 requests, 98% around 80 to 160 ms and 2% on a slow path taking 4 to 6 seconds. Result:
+
+```text
+average 216 ms | p50 121 ms | p95 158 ms | p99 4983 ms
+slower than 1 s: 2.0%
+a 20-request session hits at least one slow request: 33% of the time
+```
+
+The average, 216 ms, looks fine. The median looks great. Even p95 is a happy 158 ms. Only p99 shows that one request in fifty takes five seconds, and because a session is many requests, a third of sessions feel it. (A percentile is the value that share of requests stay under: at p99 = 5 s, one request in a hundred is slower than 5 s.) So set latency SLOs on a percentile that reflects the pain, or as a share: "99% of checkouts finish under 2 seconds".
+
+## Burn rate: how fast is the budget going?
+
+Alerting when "error rate above 1%" fires on tiny blips and misses slow leaks. The workbook's answer is **burn rate**: how fast you consume the budget relative to the SLO. A burn rate of 1 uses exactly the whole budget by the end of the period; 10 uses it in a tenth of the time ([source](https://sre.google/workbook/alerting-on-slos/)).
+
+The formula: `burn rate = fraction of budget you're willing to spend × period ÷ window`. Their recommended starting points, with my arithmetic for a 30-day (720 hour) period at 99.9%:
+
+| Spend | Window | Burn rate | Error rate that triggers it | Budget gone in | Action |
+|---|---|---|---|---|---|
+| 2% | 1 hour | 14.4 | 1.44% | 50 hours | Page |
+| 5% | 6 hours | 6 | 0.60% | 120 hours | Page |
+| 10% | 3 days | 1 | 0.10% | 30 days | Ticket |
+
+Pairing each long window with a short one a twelfth its size (5 minutes, 30 minutes, 6 hours) makes the alert stop firing soon after you fix the problem, instead of staying red for an hour. This is the workbook's "multiwindow, multi-burn-rate" design. In code:
+
+```ts title="src/slo/burn.ts"
+export type Window = { errors: number; total: number };
+const rate = (w: Window) => (w.total === 0 ? 0 : w.errors / w.total);
+
+/** How many times faster than "exactly on budget" we are burning. 1 = budget gone at the end of the period. */
+export const burnRate = (w: Window, slo: number) => rate(w) / (1 - slo);
+
+export type Decision = "page" | "ticket" | "ok";
+
+/** Multiwindow, multi-burn-rate rules from the SRE workbook. Long window AND a short one 1/12 its size. */
+export function decide(
+  w: { h1: Window; m5: Window; h6: Window; m30: Window; d3: Window; h6short: Window },
+  slo: number,
+  guard = { minRequests: 50, minErrors: 3 }, // quiet services: one failure must not page
+): Decision {
+  const enough = (x: Window) => x.total >= guard.minRequests && x.errors >= guard.minErrors;
+  if (enough(w.h1) && burnRate(w.h1, slo) > 14.4 && burnRate(w.m5, slo) > 14.4) return "page";
+  if (enough(w.h6) && burnRate(w.h6, slo) > 6 && burnRate(w.m30, slo) > 6) return "page";
+  if (enough(w.d3) && burnRate(w.d3, slo) > 1 && burnRate(w.h6short, slo) > 1) return "ticket";
+  return "ok";
+}
+```
+
+I ran it against eight cases. Examples (10,000 requests per hour, 99.9% SLO): a total outage doesn't page 30 seconds in (83 failures is 0.83%), pages at 60 seconds (167 failures, over 1.44%); a long-window alert whose short window has recovered stays quiet; a steady 0.8% error rate over six hours pages; 0.15% over three days opens a ticket; and one failure on a quiet service of 20 requests does nothing, because of the `guard`.
+
+That guard matters. At 20 requests an hour, one failure is a 5% hourly error rate, a burn rate of 50 against a page threshold of 14.4. Low-traffic services flap under pure ratio alerts, and the workbook discusses this too. Requiring a minimum number of errors, or using synthetic traffic, are the practical fixes.
+
+## Symptom checks for background work
+
+Burn rates need request traffic. A job that silently stops produces none: the cron job was unscheduled, a worker crashed, a provider key was revoked. Nothing fails, nothing is counted. This calls for a **symptom check**: ask the database what *should* be true if the system is working.
+
+```sql title="supabase/migrations/20270101000200_symptom_checks.sql"
+create table jobs (
+  id          bigserial primary key,
+  kind        text not null,
+  status      text not null default 'pending' check (status in ('pending','running','done','failed')),
+  created_at  timestamptz not null default now(),
+  started_at  timestamptz
+);
+create table schedules (
+  name            text primary key,
+  every           interval not null,
+  last_success_at timestamptz
+);
+
+-- Symptoms, not causes. Whatever broke, one of these goes red.
+create function symptom_checks()
+returns table (name text, ok boolean, detail text)
+language sql stable security definer set search_path = '' as $$
+  select 'queue_age', not exists (select 1 from public.jobs where status = 'pending' and created_at < now() - interval '10 minutes'),
+         'oldest pending job older than 10 minutes'
+  union all
+  select 'stuck_running', not exists (select 1 from public.jobs where status = 'running' and started_at < now() - interval '15 minutes'),
+         'a job has been running for more than 15 minutes'
+  union all
+  select 'schedule_' || s.name, coalesce(s.last_success_at > now() - 2 * s.every, false),
+         'no success in twice its interval'
+  from public.schedules s;
+$$;
+
+create function jobs_healthy() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(bool_and(ok), true) from public.symptom_checks();
+$$;
+revoke execute on function symptom_checks(), jobs_healthy() from public;
+grant execute on function jobs_healthy() to anon, authenticated;
+```
+
+It checks effects, not mechanisms: nothing has waited ten minutes, nothing has been running for fifteen, and every schedule has succeeded within twice its interval. Cron stopping, a bad deploy, a dead provider, a cause you haven't thought of: each shows up as one of those three. I ran it on Postgres 17 through five states: quiet (healthy); cron stopped five minutes ago (`schedule_expire-offers` red); queue backed up twelve minutes (`queue_age`); a job hung thirty minutes (`stuck_running`); recovered (healthy). The anonymous role can call `jobs_healthy()` but gets `permission denied` on `symptom_checks()`, so a public endpoint reveals yes or no and nothing else.
+
+```ts title="src/app/api/health/jobs/route.ts"
+import { createClient } from "@supabase/supabase-js";
+
+export const dynamic = "force-dynamic"; // a cached health check is worse than none
+
+export async function GET() {
+  const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!);
+  const { data, error } = await db.rpc("jobs_healthy");
+  const ok = !error && data === true;
+  // Say nothing about which check failed. The body is public.
+  return Response.json({ status: ok ? "ok" : "stuck" }, { status: ok ? 200 : 503, headers: { "cache-control": "no-store" } });
+}
+```
+
+Point an external monitor at that route, and page on it failing for five minutes. Every scheduled job should write its success time into `schedules`, as its final step. The check is generic. Add a new kind of background work and you add a row, not a new alert.
+
+## Synthetic checks
+
+A **synthetic check** is a robot user: every minute, from outside your infrastructure, it runs a real journey (load the page, add to cart, hit a staging payment endpoint) and records pass or fail. It catches what no log can: DNS, expired certificates, a CDN edge, a login that fails before it reaches your code. It also fills in traffic on quiet services, so ratios mean something. Limits: it checks the path you scripted and not what real users do, and a flaky script is its own pager storm. Keep scripts few and short, and let real traffic carry the SLO.
+
+## Alert fatigue is a design bug
+
+An alert earns its place if a person is being hurt and there is something to do now. Everything else is a ticket or a dashboard. The SRE book says to put effort into catching symptoms more than causes ([source](https://sre.google/sre-book/monitoring-distributed-systems/)). Every page also teaches a habit: after three alerts that needed no action, the fourth gets snoozed. Review the pages monthly. For each, ask whether it was real, whether action was possible, and whether a better symptom would have fired earlier. Delete or demote the rest.
+
+:::caution[Where agents go wrong]
+Agents add alerts the way they add `console.log`: lots of them, on causes (CPU over 80%, queue length over 100, any 5xx), with arbitrary thresholds and no owner. Ask them for the SLI first, then the two alerts it implies. And never let a health endpoint return 200 without exercising a real dependency.
+:::
+
+## Write your first SLO
+
+<Prompt title="Draft an SLO document">
+
+```text
+Write docs/slo.md for this app. Pick the two most important user journeys (look at the
+routes and what we charge for). For each: the SLI as good events divided by valid events,
+what counts as valid and as good, where it is measured, an SLO target over 28 days, the
+error budget in minutes and in requests at our real traffic, and the burn-rate alerts
+(14.4 over 1h and 6 over 6h as pages, 1 over 3d as ticket, each with a short window a
+twelfth the size). Then list every background job and cron job in the repo and what
+symptom would show it has stopped. Don't invent traffic numbers: tell me where to read
+them from. Don't create any alerts yet.
+```
+
+</Prompt>
+
+Then count your current budget spend over the last 28 days. The first number is nearly always a surprise.
+
+<Checklist id="adv-production-slos-and-alerts" title="Check yourself">
+
+- Your SLI for each journey is good events over valid events, measured close to the user.
+- You can state the budget in minutes and in requests, and what happens when it's spent.
+- Latency targets use a percentile or a share, not an average.
+- You can derive 14.4 and 6 from "2% in an hour" and "5% in six hours".
+- Every background job has a symptom check that goes red if it stops.
+- You have deleted or demoted at least one alert that nobody could act on.
+
+</Checklist>

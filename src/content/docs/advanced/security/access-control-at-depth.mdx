@@ -1,0 +1,225 @@
+---
+title: "Access control past the basics"
+description: "IDOR, tenant isolation, team RLS that doesn't recurse, confused deputies, and a test that tries every role against every table."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can write team-based row level security that is fast and doesn't recurse, and an automated test that checks every role against every table." time="About 90 minutes" need="the beginner RLS lesson done, and a Postgres you can experiment on" />
+
+Broken access control is the top category of the OWASP Top 10: its 2021 data found some form of it in 94 percent of the applications tested ([OWASP A01](https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/)). It is common because every feature creates a new place to forget it. The [beginner RLS lesson](/security/supabase-rls/) shows how to turn the lock on. This lesson is about the places where a lock that is turned on still doesn't hold.
+
+## Authentication is not authorization
+
+**Authentication** asks who you are. **Authorization** asks whether you may do this to that thing. The most common real bug is a route that does the first and forgets the second, called **IDOR** (insecure direct object reference), or by its API-security name, broken object-level authorization: anywhere the client sends an object id and the server acts on it without checking the caller's right to that object ([OWASP API1](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)).
+
+```ts title="app/api/invoices/[id]/route.ts"
+const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!);
+
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  await requireUser(req); // signed in? yes. Is it their invoice? never asked.
+  const { id } = await params;
+  const { data } = await admin.from("invoices").select("*").eq("id", id).single();
+  return Response.json(data);
+}
+```
+
+This reads as correct, passes a test that fetches your own invoice, and lets any signed-in user read every invoice by changing the id. The attack takes ten seconds: open your own invoice, change `17` to `18`. Switching to UUIDs doesn't fix it. An unguessable id slows enumeration, but ids leak through emails, logs and referrer headers, and the only thing that should decide access is a rule.
+
+The cause is the client. A Supabase **secret key** (the replacement for the old `service_role` key) maps to a role with `BYPASSRLS`, so policies never apply to it ([Supabase keys](https://supabase.com/docs/guides/api/api-keys)). The fix is to query as the user and let the database decide:
+
+```ts
+const asUser = createClient(url, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+  global: { headers: { Authorization: `Bearer ${user.accessToken}` } },
+});
+const { data } = await asUser.from("invoices").select("id, customer_name, amount_cents").eq("id", id).maybeSingle();
+if (!data) return new Response("Not found", { status: 404 });
+```
+
+Return 404, not 403, for rows the caller can't see. A 403 confirms that the invoice exists. I type-checked both versions with `tsc`.
+
+## Roles, attributes, relationships
+
+Three ways to express "who may do what", and they stack:
+
+| Model | The rule looks like | Good for | Breaks down when |
+|---|---|---|---|
+| **Roles** (RBAC) | "Admins can delete projects" | Teams with a handful of levels | Rules depend on the specific row |
+| **Attributes** (ABAC) | "Members can edit tasks assigned to them" | Rules about the row: owner, status, assignee, time | The same attribute rule gets copied into twenty policies |
+| **Relationships** (ReBAC) | "Anyone who can see the folder can see its files" | Sharing, nesting, per-person grants | You have none of that. Don't build it early |
+
+For most apps, start with one **membership table**: `(team_id, user_id, role)`. Add attribute checks inside policies where a rule is about the row. Reach for a relationship model (a table of "this subject has this relation to this object" rows) only when users share individual items with individuals and permissions inherit down a tree. Skipping straight there is how teams get a complicated system for a simple product.
+
+## Team RLS that works
+
+Every tenant-owned row carries a `team_id`, and the policy asks whether the caller is a member of it. The obvious policy on the membership table itself looks perfect and fails:
+
+```sql
+create policy m_select on memberships for select to authenticated
+using (exists (select 1 from memberships m
+               where m.team_id = memberships.team_id and m.user_id = (select auth.uid())));
+```
+
+```text
+error: infinite recursion detected in policy for relation "memberships"
+```
+
+To read memberships, Postgres has to run the policy, which reads memberships, which runs the policy. The standard break is a **security definer** function: one that runs with its owner's rights, so it reads the table without triggering its policies ([Supabase docs](https://supabase.com/docs/guides/database/postgres/row-level-security)).
+
+```sql
+create function private.role_in(p_team uuid) returns team_role
+language sql stable security definer set search_path = '' as $$
+  select role from public.memberships where team_id = p_team and user_id = (select auth.uid())
+$$;
+revoke all on function private.role_in(uuid) from public;
+grant execute on function private.role_in(uuid) to authenticated;
+
+create policy m_select on public.memberships for select to authenticated
+using (private.role_in(team_id) is not null);
+```
+
+Three details: `set search_path = ''` so the function can't be tricked into using someone's lookalike table, the `private` schema so it isn't exposed as an API endpoint, and `revoke ... from public` so only signed-in users can call it.
+
+**Performance.** A function called per row is not free. I loaded 200,000 tasks across 1,000 teams on Postgres 17.12 (an embedded server on an M-series laptop), put one user in 7 teams so they could see 1,400 rows, and timed `select count(*) from tasks` as that user:
+
+| Policy on `tasks` | Median of 5 |
+|---|---|
+| `private.role_in(team_id) is not null` (function per row) | 358 ms |
+| `team_id in (select team_id from memberships where user_id = (select auth.uid()))` | 6.9 ms |
+| Same, with bare `auth.uid()` | 6.8 ms |
+
+A 50 times difference, on the same data and the same answer. The subquery runs once and the planner uses it as a hash lookup. So use the helper for the membership table itself, where it breaks the recursion, and use a subquery for big tables. Supabase's docs also recommend wrapping `auth.uid()` as `(select auth.uid())` so it's evaluated once per statement. In my test the bare version was no slower, because my stand-in `auth.uid()` is a plain SQL function that Postgres inlines. Don't assume that holds for yours: measure with `explain analyze`.
+
+**A tenant bug RLS doesn't catch.** My `tasks` table has both `team_id` and `project_id`. A policy checking `team_id` happily accepts a task in team B that points at a project in team A, and I confirmed the insert was accepted. A composite foreign key makes the database refuse it:
+
+```sql
+alter table projects add constraint projects_id_team_unique unique (id, team_id);
+alter table tasks add constraint tasks_project_same_team
+  foreign key (project_id, team_id) references projects(id, team_id);
+-- now: violates foreign key constraint "tasks_project_same_team"
+```
+
+## Confused deputies
+
+A **confused deputy** is a component with more power than its caller that does something on the caller's behalf without checking that the caller may. Your server code holding the secret key is a deputy. So is every `security definer` function, because RLS doesn't look inside them.
+
+```ts
+const { projectId, name } = await req.json();
+await requireUser(req);
+await admin.from("projects").update({ name }).eq("id", projectId); // whose project?
+```
+
+The rule: **privileged code derives authority from the verified user, never from the request.** Either use the user's own client, as above, or make the privileged part a function that checks the caller's role itself. Which brings us to the test that finds these.
+
+## The permission matrix
+
+You can't review your way to confidence about policies. There are too many cells: every role, against every table, for select, insert, update and delete, plus every function. So make the machine try them all and compare the result with a table a human wrote.
+
+The schema has teams, memberships, projects and tasks, with roles `owner`, `admin`, `member` and `viewer`. Members can edit only tasks assigned to them. The expected table is data, one line per actor and table:
+
+```ts
+const expected = {
+  owner:    { teams: "select update delete", memberships: "select insert update delete", projects: "select insert update delete", tasks: "select insert update delete", rpc_rename: "yes" },
+  admin:    { teams: "select update",        memberships: "select insert delete",        projects: "select insert update delete", tasks: "select insert update delete", rpc_rename: "yes" },
+  member:   { teams: "select",               memberships: "select",                      projects: "select insert update",        tasks: "select insert update",        rpc_rename: "yes" },
+  viewer:   { teams: "select",               memberships: "select",                      projects: "select",                      tasks: "select",                      rpc_rename: "no" },
+  outsider: { teams: "",                     memberships: "",                            projects: "",                            tasks: "",                            rpc_rename: "no" },
+};
+```
+
+For each actor, the harness connects as that user (setting `request.jwt.claim.sub` and `set role authenticated`, the way Supabase does), then for each table and operation: `begin`, try it, record whether it worked (a select returns a row, an insert doesn't throw, an update or delete touches at least one row), and `rollback`. Updates and deletes silently affect zero rows under RLS, so the row count is the signal, not an error. Then it prints expected against actual. My first run:
+
+```text
+actor      table        expected                              actual
+member     tasks        select insert update                  select insert update
+viewer     rpc_rename   no                                    no
+outsider   tasks        -                                     -
+outsider   rpc_rename   no                                    yes   <-- MISMATCH
+
+1 mismatches
+```
+
+An outsider, a signed-in user in no team, could rename any project through the `rename_project` function. The function checked `if role not in ('owner','admin','member') then raise exception`. For an outsider the role is `NULL`, and `NULL not in (...)` is `NULL`, not true, so the `if` never fires. It looks right and is wrong, and no policy was involved. The fix makes the unknown case a refusal:
+
+```sql
+if coalesce(private.role_in(team) in ('owner','admin','member'), false) is false then
+  raise exception 'forbidden' using errcode = '42501';
+end if;
+```
+
+With that, `all 25 cells match`. The same run covers the attribute rule: a member updating a task assigned to someone else changed 0 rows, as intended, and `anon` hit `permission denied for table tasks` because the tables grant it nothing.
+
+The matrix also guards the future. Three extra checks I ran: a policy that someone adds with `using (true)` on `tasks` turned the outsider's `select` into a mismatch immediately; a new table created without RLS shows up in this query (an empty result means all good), so make it fail CI:
+
+```sql
+select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where n.nspname = 'public' and c.relkind = 'r' and not c.relrowsecurity;
+```
+
+and adding a table without a row in the matrix should fail too, so permissions can't be added without being written down.
+
+## Deny by default
+
+The matrix passes because the base layer says no. Remove all privileges (`revoke all on all tables in schema public from anon, authenticated`), grant each operation deliberately, and enable RLS, since a table with RLS on and no policy returns nothing. Postgres combines policies with OR, so one stray permissive policy opens a door ([Postgres docs](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)). `AS RESTRICTIVE` policies are combined with AND, which suits a rule that must always apply, like "never outside your own tenant". Views are another quiet exception: they bypass RLS by default because the creating role owns them ([Supabase docs](https://supabase.com/docs/guides/database/postgres/row-level-security)).
+
+## What agents do
+
+When something returns "permission denied" or an empty result, agents fix the symptom: they switch the call to the secret key, add `using (true)`, or grant everything to `authenticated`. They write the policy for the one user in the test, write `using` without `with check`, and test with a single account. Require the matrix instead.
+
+<Compare>
+<Bad title="Agent's fix for an empty result">
+
+```sql
+create policy "allow all" on tasks for select to authenticated using (true);
+```
+
+</Bad>
+<Good title="What you require">
+
+```text
+Never use the secret key, using (true), or a broad grant to fix a permission
+error. Find which cell of the matrix is wrong and change the policy. Every
+new table needs a row in the permission matrix test before it can merge.
+```
+
+</Good>
+</Compare>
+
+## Build the matrix for your app
+
+<Prompt title="Write a permission matrix test">
+
+```text
+Read supabase/migrations and list every table, every policy and every function
+marked security definer. Then write tests/permissions.test.ts that:
+1. Creates one user per role we have, plus an outsider with no team, plus an
+   anonymous client, against the LOCAL database only.
+2. Holds an expected table (actor x table x operation, plus each RPC) as plain
+   data that a human can read, written from our product rules, not from the
+   policies.
+3. For every cell, tries the operation inside a transaction, records whether it
+   worked, rolls back, and prints expected vs actual.
+4. Fails if any public table has RLS disabled or is missing from the table.
+Run it. If cells mismatch, list them and stop. Do not change any policy.
+```
+
+</Prompt>
+
+Read the expected table yourself before you read the output. If you can't say why a cell is `yes`, the product rule is unclear, and that is the real finding.
+
+<Checklist id="adv-security-access-control-at-depth" title="Check yourself">
+
+- You can explain why an admin client and a signed-in check together still allow IDOR.
+- Your membership policy doesn't recurse, and large tables use a subquery rather than a per-row function (you checked with `explain analyze`).
+- Child tables that carry a tenant id are tied to their parent by a composite foreign key.
+- Your permission matrix runs in CI, and you saw it fail when you added a `using (true)` policy.
+- Every `security definer` function checks the caller's authority, including the case where the role is `NULL`.
+
+</Checklist>

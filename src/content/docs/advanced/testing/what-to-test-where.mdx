@@ -1,0 +1,185 @@
+---
+title: "What to test, and where"
+description: "Every test is a purchase. Learn where tests pay for themselves, where mocks lie, and how to stop agents writing tests that prove nothing."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can decide which layer a test belongs in, spot a mock that is lying to you, and brief an agent so its tests can fail." time="About 40 minutes" need="a project with a test runner and a database, and an agent" />
+
+The [beginner lesson on checks](/structure/tests-and-checks/) says to test what would hurt most if it broke. This lesson is about the next question: tested *how*, and at what level. Get that wrong and you end up with a suite that is slow, breaks every refactor, and still lets bugs through.
+
+## A test is a purchase
+
+Think of each test as something you buy. It costs run time, paid on every run by every person and every agent. It costs maintenance, paid whenever the code around it changes. And it costs false alarms, paid whenever it fails for a reason that isn't a bug. What you get back is one thing: a clear failure when real behaviour breaks.
+
+So the useful measure is **confidence per second of run time and per hour of maintenance**. A test that exercises a lot of real code, never fails by accident, and survives a refactor is a bargain. A test that mirrors the implementation is expensive, because it fails on every harmless change and says nothing about whether the app works.
+
+Cost depends on your stack, and that is why the famous shapes disagree.
+
+## Test at boundaries, not internals
+
+A **boundary** is a place where your code meets something that can change on its own: a function other code calls, an HTTP route, a database, a third-party API. Google's testing team gives the rule in plain words: test the public behaviour, so that changing the implementation doesn't force you to change the test ([source](https://testing.googleblog.com/2013/08/testing-on-toilet-test-behavior-not.html)). They note that there are cases where an implementation detail matters, such as reading from a cache instead of the datastore, but those should be the exception.
+
+Enter through an input boundary (call the server function, hit the route) and assert on what comes out of an output boundary (the response, the rows in the database, the email that was queued). Don't assert that a private helper was called twice.
+
+## The shapes, and what decides between them
+
+Martin Fowler's [test pyramid](https://martinfowler.com/bliki/TestPyramid.html) says to write many fast low-level tests and few slow UI tests. Google suggests a first guess of 70 percent unit, 20 percent integration and 10 percent end to end ([source](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)). Kent C. Dodds drew a [trophy](https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications): static checks at the base, then mostly integration tests, with few unit and few end to end. Spotify, for microservices, drew a [honeycomb](https://engineering.atspotify.com/2018/01/testing-of-microservices): mostly integration tests, because the hard part of a small service is how it talks to others.
+
+They look like a fight, but they share one premise: **put the bulk of your tests where cost per unit of confidence is lowest.** The pyramid assumed that anything touching a database or a browser is slow and flaky. Fowler himself adds a footnote to the pyramid: if your high-level tests are fast, reliable and cheap to change, you don't need lower-level ones.
+
+So measure your own costs. I ran a small test of this on an embedded Postgres 17 on an M-series laptop: starting the database took about half a second once, then 300 cycles of "insert a coupon, redeem it, roll back" took **54 ms** in total. That is under a fifth of a millisecond each, with real SQL, real constraints and real types. The pyramid's cost premise is false for that layer, so tests that hit the real database belong in the wide part of your shape. A browser test of a two-person flow in my small app took about 1.2 seconds. That premise is still true, so those stay few.
+
+| Layer | Typical cost | What it can't see | Count |
+|---|---|---|---|
+| Types and lint | Free | Wrong logic | Everything |
+| Pure functions | Microseconds | How pieces fit | A few, for real logic |
+| Server code on a real database | About a millisecond | Browser behaviour | Most of your tests |
+| Browser | Seconds, plus flake risk | Nothing, but expensive | The few journeys that matter |
+
+Definitions are slippery. Fowler says "unit test" is [ill-defined](https://martinfowler.com/bliki/UnitTest.html), and Dodds says they made up their own categories. Classify by cost and by what the test cannot see, not by name.
+
+## Sociable or solitary
+
+A **solitary** test replaces every collaborator with a stand-in. A **sociable** test uses the real ones. Fowler's own default is sociable: use real collaborators, and use doubles only when talking to a collaborator is awkward, such as a remote service or a source of randomness ([source](https://martinfowler.com/bliki/UnitTest.html)). Mock where your system ends (payments, email, someone else's API). Don't mock the boundary between two of your own modules, because that boundary is exactly where bugs live.
+
+## A mock that passes while the real thing fails
+
+Here is a shop function that redeems a coupon. Its test replaces the database with a stand-in that returns what the test author expects.
+
+```ts title="src/coupons.ts"
+export async function redeemCoupon(db: Db, code: string, orderId: string): Promise<number> {
+  const res = await db.query(
+    `update coupons set used = true, order_id = $2
+     where code = $1 and used = false
+     returning percent_off`,
+    [code, orderId],
+  );
+  if (res.rows.length === 0) throw new Error("coupon invalid or already used");
+  return res.rows[0].percent_off as number;
+}
+```
+
+```ts title="test/coupons.mock.test.ts"
+it("returns the discount when the coupon is valid", async () => {
+  const db = { query: vi.fn().mockResolvedValue({ rows: [{ percent_off: 10 }] }) };
+  await expect(redeemCoupon(db, "SPRING10", "order-1")).resolves.toBe(10);
+});
+```
+
+Green. Now the same test against the real table, where the column is called `redeemed_at`, not `used`:
+
+```text
+FAIL  returns the discount when the coupon is valid
+error: column "used" does not exist
+```
+
+The mock could not fail, because it returns whatever you told it to return. It tests that your code can read a number out of an object. The real database test also found the concurrency bug class for free: ten connections redeeming the same code at once, and exactly one wins.
+
+```ts title="test/coupons.real.test.ts"
+it("lets exactly one of ten simultaneous orders use the coupon", async () => {
+  // ten separate connections, each calling redeemCoupon("RACE", ...)
+  const results = await Promise.allSettled(conns.map((c, i) => redeemCoupon(c, "RACE", `order-${i}`)));
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+});
+```
+
+A mock can't express that, because the race is in the database. The pattern for the rest: one real database per test run, each test inside a transaction that rolls back, and a few tests that open their own connections when the point is concurrency. See [race conditions](/advanced/data/race-conditions/) for why that last test matters.
+
+## Contract tests: when you must mock
+
+You can't run Stripe in your test suite. You mock it, so the mock needs a reason to stay honest. A **contract** is a written description of the shape your code relies on. Use it twice: your unit tests validate their fixtures against it, and a separate test checks the real provider (or its sandbox) against the same contract.
+
+```ts title="src/payments.contract.ts"
+export const ChargeResponse = z.object({
+  id: z.string(),
+  status: z.enum(["succeeded", "pending", "failed"]),
+  amount_cents: z.number().int(),
+});
+```
+
+When the provider renames a field, the provider-side test fails with `amount_cents: expected number, received undefined`, and the fixtures can no longer drift. With several teams, a tool like [Pact](https://docs.pact.io/) automates the exchange of contracts. For one app and one provider, a schema file does most of the job.
+
+## What not to test
+
+Don't test the framework, the library, or a type. Don't test that a constant equals itself, a getter returns the field, or generated code is generated. Don't write a test you would delete at the next refactor without noticing. And don't test visual layout by pixels unless you have a design system that deserves it.
+
+## What agents write by default
+
+Left alone, an agent writes tests that are easy to make pass. Three kinds show up constantly. Here they are against `orderTotal`, which has a bug (it ignores quantity):
+
+```ts
+// 1. The tautology: the test repeats the code, bug included.
+const expected = Math.round(lines.reduce((s, l) => s + l.priceCents, 0) * 1.2);
+expect(orderTotal(lines, 0.2)).toBe(expected);
+
+// 2. Testing the mock: nothing real runs.
+const pricing = { orderTotal: vi.fn().mockReturnValue(3600) };
+charge(pricing.orderTotal([], 0.2));
+expect(charge).toHaveBeenCalledWith(3600);
+
+// 3. The snapshot, accepted after the first failure with `vitest -u`.
+expect({ total: orderTotal(lines, 0.2) }).toMatchInlineSnapshot(`{ "total": 1200 }`);
+```
+
+All three pass. A test with a number worked out by hand fails, as it should: `3 x 10.00 plus 20% = 36.00`, received `1200`.
+
+<Compare>
+<Bad title="A brief that invites tautologies">
+
+```text
+Write tests for orderTotal.
+```
+
+</Bad>
+<Good title="A brief that forces the test to bite">
+
+```text
+Write tests for orderTotal that call it the way the checkout route does.
+Work out each expected value by hand in a comment, never by calling the
+code or copying its formula. Do not mock anything we own. After the tests
+pass, break the function on purpose (ignore qty, flip a sign) and show me
+which test goes red for each break.
+```
+
+</Good>
+</Compare>
+
+The last sentence is the important one. A test you have never seen fail is a test you haven't tested. The [next lessons](/advanced/testing/tests-that-bite/) make that automatic.
+
+## Audit your own suite
+
+<Prompt title="Audit my tests by boundary">
+
+```text
+Read every test file. Make a table with one row per test file: what boundary
+it enters through, what it asserts on, what it mocks, and run time from one
+run of the suite with timings. Then list:
+1. Every mock of code we own (not a third-party service).
+2. Every test whose expected value is computed with the same logic as the code.
+3. Every snapshot over 10 lines.
+4. Our three most important behaviours (money, access, the main journey) and
+   whether a test would fail if each one broke.
+Do not change anything yet. Propose deletions and replacements, ranked by
+confidence gained per second of run time.
+```
+
+</Prompt>
+
+<Checklist id="adv-testing-what-to-test-where" title="Check yourself">
+
+- You can say, for one test in your repo, which boundary it enters through and what it cannot see.
+- Your suite has at least one test that runs your server code against a real database, and it finishes in well under a second per test.
+- You found every mock of code you own, and replaced or deleted at least one.
+- For your most important behaviour, you have seen a test go red when you broke the code on purpose.
+- Every third-party mock in your suite has fixtures checked against a schema or a sandbox.
+
+</Checklist>

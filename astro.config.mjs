@@ -2,6 +2,7 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
 import { sections } from "./src/lib/sections.ts";
+import { advancedChapters } from "./src/lib/advanced.ts";
 import { satteri } from "@astrojs/markdown-satteri";
 import { glossaryPlugin } from "./src/lib/glossary-links.mjs";
 
@@ -20,11 +21,13 @@ export default defineConfig({
       favicon: "/favicon.svg",
       routeMiddleware: "./src/routeData.ts",
       titleDelimiter: "|",
-      customCss: ["./src/styles/font.css", "./src/styles/theme.css", "./src/styles/sidebar-icons.css"],
+      customCss: ["./src/styles/font.css", "./src/styles/theme.css", "./src/styles/sidebar-icons.css", "./src/styles/advanced.css"],
       components: {
         PageTitle: "./src/components/PageTitle.astro",
         ThemeSelect: "./src/components/ThemeToggle.astro",
         Pagination: "./src/components/Pagination.astro",
+        Sidebar: "./src/components/Sidebar.astro",
+        SiteTitle: "./src/components/SiteTitle.astro",
       },
       expressiveCode: {
         themes: ["github-dark-default", "github-light"],
@@ -51,7 +54,11 @@ export default defineConfig({
         { tag: "meta", attrs: { name: "author", content: "Abdullah Afaq" } },
         { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
       ],
-      sidebar: sections.map(([directory, label]) => ({ label, items: [{ autogenerate: { directory } }] })),
+      // Both courses live in one config. routeData.ts shows each page only its own course.
+      sidebar: [
+        ...sections.map(([directory, label]) => ({ label, items: [{ autogenerate: { directory } }] })),
+        ...advancedChapters.map(({ dir, label }) => ({ label, items: [{ autogenerate: { directory: `advanced/${dir}` } }] })),
+      ],
     }),
   ],
 });

@@ -35,15 +35,15 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 | Docker | A tool that packs an app and everything it needs into a container, so it runs the same on any machine. Agents sometimes use it as a [sandbox](/extend/safety/). |
 | Domain | The name people type to reach your app, such as `myapp.com`. You rent it from a registrar and point it at your host with DNS. |
 | Env var (environment variable) | A named setting stored outside your code, such as `DATABASE_URL`. You use them so that secrets and settings can change without editing code. See [secrets](/security/secrets/). |
-| Error budget | How much failure you allow before you stop adding features and fix things. A 99% target leaves a budget of 1 in 100. See [run it](/advanced/10-run-it/). |
-| Eval | A set of real inputs with expected answers, used to score an AI feature so you know if a change made it better or worse. See [AI search](/advanced/11-ai-search/). |
-| Feature flag | A switch that turns a feature on for some people first, so you can release it slowly and turn it off fast. Delete it once everyone has the feature. See [roll out](/advanced/09-roll-out/). |
+| Error budget | How much failure you allow before you stop adding features and fix things. A 99% target leaves a budget of 1 in 100. See [SLOs and alerts](/advanced/production/slos-and-alerts/). |
+| Eval | A set of real inputs with expected answers, used to score an AI feature so you know if a change made it better or worse. See [evals](/advanced/ai/evals/). |
+| Feature flag | A switch that turns a feature on for some people first, so you can release it slowly and turn it off fast. Delete it once everyone has the feature. See [rollouts](/advanced/production/rollouts/). |
 | Framework | A ready-made structure for building apps, such as Next.js, Astro or React. It decides how your files are laid out and how pages are made. |
 | Git | A tool that records the history of your files. It lets you save snapshots, go back in time and try ideas on a branch. See [terminal and git basics](/start/terminal-and-git-basics/). |
 | GitHub | A website that stores git repositories online and adds pull requests, issues and automated checks. It is where you share your code and where hosts usually pull it from. |
 | Grant | In a database, permission for a role to use a table at all, and for which actions and columns, such as letting signed-in users read `rooms`. It is checked before Row Level Security policies. See [Supabase RLS](/security/supabase-rls/). |
 | Hook | A script that runs automatically at a set moment, such as before a command runs or when the agent stops. Use hooks for rules that must never break, because a prompt can be ignored. See [subagents and hooks](/extend/subagents-and-hooks/). |
-| Idempotent | Safe to do twice: the second time changes nothing. Background jobs need this, because they sometimes run again after a crash. See [background jobs](/advanced/06-background-jobs/). |
+| Idempotent | Safe to do twice: the second time changes nothing. Background jobs need this, because they sometimes run again after a crash. See [idempotency](/advanced/failure/idempotency/). |
 | Lint | An automatic check that finds messy or risky code patterns, such as unused variables, before you run the app. |
 | LLM (large language model) | The kind of AI model that writes and reads text, such as Claude, GPT or Gemini. Coding agents are built on top of one. |
 | Localhost | The name your own computer uses for itself. `http://localhost:3000` is an app running on your machine that only you can see. |
@@ -61,12 +61,12 @@ Stuck on a word? Look it up here. Where a term has its own page, the entry links
 | Plan mode | The agent reads and proposes a plan, but edits nothing until you approve. Use it for anything that touches more than one file. See [the prompt shape](/prompting/the-prompt-shape/). |
 | Plugin | A bundle that installs skills, commands, hooks or MCP servers into an agent in one step. Read it before you install, because it runs with your permissions. See [plugins](/extend/plugins/). |
 | Policy (database policy, RLS policy) | A rule on a database table that says who may read, add, change or delete which rows. Row Level Security uses policies. See [Supabase RLS](/security/supabase-rls/). |
-| Postmortem | A short, blame-free write-up after something broke: what happened, why it was possible and what will change. See [run it](/advanced/10-run-it/). |
+| Postmortem | A short, blame-free write-up after something broke: what happened, why it was possible and what will change. See [incidents](/advanced/production/incidents/). |
 | PR (pull request) | A request on GitHub to merge one branch into another. It shows the diff so someone can review it before it goes in. |
 | Production | The live version of your app that real users see. Anything you break in production affects them, so test first. See [ship](/ship/where-to-host/). |
 | Prompt | The message you type to an AI tool. A clear one has a goal, context, rules and a "done when". See [the prompt shape](/prompting/the-prompt-shape/). |
 | Prompt injection | Hidden instructions in a web page, issue or database row that try to steer your agent. Review what the agent runs, and keep write access and secrets away from untrusted content. See [install safely](/extend/safety/). |
-| Race condition | A bug that appears only when two things happen at the same moment, such as two requests that both see one place left. See [races](/advanced/03-races/). |
+| Race condition | A bug that appears only when two things happen at the same moment, such as two requests that both see one place left. See [race conditions](/advanced/data/race-conditions/). |
 | Repo (repository) | A project folder that git tracks, along with its full history. Most projects live in one repo on GitHub. |
 | RLS (Row Level Security) | A Postgres feature that decides which rows each user can read or change. Without it, anyone with your public key can read the whole table. See [Supabase RLS](/security/supabase-rls/). |
 | Rules file | A short file the agent reads before every task, with your commands, conventions and gotchas. `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` and `.cursor/rules` are rules files. See [rules files](/extend/rules-files/). |

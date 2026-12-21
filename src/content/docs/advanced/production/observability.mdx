@@ -1,0 +1,224 @@
+---
+title: "Observability: ask your app questions"
+description: "Wide events, trace ids that cross a queue, sampling, what never to log, and a read-only door for your agent."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Checklist from "../../../../components/Checklist.astro";
+import Prompt from "../../../../components/Prompt.astro";
+
+<Glance outcome="you can emit one rich event per unit of work, follow a request across a queue, and answer a question you didn't plan for." time="45 minutes to read, 40 to apply" need="an app in production, or about to be" />
+
+The beginner [monitoring lesson](/after-launch/monitoring/) gets you error tracking, an uptime check and some logs, so you hear about outages. That answers "is it broken?". The senior question is the next one: "why is it broken for these users and not those?". You can only answer it if your telemetry was shaped to be asked.
+
+## Three signals, three jobs
+
+| Signal | What it is | Good at | Bad at |
+|---|---|---|---|
+| **Metrics** | Numbers over time, pre-aggregated (requests per second, p95) | Cheap alarms and trends | Anything you didn't think to label in advance |
+| **Logs** | Lines of text with a timestamp | Detail on one thing that happened | Aggregating, if they are free text |
+| **Traces** | The tree of timed steps one request took, across services | Where the time went, which call failed | Showing patterns across many requests |
+
+The common failure is building all three and being unable to answer a new question, because each was cut up for a question someone guessed in advance.
+
+## One wide event per unit of work
+
+Charity Majors, co-founder of Honeycomb, argues for replacing scattered log lines with arbitrarily wide structured events: one per request per service, written as the request leaves, with every interesting fact appended ([source](https://charity.wtf/2019/02/05/logs-vs-structured-events/)). Stripe calls their version canonical log lines: in addition to normal logs, each request emits one long line at the end with its key characteristics, so queries are easy to write under pressure and cheap to run, because nothing has to be joined from several lines ([source](https://stripe.com/blog/canonical-log-lines)).
+
+Both rest on one idea: you can't know now which fields you'll need at 2am, so keep many, and keep them together. Facts like `user_id`, `order_id`, `plan`, `app_version`, `payment_provider`, `flag_checkout_v2`, `cache_hit`, `db_ms` all belong on the event.
+
+The logger below does that. I wrote it with Node's `AsyncLocalStorage`, so any code deep in the request can call `add({ ... })` without passing a logger around. It emits exactly one line when the work finishes, even if it throws.
+
+```ts title="src/observability/event.ts"
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
+
+type Fields = Record<string, unknown>;
+const als = new AsyncLocalStorage<{ fields: Fields; start: number }>();
+
+const SECRET_KEYS = /pass(word)?|token|secret|authorization|cookie|api[_-]?key|card|ssn/i;
+const EMAIL = /[^\s@]+@[^\s@]+\.[a-z]{2,}/gi;
+
+/** Redact by key name and by value shape, and cap long strings. */
+export function scrub(v: unknown, key = ""): unknown {
+  if (SECRET_KEYS.test(key)) return "[redacted]";
+  if (typeof v === "string") return v.replace(EMAIL, "[email]").slice(0, 500);
+  if (Array.isArray(v)) return v.slice(0, 20).map((x) => scrub(x));
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scrub(x, k)]));
+  return v;
+}
+
+/** Add facts to the current request's event from anywhere in the call stack. */
+export const add = (f: Fields) => { const s = als.getStore(); if (s) Object.assign(s.fields, f); };
+
+/** The id to put on anything this request hands to another process (a queue message, an HTTP header). */
+export const traceId = () => als.getStore()?.fields.trace_id as string | undefined;
+
+export type Sink = (line: string) => void;
+let sink: Sink = (l) => process.stdout.write(l + "\n");
+export const setSink = (s: Sink) => { sink = s; };
+
+/** Keep every error and every slow request; keep `rate` of the fast successes. */
+export function keep(e: Fields, rate: number, slowMs: number, rand = Math.random): boolean {
+  if (e.outcome === "error" || (e.duration_ms as number) >= slowMs) return true;
+  return rand() < rate;
+}
+
+export async function withEvent<T>(name: string, base: Fields, fn: () => Promise<T>, opts = { rate: 0.1, slowMs: 1000 }): Promise<T> {
+  const fields: Fields = { event: name, trace_id: randomUUID(), ...base };
+  const ctx = { fields, start: performance.now() };
+  return als.run(ctx, async () => {
+    try {
+      const out = await fn();
+      fields.outcome ??= "ok";
+      return out;
+    } catch (err) {
+      fields.outcome = "error";
+      fields.error = err instanceof Error ? { type: err.name, message: err.message } : String(err);
+      throw err;
+    } finally {
+      fields.duration_ms = Math.round(performance.now() - ctx.start);
+      if (keep(fields, opts.rate, opts.slowMs)) sink(JSON.stringify(scrub({ ...fields, sample_rate: fields.outcome === "ok" && (fields.duration_ms as number) < opts.slowMs ? opts.rate : 1 })));
+    }
+  });
+}
+```
+
+A test run with a checkout request that hands an order to a queue worker, which then fails:
+
+```json
+{"event":"http.checkout","trace_id":"5e310cab-...","route":"POST /api/checkout","user_id":"u_42","email":"[email]","order_id":"o_9","payment_ms":212,"authorization":"[redacted]","outcome":"ok","duration_ms":0,"sample_rate":1}
+{"event":"job.send_receipt","trace_id":"5e310cab-...","order_id":"o_9","provider":"mail","attempt":1,"outcome":"error","error":{"type":"Error","message":"mail provider returned 503"},"duration_ms":0,"sample_rate":1}
+```
+
+Six checks passed: one line per unit of work; the worker has the same `trace_id` as the request; the `authorization` key is redacted; the email in a value is masked; a newline in a field stays inside the JSON string, so one event can't forge a second line (OWASP calls out log injection by CR and LF); and an error is kept even at a sample rate of 0.
+
+## A trace id has to cross the queue
+
+Tracing falls apart exactly where your system gets interesting: when work leaves the request. A queue message, a webhook, a cron job. The fix is boring. Put the trace id in the message, and have the worker adopt it. In the code above the producer calls `traceId()` and puts it on the message, and the worker passes it as `trace_id` in its base fields, so `where trace_id = '5e31...'` returns the checkout request and the failed receipt together. See [queues and jobs](/advanced/failure/queues-and-jobs/) for what else belongs in a message.
+
+## High cardinality is the point
+
+**Cardinality** is how many distinct values a field takes. `status` has a handful. `user_id` has millions. Metrics systems charge for, or fall over on, high-cardinality labels, so people strip `user_id` out of dashboards. Events don't mind: they're rows you filter, not series you pre-aggregate. The field you most need when one customer says "it's broken for me" is the one with the highest cardinality.
+
+## Finding what you didn't plan for
+
+This is **debugging unknown unknowns**: the dashboard is green on average and a customer is angry. The method is to slice the events by every field you have and look for the one that separates bad from good. I generated 6,000 made-up checkout events where errors hide in one payment provider on one app version, then ran this against them:
+
+```sql
+select fields->>'payment_provider' provider, fields->>'app_version' version, count(*) n,
+       round(100.0*count(*) filter (where outcome='error')/count(*),1) error_pct
+from app_events_safe where event='http.checkout' group by 1,2 order by error_pct desc limit 3;
+```
+
+```text
+overall error rate: 7.4%
+klarna  v42  1000  39.1%
+paypal  v42  1000   1.8%
+klarna  v41  1000   1.0%
+```
+
+A dashboard split by provider alone, or by version alone, shows a mild bump. Only the pair shows the fault. That needs the fields to be on the event, so you can group by anything.
+
+## OpenTelemetry in Next.js
+
+**OpenTelemetry (OTel)** is the vendor-neutral standard for traces, metrics and logs. Next.js is already instrumented: install `@vercel/otel` and register it in `instrumentation.ts` and you get a span per request, nested spans for rendering and fetches ([docs](https://nextjs.org/docs/app/guides/open-telemetry)). Setting `NEXT_OTEL_VERBOSE=1` adds more spans.
+
+```ts title="src/instrumentation.ts"
+import { registerOTel } from "@vercel/otel";
+
+export function register() {
+  registerOTel({ serviceName: process.env.VERCEL_PROJECT_NAME ?? "shop" });
+}
+```
+
+```ts title="src/observability/span.ts"
+import { trace } from "@opentelemetry/api";
+
+/** Put business facts on the span Next.js already opened for this request. */
+export function annotate(attrs: Record<string, string | number | boolean>) {
+  trace.getActiveSpan()?.setAttributes(attrs);
+}
+/** The W3C trace id of the current request, for stamping onto queue messages and log lines. */
+export const otelTraceId = () => trace.getActiveSpan()?.spanContext().traceId;
+```
+
+Both type-check against `@vercel/otel` and `@opentelemetry/api` as installed from npm today. `annotate()` puts your business fields on the span Next.js opened, so the trace and your wide event can carry the same facts. You still need somewhere to send them; the docs cover exporters and collectors. A trace backend shows you timing; the wide event table shows you patterns. You want both, joined on the trace id.
+
+## Sampling without lying
+
+At volume you can't keep everything. The trick is to decide at the end of the request (tail sampling), when you know whether it failed or was slow. The logger keeps every error and every slow request, and a fraction of fast successes, and it writes `sample_rate` on each event so you can reweight. I ran 10,000 synthetic requests (1% errors, 2% slow): it kept 1,171 events, 971 of them fast successes at a 10% rate, and 971 / 0.1 recovers about 9,710 fast successes, against 9,800 real ones, within 1%. Counts stay honest if you divide by the sample rate. Never sample the errors.
+
+## What never to log
+
+OWASP's logging guidance lists what to exclude: passwords, access tokens, session ids (hash them if you need to correlate), encryption keys and primary secrets, sensitive personal data, and card data ([cheat sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)). It also says to sanitise event data against log injection, and to protect the logs themselves as they hold personal data. Make that a mechanism, not a rule: the `scrub` function redacts by key name and by value shape and truncates long strings, and it runs on every event. Test it with a fake secret in CI. Also redact request bodies by default, since "log the request for debugging" is how passwords get into logs.
+
+## Letting an agent query telemetry
+
+An agent that can read your telemetry can find the pair in the table above faster than you. Give it a door that can only read, and can't see personal data. In Postgres:
+
+```sql title="supabase/migrations/20270101000100_agent_reader.sql"
+create table app_events (
+  id         bigserial primary key,
+  at         timestamptz not null default now(),
+  trace_id   text not null,
+  event      text not null,
+  outcome    text not null,
+  duration_ms int not null,
+  user_id    text,
+  fields     jsonb not null default '{}'
+);
+
+-- The agent never touches the table. It reads a view that leaves out personal data.
+create view app_events_safe as
+  select id, at, trace_id, event, outcome, duration_ms, fields - 'email' - 'note' as fields
+  from app_events
+  where at > now() - interval '7 days';
+
+create role agent_ro login password 'agent_ro_local_only' nosuperuser nocreatedb nocreaterole;
+alter role agent_ro set default_transaction_read_only = on;
+alter role agent_ro set statement_timeout = '3s';
+alter role agent_ro set idle_in_transaction_session_timeout = '10s';
+revoke all on all tables in schema public from agent_ro;
+grant usage on schema public to agent_ro;
+grant select on app_events_safe to agent_ro;
+```
+
+I ran this on Postgres 17 as the `agent_ro` role. Results: the safe view returned the row without the `email`; the raw table was `permission denied`; an `insert` failed; a `delete` through the view was denied; and `pg_sleep(5)` was cancelled by the 3 second timeout. Two things to know, which I also tested: a session can reset its own `statement_timeout` and `default_transaction_read_only`, so those are guards against accidents. The wall is the missing grants: even after switching read-only off, the insert failed with `permission denied`. The agent reads, you act, as in [incidents](/advanced/production/incidents/).
+
+:::caution[Where agents go wrong]
+Left alone, agents write `console.log("here")`, log whole request objects (with tokens inside), add a log line per step instead of one event per request, add a user id as a metric label that makes the bill explode, and "fix" a noisy log by deleting the line that mattered. Say what the event is, where `add()` goes, and what `scrub` must hide.
+:::
+
+## Add one wide event to your app
+
+<Prompt title="One event per request">
+
+```text
+Add a wide-event logger to this app: one JSON line per HTTP request and one per background
+job, emitted in a finally block, using AsyncLocalStorage so any code can add fields.
+Required fields: event name, trace_id, route, user_id (not email), duration_ms, outcome,
+error type and message, app_version, and the state of every feature flag that was checked.
+Put trace_id into every queue message and webhook we send, and adopt it in the worker.
+Redact keys matching password|token|secret|authorization|cookie|api_key|card and mask email
+addresses in values. Add a test that logs a fake secret and checks it never appears.
+Then add a read-only database role that can only select from a view with personal data
+removed. Show me the SQL; do not apply it.
+```
+
+</Prompt>
+
+After a day of traffic, pick a real complaint, find it by `user_id`, and see if you could have explained it from the event alone. If not, the missing field is your next `add()`.
+
+<Checklist id="adv-production-observability" title="Check yourself">
+
+- You can say what metrics, logs and traces are each bad at.
+- Every request and job emits exactly one event, even when it fails.
+- A queue message carries a trace id, and the worker's event has the same one.
+- You keep all errors and slow requests when sampling, and record the sample rate.
+- A test proves a fake secret and a fake email never reach your logs.
+- Your agent's telemetry access is a role that can only select from a view without personal data.
+
+</Checklist>

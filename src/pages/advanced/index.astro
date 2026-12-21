@@ -1,0 +1,238 @@
+---
+// Home page of the advanced course. Its own page, look and sidebar; shares only the font and theme switch.
+import { getCollection } from "astro:content";
+import { ADVANCED, advancedChapters } from "../../lib/advanced";
+import { ui } from "../../lib/icons";
+import { AUTHOR, REPO, SITE_NAME, SITE_URL, ogImage } from "../../lib/seo";
+import ThemeToggle from "../../components/ThemeToggle.astro";
+import "../../styles/font.css";
+import "../../styles/theme.css";
+import "../../styles/advanced.css";
+import "../../styles/advanced-home.css";
+
+const docs = (await getCollection("docs")).filter((d) => d.id.startsWith(ADVANCED));
+const chapters = advancedChapters
+  .map((c) => ({
+    ...c,
+    lessons: docs
+      .filter((d) => d.id.startsWith(`${ADVANCED}${c.dir}/`))
+      .sort((a, b) => (a.data.sidebar?.order ?? 99) - (b.data.sidebar?.order ?? 99)),
+  }))
+  .filter((c) => c.lessons.length > 0);
+const count = docs.length;
+const first = `/${chapters[0]?.lessons[0]?.id ?? "advanced"}/`;
+
+const title = "howtovibe advanced | Build systems people can depend on";
+const description = `The advanced course for people who already ship with AI agents: ${count} lessons on races, failure, evals, security and running what you build.`;
+
+// The same problem, answered twice.
+const answers = [
+  { q: "The page got slow.", quick: "Add a cache.", deep: "Read the query plan first. This one read 7,146 pages of data to show 20 rows. One index made it 23, and there is no stale cache to explain later.", to: "data/query-plans", lesson: "Query plans" },
+  { q: "An email went out twice.", quick: "Check if it was sent, then send it.", deep: "Two workers can both check at the same moment. Assume every job runs twice, and give it a key that makes the second run harmless.", to: "failure/idempotency", lesson: "Idempotency" },
+  { q: "The agent keeps breaking one rule.", quick: "Write the rule in AGENTS.md again, in capitals.", deep: "Turn it into a lint rule, and write the error message for the agent: what is wrong, and what to do instead. It can skim past a sentence. It can't skim past a red build.", to: "harness/harness-engineering", lesson: "Harness engineering" },
+  { q: "We need to rename a column.", quick: "Rename it and deploy.", deep: "The old code is still running while you deploy. Add the new column, write to both, copy the old rows, switch the reads, and drop the old one next week.", to: "data/live-migrations", lesson: "Live migrations" },
+  { q: "The new prompt feels better.", quick: "Ship it.", deep: "Score both prompts on the same real inputs, several times each. It may have fixed the two you tried and broken five you didn't.", to: "ai/evals", lesson: "Evals" },
+  { q: "It's down and people are waiting.", quick: "Find the bug.", deep: "Put it back the way it was. Turn the feature off or roll back, and look for the cause once nobody is being hurt.", to: "production/incidents", lesson: "Incidents" },
+];
+
+const agentPrompt = `Read ${SITE_URL}/advanced/llms.txt. It lists the lessons of an advanced engineering course.
+
+Look at this repo, then ask me what worries me most about it. Pick the one lesson that fits, read it, and teach it to me on my own code. Show me where the problem is, or prove that it isn't there.
+
+Don't change any files until I ask.`;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Course",
+  name: `${SITE_NAME} advanced`,
+  description,
+  url: `${SITE_URL}/advanced/`,
+  image: ogImage("advanced"),
+  inLanguage: "en",
+  isAccessibleForFree: true,
+  educationalLevel: "Advanced",
+  coursePrerequisites: `${SITE_URL}/`,
+  provider: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD", category: "Free" },
+  hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
+};
+---
+<!doctype html>
+<html lang="en" data-theme="dark" data-edition="advanced">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={`${SITE_URL}/advanced/`} />
+    <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="alternate" type="text/plain" title="llms.txt" href="/advanced/llms.txt" />
+    <meta name="theme-color" content="#0f1317" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:url" content={`${SITE_URL}/advanced/`} />
+    <meta property="og:title" content="howtovibe advanced: it works, now make it hold" />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImage("advanced")} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="howtovibe advanced, a free course on building systems people can depend on" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="howtovibe advanced: it works, now make it hold" />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage("advanced")} />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline>
+      (() => {
+        let saved = null;
+        try { saved = localStorage.getItem("starlight-theme"); } catch {}
+        const light = saved === "light" || (saved !== "dark" && matchMedia("(prefers-color-scheme: light)").matches);
+        document.documentElement.dataset.theme = light ? "light" : "dark";
+      })();
+    </script>
+  </head>
+  <body class="adv">
+    <a class="adv-skip" href="#main">Skip to content</a>
+    <header class="adv-top adv-wrap">
+      <a class="adv-brand" href="/advanced/" rel="home"><img src="/mark.svg" alt="" width="28" height="28" /><span>howtovibe</span><em>advanced</em></a>
+      <nav aria-label="Main">
+        <a href="#lessons">Lessons</a>
+        <a href="/">Basics<span class="adv-top__long"> course</span></a>
+        <ThemeToggle />
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="adv-hero adv-wrap">
+        <h1>It works.<br />Now make it hold.</h1>
+        <div class="adv-hero__side">
+          <p>The advanced course for people who already ship with AI agents. {count} lessons on what happens next: crowds, crashes, bad deploys and agents left alone.</p>
+          <a class="adv-btn" href={first}>Start reading</a>
+        </div>
+
+        <figure class="race" data-race aria-labelledby="race-title">
+          <div class="race__head">
+            <div>
+              <h2 id="race-title">Eight clicks, a limit of two</h2>
+              <p class="race__say" data-say aria-live="polite">Every one of them counts 0. Nothing is saved yet.</p>
+            </div>
+            <p class="race__score"><strong data-saved>0</strong> <span>saved</span></p>
+          </div>
+          <div class="race__stage" data-stage aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div class="race__lane" data-lane><span class="race__n">{i + 1}</span><div class="race__track" data-track></div><span class="race__end" data-end></span></div>
+            ))}
+            <div class="race__head-line" data-line></div>
+          </div>
+          <div class="race__controls">
+            <button type="button" class="race__play" data-play><span data-play-icon set:html={ui("play")} /><span data-play-text>Play</span></button>
+            <input type="range" min="0" max="1000" value="290" data-seek aria-label="Position in time" />
+            <div class="race__modes" role="group" aria-label="How requests are handled">
+              <button type="button" data-mode="free" aria-pressed="true">All at once</button>
+              <button type="button" data-mode="lock" aria-pressed="false">One at a time</button>
+            </div>
+          </div>
+          <template data-icon="play" set:html={ui("play")} />
+          <template data-icon="pause" set:html={ui("pause")} />
+        </figure>
+        <p class="adv-hero__note">An illustration of a real bug. On Postgres 17, between six and eight of eight got past this check. <a href="/advanced/data/race-conditions/">Read the lesson</a></p>
+      </section>
+
+      <section class="adv-who adv-wrap" aria-labelledby="who-title">
+        <h2 id="who-title">Is this one for you?</h2>
+        <p><strong>Yes, if</strong> you've shipped something with an agent, you read the diffs, and you've started to wonder what you're missing.</p>
+        <p><strong>Not yet, if</strong> git, Row Level Security or a failing CI run still feel like guesswork. The <a href="/">basics course</a> covers those first, and it's free too.</p>
+      </section>
+
+      <section class="adv-ask" aria-labelledby="ask-title">
+        <div class="adv-wrap adv-ask__grid" data-ask>
+          <h2 id="ask-title">Same problem, better answer.</h2>
+          <div class="adv-ask__list" role="tablist" aria-label="Problems" aria-orientation="vertical">
+            {answers.map((a, i) => (
+              <button type="button" role="tab" id={`ask-${i}`} aria-controls={`say-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{a.q}</button>
+            ))}
+          </div>
+          <div class="adv-ask__panels">
+            {answers.map((a, i) => (
+              <div role="tabpanel" id={`say-${i}`} aria-labelledby={`ask-${i}`} hidden={i !== 0}>
+                <p class="adv-ask__quick"><span>The quick answer</span>{a.quick}</p>
+                <p class="adv-ask__deep"><span>What this course teaches</span>{a.deep}</p>
+                <a class="adv-link" href={`/advanced/${a.to}/`}>{a.lesson}</a>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="adv-scale adv-wrap" aria-labelledby="scale-title">
+        <div>
+          <h2 id="scale-title">You measure it. Then you fix it.</h2>
+          <p>Each square is a page of data Postgres read to show one person their 20 latest bookings, out of half a million. The second picture is the same query after adding one index.</p>
+          <a class="adv-link" href="/advanced/data/query-plans/">How to read a query plan</a>
+        </div>
+        <figure><canvas data-squares="7146" role="img" aria-label="7,146 small squares filling a block"></canvas><figcaption><strong>7,146</strong> before</figcaption></figure>
+        <figure><canvas data-squares="23" role="img" aria-label="23 small squares, barely one short row"></canvas><figcaption><strong>23</strong> after</figcaption></figure>
+      </section>
+
+      <section class="adv-lessons" id="lessons" aria-labelledby="lessons-title">
+        <div class="adv-wrap">
+          <h2 id="lessons-title">Read it in order, or start where it hurts.</h2>
+          {chapters.map((c) => (
+            <section class="adv-ch" aria-labelledby={`ch-${c.dir}`}>
+              <div class="adv-ch__about">
+                <span set:html={ui(c.icon)} />
+                <h3 id={`ch-${c.dir}`}>{c.label}</h3>
+                <p>{c.blurb}</p>
+              </div>
+              <ul>
+                {c.lessons.map((l) => (
+                  <li><a href={`/${l.id}/`}><strong>{l.data.title}</strong><span>{l.data.description}</span></a></li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </section>
+
+      <section class="adv-how adv-wrap" aria-labelledby="how-title">
+        <h2 id="how-title">What a lesson looks like</h2>
+        <dl>
+          <div><dt>The failure</dt><dd>What goes wrong, in order, moment by moment.</dd></div>
+          <div><dt>The mechanism</dt><dd>What the machine really does, so you can work out cases nobody listed.</dd></div>
+          <div><dt>The price</dt><dd>What the fix costs, and when you shouldn't bother.</dd></div>
+          <div><dt>The agent's version</dt><dd>How coding agents get this wrong, and what to say to them.</dd></div>
+          <div><dt>Your turn</dt><dd>Something to try on your own code in under half an hour.</dd></div>
+        </dl>
+      </section>
+
+      <section class="adv-agent" aria-labelledby="agent-title">
+        <div class="adv-wrap adv-agent__grid">
+          <div>
+            <h2 id="agent-title">Or let your agent teach it, on your code.</h2>
+            <p>Every lesson is also plain Markdown. Paste this into Claude Code, Codex or whatever you use, inside your own project.</p>
+            <button type="button" class="adv-btn" data-copy>Copy the prompt</button>
+          </div>
+          <pre tabindex="0"><code data-prompt>{agentPrompt}</code></pre>
+        </div>
+      </section>
+
+      <section class="adv-end adv-wrap" aria-labelledby="end-title">
+        <h2 id="end-title">Now make yours hold.</h2>
+        <a class="adv-btn" href={first}>Start reading</a>
+      </section>
+    </main>
+
+    <footer class="adv-foot adv-wrap">
+      <p>Free and open source. Made by <a href="https://byabd.com">byabd.com</a>, someone who builds for fun, from official docs and engineers' own writing. Spot a mistake? <a href={`${REPO}/issues`}>Open an issue</a>.</p>
+      <nav aria-label="Footer"><a href="/">Basics course</a><a href="/reference/glossary/">Glossary</a><a href={REPO}>GitHub</a></nav>
+    </footer>
+
+    <script>
+      import "../../scripts/advanced-home.ts";
+    </script>
+  </body>
+</html>

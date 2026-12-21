@@ -22,6 +22,8 @@ const slugs = new Set(
     return slug.toLowerCase();
   }),
 );
+// Pages that are not lessons: the home page of the advanced course.
+slugs.add("advanced");
 
 // Repo files outside the site that must also stay clean.
 const extra = ["README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "CHANGELOG.md"].map((f) => join(ROOT, f));

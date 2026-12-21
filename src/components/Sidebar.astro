@@ -1,0 +1,14 @@
+---
+// Starlight's sidebar with a switch between the two courses on top.
+// data-course drives the advanced colours in theme.css.
+import Default from "@astrojs/starlight/components/Sidebar.astro";
+import { isAdvanced } from "../lib/advanced";
+const advanced = isAdvanced(Astro.locals.starlightRoute.id);
+---
+<div class="hv-course" data-course={advanced ? "advanced" : "basics"}>
+  <nav class="hv-switchcourse" aria-label="Courses">
+    <a href="/start/welcome/" aria-current={advanced ? undefined : "true"}>Basics</a>
+    <a href="/advanced/" aria-current={advanced ? "true" : undefined}>Advanced</a>
+  </nav>
+  <Default />
+</div>

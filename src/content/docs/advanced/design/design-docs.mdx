@@ -1,0 +1,152 @@
+---
+title: "Design docs that change the design"
+description: "What a design doc is for, why non-goals and alternatives do the work, when to skip one, and how to get a sceptical review from an agent."
+sidebar:
+  order: 1
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can write a one to three page design doc where the alternatives and non-goals are real, and get it attacked before any code exists." time="About 90 minutes with a real feature" need="a feature you have not built yet" />
+
+A spec says what you want. A design doc says how you will do it and, more usefully, what else you considered and why you did not. The beginner course shows the shape of each planning document ([PRD, design and architecture](/plan/prd-design-architecture/)). This lesson is about making the design doc earn its keep, because a doc that only describes the plan you already had is paperwork.
+
+Malte Ubl, who wrote up how this works at Google, says the doc is where you write down the trade-offs. It is informal, comes before the code, and is worth the time when it shows why this solution satisfies the goals better than the others ([Design Docs at Google](https://www.industrialempathy.com/posts/design-docs-at-google/)). The reason to do it early is price. Once code exists, people argue about code. On paper, changing your mind costs a paragraph.
+
+## The sections, and which ones do the work
+
+| Section | What it holds | Where it goes wrong |
+|---|---|---|
+| **Context** | The problem and the facts, in a few lines. No solution in it. | Smuggles the solution in, so the alternatives look silly. |
+| **Goals and non-goals** | What it must do, and things you could reasonably want but are choosing not to do. | Non-goals that are just negated goals. |
+| **Design** | Data, states, interfaces, the main flows. | Turns into an implementation manual. |
+| **Alternatives** | Real options, each with why it lost. | One real option and two straw men. |
+| **Cross-cutting** | Security, privacy, observability, cost. | Skipped because "it's a small feature". |
+| **Rollout and undo** | How it ships, and how you take it back. | Missing, which means there is no way back. |
+
+Ubl is specific about non-goals. They are not goals turned upside down, like "the system should not crash". They are things that could sensibly be goals and are explicitly not. The example given is ACID compliance for a database. A good non-goal makes a reader say "wait, I assumed we would do that", which is the whole point of writing it down. The post also calls alternatives considered one of the most important sections, because it shows why the chosen design is best for the goals and what the others cost.
+
+## A small one, in full
+
+Here is a mini design doc for a notes app that lets people share a note by link. Ubl says one to three pages is fine for incremental work. This one is shorter.
+
+```md title="docs/design/share-notes.md"
+# Share a note by link
+
+## Context
+Users ask to send a note to someone who has no account. Notes are private today:
+`notes.owner_id` must equal the signed-in user to read or write.
+
+## Goals
+- Owner creates a link; anyone with it can read the note, read only.
+- Owner can revoke it, and it stops working at once.
+
+## Non-goals
+- Comments or co-editing. (Someone will ask. The answer is a separate design.)
+- Knowing who opened a link. We are not building analytics on readers.
+- Expiry dates in v1.
+
+## Design
+New table `note_shares(token, note_id, created_at, revoked_at)`. The token is 16
+random bytes, base64url, never derived from the note id. A public route
+`/s/<token>` loads the share, 404s if revoked or missing, and returns only the
+note's title and body. Reading goes through a database function, not a new
+read policy on `notes`.
+
+## Alternatives considered
+A. Invite by email, per-person access. Rejected: needs the reader to have an
+   account and a list of members, which is half of a permissions system.
+B. Publish a copy (snapshot). Rejected: edits never reach readers, and two
+   copies drift. Fine if users ask for "publish", which they have not.
+C. Make notes public with a flag. Rejected: one flag exposes every future
+   version of the note, and there is no revoking one reader.
+
+## Cross-cutting
+Security: the token is the only secret, so logs must not record `/s/` paths in
+full. Privacy: revoking sets `revoked_at`; the note itself is never copied.
+Observability: count creates, opens and 404s per day.
+
+## Rollout and undo
+Behind a flag for 10% of accounts. Undo: flag off, links return 404, table kept.
+```
+
+Look at what the alternatives do. Option A is the "proper" permissions design, and writing down why it lost makes the scope visible: the team chose not to build a permissions system. Option C is the smallest diff, so it is the one most likely to win by default if nobody writes it down and rejects it. Watching it lose on paper is cheaper than watching it lose in production.
+
+## When not to write one
+
+Ubl's own test: a doc that only says "this is how we will implement it", with no trade-offs, is probably a program you should have written instead. That gives you a working rule.
+
+| Situation | Do this |
+|---|---|
+| You can only think of one sensible way, and undoing it takes under an hour | Skip it. Put two lines in the pull request. |
+| Two or more real options, but it is easy to undo | One paragraph in the pull request: the options and why. |
+| Real options, and something escapes your code (IDs, URLs, emails, a public API) | Write the doc. See [judgement](/advanced/start/judgement/). |
+| A new table with relationships, a new permission model, or a new third-party service | Write the doc, and a decision record when it is settled. |
+
+## Who writes which part
+
+Write your own answers to three things before the agent drafts anything: what must be true, what you could do but will not, and at least three options including the lazy one. If the agent goes first you tend to end up agreeing with it, because a finished draft is easier to edit than to argue with. The agent is good at the middle: filling in the design, finding the cross-cutting concerns, spotting flows you missed. Check its alternatives with one question each: would a sensible person have chosen this? A list where two of three options are obviously weak is a decision made in advance.
+
+Claude Code's best-practices page suggests that when you have not thought it through, you ask the agent to interview you and write the result to a spec file ([best practices](https://code.claude.com/docs/en/best-practices)). The same move works here, with the sections above as the structure.
+
+<Prompt title="Interview me, then draft the design doc">
+
+```text
+Read AGENTS.md and the schema in supabase/migrations/.
+
+I want a design doc for: <feature>, in docs/design/<name>.md, three pages at most.
+
+First interview me. Ask one question at a time, at most eight, about things that
+would change the design. Give your recommendation with each question.
+Do not write the doc until I say "go".
+
+Sections, in this order: Context (no solution in it), Goals, Non-goals (things we
+could reasonably do and will not), Design (states, data, flows), Alternatives
+considered (at least two real ones, each with why it lost), Cross-cutting
+(security, privacy, observability, cost), Rollout and undo.
+
+No code beyond table and column names. Mark every guess "ASSUMPTION:".
+```
+
+</Prompt>
+
+## Get it attacked
+
+The session that wrote the doc will say it is good. Anthropic describes the same problem with agents grading their own output, and found a separate sceptical evaluator easier to tune than a self-critical generator ([harness design](https://www.anthropic.com/research/harness-design-long-running-apps)). Open a new session, ideally with a different model.
+
+<Prompt title="Review the design as a sceptic">
+
+```text
+You are reviewing docs/design/<name>.md. You did not write it and have not seen
+the discussion behind it.
+
+Find the three most serious problems. For each: the exact sequence of events
+that goes wrong, who is hurt, and the smallest change that prevents it.
+
+Then: is there a simpler design that meets every goal? If yes, describe it in
+five lines. If the doc is fine, say so. Do not invent problems. Do not edit files.
+```
+
+</Prompt>
+
+Reviewers, human or model, often want a bigger design than the problem deserves. You decide what to act on. A good review leaves you with one change you would not have thought of, and two you decline with a reason.
+
+## Keep it findable
+
+A design doc rots as the code moves on, but the **decision** in it does not. Keep the doc in `docs/design/`, link it from the pull request, and when the choice is made, record it in a short [decision record](/advanced/design/decision-records/). OpenAI's account of building a product with agents keeps `docs/design-docs/` as part of the written system of record, with `AGENTS.md` short and acting as a table of contents ([harness engineering](https://openai.com/index/harness-engineering/)). An agent that opens your repo cold can only follow what it can find.
+
+## Try it on a real feature
+
+Pick something on your list that touches data or something customers can see. Write the three answers by hand first, run the interview prompt, run the review prompt in a fresh session, and answer each review point in the doc, even if the answer is "no, because".
+
+<Checklist id="adv-design-design-docs" title="Check yourself">
+
+- Your doc has at least two non-goals that someone could reasonably have expected.
+- Every alternative says why it lost, and at least one of them is something you were tempted to build.
+- You wrote your own options before the agent drafted anything.
+- A fresh session reviewed the doc and you replied to each point in writing.
+- You can say why your feature did or did not need a doc, using the table.
+
+</Checklist>

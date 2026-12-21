@@ -1,0 +1,248 @@
+---
+title: "Decision records for forgetful agents"
+description: "Why ADRs matter more when the reader has no memory, how to supersede one, and a CI check that fails when a decision is silently reversed."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="your repo records its expensive decisions, supersedes them properly, and fails CI when code or a doc quietly undoes one." time="About 60 minutes" need="a repo with a docs folder, and git" />
+
+The beginner course introduces the ADR, an architecture decision record, as a one page note of a decision and why ([PRD, design and architecture](/plan/prd-design-architecture/)). This lesson is about the part the beginner version skips: what happens when the reader of your repo has no memory, and how to make a decision hard to reverse by accident.
+
+## The reader that has never seen your project
+
+Michael Nygard, who proposed ADRs in 2011, describes what a newcomer can do with an undocumented decision. They can blindly accept it, which may be fine until the context changes, or blindly change it, which can damage the project without them knowing why it was made that way ([Documenting Architecture Decisions](https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions)). The post was written about new hires. Every agent session is a new hire.
+
+Anthropic's engineers say this directly about long-running agents: work happens in discrete sessions, and each new session begins with no memory of what came before ([effective harnesses](https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)). A person who has been on the project for a year carries decisions around in their head, in chat history and in hallway talk. An agent has the repo, and only the part of it that fits in its context.
+
+Here is how a silent reversal goes. This is an illustration, not a report of any one company.
+
+| When | What happens |
+|---|---|
+| March | A booking shifts by an hour after a daylight saving change. The fix is to store every time as `timestamptz`. The reasoning lives in a chat window. |
+| June | Nothing breaks. The decision is only visible as a pattern in the migrations. |
+| November | A new session adds a `waitlist` table. It picks `timestamp`, which is valid, common in tutorials, and passes every test. |
+| Next March | Offers on the waitlist expire an hour early for some users, twice a year. Nobody connects it to a column type chosen four months earlier. |
+
+Nothing in that sequence was careless. The information simply was not where the agent could find it, and nothing stopped the change.
+
+## What goes in a record
+
+Nygard's format has a few parts: a short title, the context (the forces, stated neutrally), the decision in full sentences starting "We will", a status, and the consequences, all of them and not just the good ones. Records are numbered and the numbers are never reused. If a decision is reversed, the old record stays, marked as superseded, because it is still useful to know it was once the decision. The whole record is one or two pages, written as a conversation with a future developer.
+
+For readers with no memory, add three habits.
+
+1. **State the decision as something that can be checked.** "Every time column is `timestamptz`" can be tested against a migration. "We care about time zones" cannot.
+2. **Put the reason in the context.** An agent judges by plausibility. "Plain `timestamp` is fine here" is plausible until the context says a booking shifted by an hour.
+3. **List the bad consequences.** They tell the next reader when the decision is allowed to change.
+
+Here is a complete record. The last section is not in Nygard's format. It is the hook that lets a script enforce the decision.
+
+````md title="docs/architecture/adr/0004-timestamps-are-timestamptz.md"
+# 0004. Timestamps are timestamptz
+
+Status: Accepted
+Date: 2026-03-02
+
+## Context
+Bookings are made by people in different time zones. A column without a time zone
+stores a wall-clock reading and loses what moment it meant.
+
+## Decision
+Every time column is `timestamptz`. We never use `timestamp` or `timestamp without time zone`.
+
+## Consequences
+- Queries compare real moments, so daylight saving changes cannot move a booking.
+- Drivers return a `Date` for every time column, with no per-column conversion.
+- Data imported from systems that give local times must be converted on the way in.
+
+## Guard
+```guard
+deny \.sql$ ^\s*\w+\s+timestamp\b(?!\s+with\s+time\s+zone) :: Use timestamptz, not timestamp
+```
+````
+
+Keep one decision per file, and keep the folder short enough to scan. Expect a handful of records a year for a small product, not one a day. If every choice gets a record, nobody reads them, and the agent's context fills with decisions that never mattered. [Judgement](/advanced/start/judgement/) is how you tell which ones do.
+
+## Superseding, properly
+
+You never edit an accepted record to match what the code now does. That is the move that makes a reversal invisible. Instead you write a new record that says what changed, and make two small edits that link them.
+
+````md title="docs/architecture/adr/0009-checkout-may-create-hosted-payment-sessions.md"
+# 0009. Checkout may create hosted payment sessions
+
+Status: Accepted
+Date: 2026-11-20
+Supersedes: 0006
+
+## Context
+The provider's hosted checkout page needs a session created from the request that
+starts checkout. Routing that through billing added a hop and a failure mode.
+
+## Decision
+Code under src/orders may import the payment SDK, but only to create sessions.
+Charges, refunds and retries stay in src/billing.
+
+## Consequences
+- Checkout is one call shorter.
+- The "only billing" rule is now a convention for refunds and retries, not a wall.
+
+## Guard
+```guard
+deny ^src/(?!billing/|orders/).*\.ts$ from\s+"stripe" :: Only billing and orders may import the payment SDK
+```
+````
+
+The old record changes in exactly one place: `Status: Superseded by 0009`. Everything else in it stays as written, and the guard it carried stops applying, because only accepted records are enforced.
+
+## Link code to the decision
+
+Put the number where a future reader will be tempted to "fix" the code.
+
+```ts
+// Payments: see ADR-0009. Orders may create sessions; refunds stay in billing.
+```
+
+To go the other way, from a strange line back to the reason, use the history:
+
+```bash
+git log -S'5 * 60_000' --format='%h %s' -- src/slots.ts
+```
+
+That prints the commit that introduced the string and its message, which is why commit messages that say why are worth writing.
+
+## A check that fails on silent reversal
+
+A record nobody enforces is advice. This script is about 70 lines, has no dependencies, and runs in CI with a base branch (`node scripts/adr-check.mjs origin/main`). It does four things:
+
+1. Makes records agree with each other: statuses are valid, and "supersedes" is mirrored by "superseded by".
+2. Refuses edits to the text of a record that was accepted on the base branch. Only the status line may change.
+3. Refuses deleted records.
+4. Scans the repo. Any line matching a `deny` guard in an accepted record fails, and any `ADR-NNNN` comment must point at a record that exists and is not superseded.
+
+```js title="scripts/adr-check.mjs"
+// scripts/adr-check.mjs  (zero dependencies; run in CI: node scripts/adr-check.mjs origin/main)
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
+
+const ADR_DIR = "docs/architecture/adr";
+const base = process.argv[2]; // optional: a git ref to compare against, e.g. origin/main
+const errors = [];
+const fail = (msg) => errors.push(msg);
+
+// 1. Read every ADR.
+const adrs = new Map();
+for (const file of readdirSync(ADR_DIR).filter((f) => /^\d{4}-.*\.md$/.test(f))) {
+  const text = readFileSync(join(ADR_DIR, file), "utf8");
+  const num = file.slice(0, 4);
+  const status = /^Status:\s*(.+)$/m.exec(text)?.[1].trim() ?? "";
+  const supersedes = /^Supersedes:\s*(\d{4})/m.exec(text)?.[1];
+  const supersededBy = /^Status:\s*Superseded by (\d{4})/m.exec(text)?.[1];
+  const guards = [...text.matchAll(/^deny (\S+) (\S+) :: (.+)$/gm)].map((m) => ({ files: new RegExp(m[1]), pattern: new RegExp(m[2]), message: m[3] }));
+  adrs.set(num, { file, text, status, supersedes, supersededBy, guards });
+}
+
+// 2. The ADRs must agree with each other.
+for (const [num, a] of adrs) {
+  if (!/^(Proposed|Accepted|Superseded by \d{4}|Deprecated)$/.test(a.status)) fail(`${a.file}: Status must be Proposed, Accepted, Deprecated or "Superseded by NNNN"`);
+  if (a.supersededBy && adrs.get(a.supersededBy)?.supersedes !== num) fail(`${a.file}: says it is superseded by ${a.supersededBy}, but that ADR does not say "Supersedes: ${num}"`);
+  if (a.supersedes && adrs.get(a.supersedes)?.supersededBy !== num) fail(`${a.file}: supersedes ${a.supersedes}, but ${a.supersedes} is not marked "Superseded by ${num}"`);
+}
+
+// 3. An Accepted ADR is history. Its text may not change, only its Status line.
+if (base) {
+  const before = execFileSync("git", ["ls-tree", "--name-only", base, `${ADR_DIR}/`], { encoding: "utf8" }).split("\n").filter(Boolean);
+  for (const path of before) if (!adrs.has(path.split("/").pop().slice(0, 4))) fail(`${path}: ADRs are never deleted. Mark it Deprecated or superseded instead.`);
+  for (const [, a] of adrs) {
+    let old;
+    try { old = execFileSync("git", ["show", `${base}:${ADR_DIR}/${a.file}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }); } catch { continue; }
+    if (!/^Status:\s*Accepted/m.test(old)) continue;
+    const strip = (t) => t.replace(/^Status:.*$/m, "");
+    if (strip(old) !== strip(a.text)) fail(`${a.file}: this ADR was Accepted on ${base} and its text changed. Write a new ADR that supersedes it instead of editing it.`);
+  }
+}
+
+// 4. Walk the code. Guards from Accepted ADRs are enforced; ADR-NNNN comments must point at live decisions.
+function* walk(dir) {
+  for (const name of readdirSync(dir)) {
+    if (["node_modules", ".git", ".next", "dist"].includes(name)) continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) yield* walk(p); else yield p;
+  }
+}
+for (const path of walk(".")) {
+  if (path.startsWith(ADR_DIR) || path.startsWith("scripts")) continue;
+  const lines = readFileSync(path, "utf8").split("\n");
+  lines.forEach((line, i) => {
+    for (const [num, a] of adrs) {
+      if (a.status !== "Accepted") continue;
+      for (const g of a.guards) if (g.files.test(path) && g.pattern.test(line)) fail(`${path}:${i + 1}: ${g.message} (ADR ${num}). To change this decision, write a new ADR that supersedes ${num}.`);
+    }
+    for (const m of line.matchAll(/ADR-(\d{4})/g)) {
+      const a = adrs.get(m[1]);
+      if (!a) fail(`${path}:${i + 1}: refers to ADR-${m[1]}, which does not exist`);
+      else if (a.supersededBy) fail(`${path}:${i + 1}: refers to ADR-${m[1]}, which was superseded by ${a.supersededBy}. Update the comment.`);
+    }
+  });
+}
+
+if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
+console.log(`adr-check: ${adrs.size} ADRs, all consistent`);
+```
+
+I ran it against a scratch repo on a base branch. It started with 0004 above and 0006, "Only billing talks to the payment provider", whose guard is `deny ^src/(?!billing/).*\.ts$ from\s+"stripe" :: Only src/billing may import the payment SDK`. 0009 above joins it in the later rows. Each row is a separate scenario:
+
+| What changed | Result |
+|---|---|
+| Nothing | `adr-check: 2 ADRs, all consistent`, exit 0 |
+| A migration adds `joined_at timestamp`, and a file in `src/orders` imports the payment SDK | Two failures, each naming its ADR and ending with "write a new ADR that supersedes it" |
+| An agent edits ADR 0004 to say plain `timestamp` is fine | Failure: the record was accepted on the base branch and its text changed |
+| 0009 is added and 0006 marked superseded, but a comment still says `ADR-0006` | Failure: that comment refers to a superseded record |
+| The comment is updated to `ADR-0009` | Pass, exit 0 |
+| 0009 says it supersedes 0006, but 0006 was not marked | Failure: the records disagree |
+| ADR 0004 is deleted | Failure: records are never deleted |
+
+The failure message is the useful part. It tells the agent what to do next, which is the same idea Birgitta Boeckeler gives for linters: write the error message for a model that will read it and correct itself ([harness engineering](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)).
+
+## What this cannot do
+
+A guard is a regular expression, so it only catches decisions that show up as text. It will not notice that someone replaced your queue with a different one that looks nothing like the old code. Use it for decisions where reversal is silent and costly, such as column types, forbidden imports and banned functions. For module structure, a dependency rule is stronger ([boundaries](/advanced/design/boundaries/)). For everything else, the record still helps, because a reviewer or an agent can find it.
+
+Do not make guards clever. A guard that fires on valid code teaches everyone to bypass the check, which is worse than having none.
+
+## Mine your own repo
+
+<Prompt title="Find the decisions your repo already made">
+
+```text
+Read the last 60 commits, merged pull request descriptions if available, the
+migrations, and the AGENTS.md file. Do not edit anything.
+
+List the decisions that would be expensive or silent to reverse: column types,
+key choices, which module may call what, which provider handles what, rules that
+look odd without context. For each, give: the decision as one sentence starting
+"We will", the evidence in the repo (file or commit), the reason if the history
+states one, and "REASON UNKNOWN" if it does not. Also say whether a line of text
+could detect a reversal, and write that regex.
+
+Do not guess reasons.
+```
+
+</Prompt>
+
+Choose the three where the reason is known and a reversal would hurt. Write them as records by hand from the agent's notes, add the check to CI, and ask a fresh session to make the change a guard forbids. It should fail and say why.
+
+<Checklist id="adv-design-decision-records" title="Check yourself">
+
+- You can explain why a missing record is worse for an agent session than for a teammate.
+- Your records state decisions that a script or a reviewer could check, and list bad consequences.
+- You can supersede a record without editing its body, and know which two files change.
+- CI fails if code violates an accepted record's guard, and the failure message tells the agent what to do.
+- You know one decision in your repo a regex cannot protect, and have another wall for it.
+
+</Checklist>

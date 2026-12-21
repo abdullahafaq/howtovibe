@@ -1,0 +1,133 @@
+---
+title: "Choosing between two working answers"
+description: "How to decide when both designs work: reversibility, cost of change, essential complexity, and making an agent argue the other side."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can pick between two designs that both work, say why, and write down when you would change your mind." time="About 30 minutes" need="a decision you are facing, or the worked one below" />
+
+Tests cannot choose between two solutions that both pass them. An agent can, and it will, with total confidence and one answer. That answer is a sample from a distribution, not a verdict. This lesson gives you the criteria the agent does not have, and a way to make it argue against itself.
+
+## Is the door one-way or two-way?
+
+Amazon's 2015 shareholder letter, written by Jeff Bezos, splits decisions in two. Some are consequential and nearly irreversible, one-way doors, and deserve slow, careful, consultative work. Most are reversible, two-way doors, and should be made quickly by one person or a small group. The letter warns that as organisations grow they use the heavy process on everything, and the result is slowness and too little experimentation ([2015 letter, full text](https://strategymemos.com/memos/amazon-2015-letter/), filed with the SEC). The next year's letter added that most decisions should be made with around 70% of the information you wish you had, and that you must be good at correcting course ([2016 letter](https://www.aboutamazon.com/news/company-news/2016-letter-to-shareholders)).
+
+Most of the cost of undoing a decision is not in your code. It is in what has escaped from your code:
+
+| One-way (slow down) | Two-way (decide in minutes) |
+|---|---|
+| IDs, URLs and file paths that customers, emails or other systems now hold | Internal function and file names |
+| The shape of an API other people call | The UI component library |
+| Data already written to a third party | Which helper library formats dates |
+| Emails and notifications already sent | An index, a cache, a cron schedule |
+| Schema that has data in it, especially keys other tables point at | A feature flag's default |
+| A promise in your terms of service or pricing | The internal queue implementation, behind an interface |
+
+A quick test: how many days would undoing this take, and how many people outside your repo must cooperate? Days and nobody means decide now. Weeks, or anyone you cannot email at 3am, means write it down first ([design docs](/advanced/design/design-docs/)).
+
+## Complexity you were forced into, and complexity you chose
+
+Fred Brooks separated the **essential** difficulty of software, which comes from the problem itself (the concepts, relationships and rules the system must hold), from **accidental** difficulty, which comes from the tools and the way you chose to express the solution ([No Silver Bullet](https://worrydream.com/refs/Brooks_1986_-_No_Silver_Bullet.pdf)). A booking system has to handle overlapping slots whatever you build it with. It does not have to handle a queue server.
+
+Rich Hickey's distinction applies the same idea to design. **Simple** means one thing, not woven together with others. **Easy** means close at hand. Complecting, the word the talk uses, means braiding things together ([Simple Made Easy](https://www.infoq.com/presentations/Simple-Made-Easy/)). The cheapest move, for an agent or for anyone in a hurry, is the easy one: add a parameter, add a branch, add a dependency that already exists in `node_modules`. Each is easy and each braids another concern into code that was previously about one thing.
+
+The question to ask of every addition: **does the problem force this, or did a tool or a shortcut?** If the problem forces it, spend care. If a tool does, look for the version where it does not exist.
+
+## Spend few new things
+
+Dan McKinley's version is a budget. A company gets a small number of innovation tokens, maybe three early on, to spend on anything creative, weird or hard, so spend them on what makes your product different and take proven tools for the rest ([Choose Boring Technology](https://mcfunley.com/choose-boring-technology)). The advice for most of the time is technology that is well understood, with failure modes that are known.
+
+Martin Fowler's YAGNI argument is the same idea about features: do not build what you presume you will need. Building it costs effort and delays whatever you did not build instead, and the post cites Kohavi's finding that only about a third of features improved the metric they were built for, so the odds are at least two in three against ([YAGNI](https://martinfowler.com/bliki/Yagni.html)). The same post says YAGNI only works if code is easy to change. That is the link back to doors. Skip the speculative feature behind a two-way door. Do not skip the unique constraint, the foreign key or the stable ID, because those are exactly what is expensive to add later.
+
+One more rule, before you remove anything. Chesterton's fence is the rule that you should not reform something until you understand why it is there ([the principle, from Chesterton's 1929 book](https://en.wikipedia.org/wiki/G._K._Chesterton)). Agents delete code that looks unused and "simplify" odd-looking checks. Make them find the reason first:
+
+```bash
+# which commit introduced this line, and what did it say about why?
+git log -S'5 * 60_000' --format='%h %s' -- src/slots.ts
+git blame -L3,3 src/slots.ts
+```
+
+I ran this on a scratch repo where the commit message said the door lock syncs late: the first command printed that commit's message, which is the answer the agent needed before it "cleaned up" the five-minute buffer.
+
+## Make the agent argue the other side
+
+Anthropic reports that agents asked to judge their own work tend to be generous, and that a separate evaluator, told to be sceptical, is easier to tune ([harness design](https://www.anthropic.com/research/harness-design-long-running-apps)). The same applies to design. The session that proposed option A will defend it. Use a fresh session, and ask for things the first session had no reason to produce.
+
+<Prompt title="Argue against my choice">
+
+```text
+You are reviewing a decision. You did not make it.
+
+Context: <two sentences about the app and its size today>.
+We chose: <option A, in two lines>.
+The alternative: <option B>.
+
+1. Make the strongest case for the option we did NOT choose.
+2. Describe the version of this that adds nothing: no new service, no new
+   dependency, no new table. What does it cost us, honestly?
+3. For each option: what would make us regret it in six months, and how many
+   days would it take to undo?
+4. What would we need to see (a number, an event) to switch?
+Do not invent problems. If our choice is right, say so and say why.
+Do not edit any files.
+```
+
+</Prompt>
+
+Item 2 is the important one. Agents tend to offer designs that add something, because adding is what they do. Making "do nothing" a required option puts the baseline on the table.
+
+## A worked decision: booking reminders
+
+The app has about 200 bookings a day. Customers should get an email 24 hours before. An agent, asked how, proposes Redis plus a job queue library with one delayed job per booking. That works. Here are three options anyway, one of which fails on the first deploy.
+
+| | A. Poll with a query | B. Redis queue, delayed job per booking | C. A timer in the server process |
+|---|---|---|---|
+| New moving parts | None. A cron hits one endpoint every 5 minutes. | A Redis, a worker process, and queue config | None |
+| Where "was it sent" lives | A `reminded_at` column in your database | In Redis, separate from the booking | Nowhere |
+| Booking moved or cancelled | The next poll sees the new time | You must find and remove the old job | You must find the old timer |
+| Survives a deploy | Yes | Yes | No. Every pending reminder is lost on restart |
+| Undo cost | Delete a column and a cron entry | Drain the queue, migrate pending jobs | Nothing to undo, and nothing was kept |
+
+Option A leans on one query. I measured it on embedded Postgres 17 on a laptop, with 1,005,000 bookings of which 5,000 were upcoming, and a partial index that only covers rows not yet reminded:
+
+```sql
+create index bookings_to_remind on bookings (starts_at) where reminded_at is null;
+
+select id, user_email from bookings
+where reminded_at is null
+  and starts_at > now() and starts_at <= now() + interval '24 hours'
+order by starts_at
+limit 100
+for update skip locked;
+```
+
+Execution time was 0.044 ms, reading 100 rows, and the index was 128 kB against a 73 MB table. Two hundred reminders a day is one every seven minutes. Polling every five minutes is 288 cheap queries a day.
+
+**Decision: A.** It adds nothing and keeps the truth next to the booking. Dropping the column and the cron entry undoes it, so it is a two-way door. It is not free of problems: a crash between sending and marking can send twice, which is the subject of [idempotency](/advanced/failure/idempotency/) and [queues and jobs](/advanced/failure/queues-and-jobs/). What matters for this lesson is the last line of the decision, which is the trigger to revisit it. Write it down:
+
+```md
+Revisit when: reminders per minute exceed what one 5-minute poll can send,
+or customers need delivery at an exact minute. Until then, B adds a service
+to run for a problem we do not have.
+```
+
+[Decision records](/advanced/design/decision-records/) turn that into something a future agent will actually find.
+
+## Make your next decision this way
+
+Pick a choice you made recently, or one you are about to make, and run the prompt above on it in a fresh session. Then fill in four lines yourself before you read the answer: which door it is, what essential complexity the problem forces, what you are spending a token on, and the "revisit when". Compare. Where the agent disagrees, decide who is right using the table of doors, not whose answer sounded surer.
+
+<Checklist id="adv-start-judgement" title="Check yourself">
+
+- You can sort a decision into one-way or two-way by asking what has escaped your code, not how hard the code is to edit.
+- You can explain why YAGNI does not apply to a unique constraint or a stable ID.
+- You asked an agent to argue for the option you did not choose, including the option that adds nothing.
+- Before an agent removed or rewrote something odd, you found the commit that introduced it.
+- Your last decision has a written "revisit when" that names a number or an event.
+
+</Checklist>

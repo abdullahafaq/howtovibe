@@ -1,6 +1,7 @@
 // Turns a course page (MDX) into plain Markdown for AI agents and other readers
 // that don't run JavaScript. Used by /llms.txt, /llms-full.txt and /<page>.md.
 import { getCollection, type CollectionEntry } from "astro:content";
+import { ADVANCED, advancedChapters, isAdvanced } from "./advanced";
 import { brand } from "./icons";
 
 export const SITE = "https://howtovibe.iabd.dev";
@@ -8,14 +9,19 @@ export const SITE = "https://howtovibe.iabd.dev";
 /** The day this build ran, shown as "Course last updated". */
 export const UPDATED = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-const ORDER = ["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial", "advanced", "toolkit", "reference"];
+const ORDER = ["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial", "toolkit", "reference"];
 
-/** All course pages in reading order (sidebar group, then sidebar order). */
-export async function pages() {
-  const all = await getCollection("docs", (e) => e.id !== "index" && !e.id.startsWith("404"));
+const ADVANCED_ORDER = advancedChapters.map((c) => c.dir);
+
+/** Every page of one course in reading order (sidebar group, then sidebar order). */
+export async function pages(course: "basics" | "advanced" | "all" = "all"): Promise<CollectionEntry<"docs">[]> {
+  if (course === "all") return [...(await pages("basics")), ...(await pages("advanced"))];
+  const advanced = course === "advanced";
+  const all = await getCollection("docs", (e) => e.id !== "index" && !e.id.startsWith("404") && isAdvanced(e.id) === advanced);
   const rank = (e: CollectionEntry<"docs">) => {
-    const i = ORDER.indexOf(e.id.split("/")[0]);
-    return i === -1 ? ORDER.length : i;
+    const order = advanced ? ADVANCED_ORDER : ORDER;
+    const i = order.indexOf((advanced ? e.id.slice(ADVANCED.length) : e.id).split("/")[0]);
+    return i === -1 ? order.length : i;
   };
   return all.sort((a, b) => rank(a) - rank(b) || (a.data.sidebar?.order ?? 99) - (b.data.sidebar?.order ?? 99) || a.id.localeCompare(b.id));
 }

@@ -1,0 +1,159 @@
+---
+title: "Context is a budget"
+description: "What fills an agent's window before you type, why more text makes it worse, and how to keep, compact and hand off only what matters."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can read what your setup costs before the first prompt, explain why a longer window does not mean better recall, and decide where each piece of knowledge should live." time="About 40 minutes" need="Claude Code or Codex, and a project with a rules file" />
+
+The beginner lesson [How agents read your project](/prompting/how-agents-read/) says the context window is the agent's working memory and that it fills up. This lesson is about the arithmetic and the failure modes: what is in there before you type, why the model gets less reliable as it fills, what compaction throws away, and what to do about it.
+
+## What is in the window before you type
+
+Anthropic's docs walk through an example session and count the tokens. A **token** is a chunk of text, roughly three quarters of a word. The numbers are labelled illustrative, but the shape is real ([source](https://code.claude.com/docs/en/context-window)):
+
+| Loaded before the first prompt | Tokens |
+|---|---|
+| System prompt | 4,200 |
+| Auto memory | 680 |
+| Environment info | 280 |
+| MCP tool names | 120 |
+| Skill descriptions | 450 |
+| Your global `CLAUDE.md` | 320 |
+| Project `CLAUDE.md` | 1,800 |
+| **Total** | **7,850** |
+
+That is about a third of the 22,225 tokens in use by the end of the example session, and it is spent every session whether or not your task needs any of it. Then work adds more. In the same example, four file reads alone add 6,900. Tool output is context too. I ran 301 trivial tests with Vitest 5.1 and measured what the agent would be handed: 12,200 bytes from the default reporter, 17,915 from `verbose`, and 1,432 from `--reporter=dot`. Same facts, under a ninth of the space. Nicholas Carlini makes the same point when building test harnesses for agents: print a few lines, log the detail to a file, and put `ERROR` and the reason on one line so `grep` finds it ([source](https://www.anthropic.com/research/building-c-compiler)).
+
+## Why a bigger window is not a better memory
+
+Anthropic's context engineering post calls context a finite resource with diminishing returns. It says the model's attention is spread over every pair of tokens, so each extra token thins it, and that this gives a gradient rather than a cliff ([source](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)). Two pieces of primary research show what the gradient looks like.
+
+**Position.** Liu and colleagues put the answer to a question inside a stack of 20 or 30 retrieved documents and moved it around. Accuracy was highest when it sat at the start or end and dropped when it sat in the middle. In the worst case, GPT-3.5-Turbo did worse with the answer buried in the middle than with no documents at all (56.1% closed-book) ([paper](https://arxiv.org/abs/2307.03172)). Those were 2023 models, so do not treat the exact numbers as current. The shape has kept showing up.
+
+**Length and look-alikes.** Chroma's 2025 report tested 18 models, including GPT-4.1, Claude 4, Gemini 2.5 and Qwen3, on deliberately simple tasks. Performance got less reliable as input grew, even on easy tasks. A single distractor, meaning text on a similar topic that does not answer the question, lowered accuracy, and four lowered it more. On a chat-memory benchmark, models did better when given only the relevant history than the full history ([report](https://research.trychroma.com/context-rot)).
+
+For a coding agent, the "distractor" is your repo. The old design doc that is half true, the three files with nearly the same name, the 400-line rules file with 30 lines that apply to this task. My reading, which is inference and not a finding of either paper: the cost of an extra line in `AGENTS.md` is not its token count, it is the chance that it competes with a line you needed.
+
+## A map, not a manual
+
+OpenAI's team tried one big `AGENTS.md` and says it failed: it crowds out the task and the code, everything becomes "important", it rots, and it cannot be checked mechanically. They moved to about 100 lines that point into a `docs/` folder, so the agent starts small and is told where to look next ([source](https://openai.com/index/harness-engineering/)). Anthropic's name for this is **progressive disclosure**: the agent discovers detail by exploring, instead of receiving it all up front ([source](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)).
+
+Both tools give you levels. Pick the lowest one that works.
+
+| Where it lives | Loaded when | Use for | Do not use for |
+|---|---|---|---|
+| Root rules file | Every session | Commands, the five rules you cannot live without | Anything about one folder |
+| Path-scoped rule | The agent reads a matching file | "Everything in `src/api/` validates input" | Rules that must survive a long session |
+| Skill | Description at start, body when used | A procedure: "how we write a migration" | Facts true everywhere |
+| Linked doc | When the agent decides to open it | Design docs, schema, decisions | Rules you need enforced |
+| A check that fails | When the agent runs it | Anything with a yes or no answer | Taste |
+
+Details that bite, all from the docs:
+
+- Claude Code's guidance is to target under 200 lines per `CLAUDE.md`, and **imports do not shrink the cost**, because an imported file loads with the file that imports it ([memory docs](https://code.claude.com/docs/en/memory)).
+- A path-scoped rule loads when the agent reads, writes or edits a matching file. If it changes the file with `sed -i`, the rule does not load. Rules loaded this way also live in the conversation, so compaction can summarize them away ([memory docs](https://code.claude.com/docs/en/memory), [context window](https://code.claude.com/docs/en/context-window)). An invariant that must always hold goes in the root file or in a check.
+- Codex concatenates `AGENTS.md` files from the repo root down to your working directory, and stops adding files once the combined size reaches 32 KiB by default (`project_doc_max_bytes`) ([docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md)). Files closer to your folder come later. So an oversized root file can push the specific, nearby files out.
+
+## What compaction loses
+
+When the window fills, the tool **compacts**: it has the model summarize the conversation and continues from the summary. Anthropic says the art is in what to keep, and that over-aggressive compaction can lose subtle context whose importance only appears later ([source](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)). Claude Code's docs list what survives: root `CLAUDE.md`, auto memory, the plan from plan mode, and a capped set of skill bodies come back from disk. What gets summarized with everything else is the conversation itself, including context that hooks added earlier ([source](https://code.claude.com/docs/en/context-window)).
+
+So the dangerous thing is a constraint that exists only in the chat. A timeline:
+
+| Time | What happens |
+|---|---|
+| 10:00 | You say: "Do not touch `orders_v1`, the warehouse still reads it." Not written anywhere else. |
+| 10:40 | The agent has read 30 files and run many test runs. The window is full. |
+| 10:41 | Compaction. The summary says "migrating orders to the new schema". The sentence about `orders_v1` was one line among thousands. |
+| 10:55 | The agent adds a column to `orders_v1` as part of the migration. Tests pass. |
+
+Fixes, cheapest first: write the constraint where it reloads (root rules file, or better a migration check that fails on `orders_v1`); compact yourself with an instruction, `/compact focus on the orders migration and the orders_v1 constraint`; or start a fresh session with a handoff note. Anthropic's long-running work found compaction alone was not enough for one model that began wrapping up early as it neared its limit, and that a full reset with a structured handoff worked better, at the cost of more orchestration ([source](https://www.anthropic.com/research/harness-design-long-running-apps)).
+
+## Notes files and subagents
+
+Two tools make the window smaller without losing the work.
+
+**Notes files.** Anything the agent would otherwise have to hold in its head goes to a file it can reread: a plan, a decisions log, a progress file. Anthropic lists structured note-taking next to compaction and multiple agents as the three tools for long tasks ([source](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)). The rule of thumb: a decision that took you ten minutes to reach should take ten seconds to find after a compaction.
+
+**Subagents as context firewalls.** A subagent runs in its own window. In Anthropic's example, a research subagent used 9,890 tokens reading files, and only an 80-token call and a 420-token summary entered the main window ([source](https://code.claude.com/docs/en/context-window)). Use this for reading, searching and checking. Do not use it where the answer needs the details it threw away: the summary is lossy by design, and a subagent that reads ten files and reports "looks fine" has told you very little. Ask it for evidence: file, line, quote.
+
+## Measure your own setup
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```text
+/context        # live breakdown by category, including which CLAUDE.md and memory files loaded
+/memory         # open and edit those files
+/compact focus on the auth change and the decisions so far
+/clear          # between unrelated tasks
+```
+
+</TabItem>
+<TabItem label="Codex">
+
+```text
+/status         # model, approval policy, writable roots, and current token usage
+/debug-config   # config layers and policy sources, lowest precedence first
+/compact        # summarize the chat to free tokens
+```
+
+To see which `AGENTS.md` files were read, ask: `codex --ask-for-approval never "List the instruction sources you loaded."` ([docs](https://learn.chatgpt.com/docs/agent-configuration/agents-md)). More in the [slash command list](https://learn.chatgpt.com/docs/developer-commands).
+
+</TabItem>
+</Tabs>
+
+Run the first command in a fresh session before typing anything. If more than a quarter of the window is spoken for, you have found your first cleanup.
+
+<Compare>
+<Bad title="Everything loaded, always">
+
+A 600-line rules file covering style, deployment, the whole schema and last quarter's migration notes. Four MCP servers connected "just in case". Every session starts crowded, and the one rule that matters competes with 599 others.
+
+</Bad>
+<Good title="A map and levels">
+
+A 60-line root file: commands, hard rules, links. Path-scoped rules for `src/api/` and `supabase/`. A skill for migrations. The schema in `docs/` where the agent opens it when it needs it.
+
+</Good>
+</Compare>
+
+## Audit your own setup
+
+<Prompt title="Spend the budget on purpose">
+
+```text
+Audit what is loaded into your context before I type anything in this repo.
+List every instruction source you can see (root and nested rules files, memory,
+skills, MCP servers) with its line count. Then:
+
+1. Mark every line that applies to fewer than a quarter of tasks. Propose moving
+   each to a path-scoped rule, a skill, or a linked doc.
+2. Mark every rule a check could enforce instead (lint, type, test). Say which.
+3. Find contradictions between files.
+4. Propose the result as a diff. Do not apply it yet.
+```
+
+</Prompt>
+
+Then do the measurement yourself: run `/context` or `/status` before and after the diff and write the two numbers down.
+
+<Checklist id="adv-harness-context-engineering" title="Check yourself">
+
+- You have read your tool's context breakdown in a fresh session and know the number.
+- Your root rules file is a map: under about 100 lines, with pointers, no schema dumps.
+- No rule that must always hold lives only in a path-scoped rule or in the chat.
+- You can name one constraint that compaction would lose in your last long session, and where it should live instead.
+- You know which of your tools print more than 50 lines on success, and have quieted one.
+
+</Checklist>

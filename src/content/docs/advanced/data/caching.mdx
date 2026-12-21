@@ -1,0 +1,202 @@
+---
+title: "Caching without lying"
+description: "What stale data costs, how a cache stampede happens and is fixed, and how a cache hands one user another user's page."
+sidebar:
+  order: 5
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="you can decide whether something should be cached at all, stop a stampede, and keep one user's data out of another user's cache entry." time="About 1 hour" need="a Next.js 16 app for the last section, Node 22 for the rest" />
+
+A cache is a promise to be wrong in a controlled way. It stores an answer, and from then on the answer can be out of date. Everything hard about caching is deciding how wrong you can afford to be, and then making sure the wrongness stays inside that limit.
+
+## Price the staleness first
+
+Before writing any cache, finish this sentence for the specific data: "If a user sees a version that is N minutes old, then ___." The blank is the entire design.
+
+| Data | If stale for 10 minutes | So |
+|---|---|---|
+| Blog post body | Nobody notices | Cache hard, invalidate on publish |
+| Product price shown on the shop page | A customer sees $20, checkout charges $25 | Short TTL on display, never trust it at checkout |
+| Stock count | Someone buys the last one twice | Don't cache the number you decide on, only the display |
+| "Your cart" | You see someone else's cart, or an old one | Per user, or not at all |
+| Permissions | A fired employee still has access | Don't cache, or invalidate on change |
+
+Notice the pattern in the price row. A cache is fine for **display** and wrong for **decisions**. The checkout reads the source of truth. Agents miss this because "make this page fast" never mentions the checkout.
+
+## An index usually beats a cache
+
+Run the plan before adding a cache. In [the query plans lesson](/advanced/data/query-plans/), one customer's orders from a million-row table took 16.6 ms with no index and 0.07 ms with one. A cache can't beat 0.07 ms by enough to be worth a new way to be wrong.
+
+| Situation | Reach for |
+|---|---|
+| Query is slow and the plan shows a seq scan | An index |
+| Query is slow and already uses the right index (a big aggregate) | A materialised view or a summary table you update on write |
+| The same expensive result is requested by many people | A cache, keyed by the inputs |
+| The slow thing is an outside API you don't control | A cache, with a stale fallback |
+| Rendering the same page for everyone | A CDN or static rendering |
+
+Position: **cache the third and fourth rows, fix the first two at the source.** A cache over a missing index hides the problem until the entry expires, then every user pays the full cost at once. That is the next section.
+
+## The stampede
+
+A popular entry expires. In the next few milliseconds 200 requests arrive, each finds nothing, and each runs the expensive query. This is a **cache stampede** (also called a thundering herd). The database that the cache was protecting now takes 200 copies of its worst query at once, which makes each one slower, which means more requests pile up.
+
+Here is the fix, called **single flight**: the first request to miss starts the work and stores the promise. Everyone who arrives meanwhile awaits the same promise.
+
+```ts title="lib/cache.ts"
+type Entry<T> = { value: T; freshUntil: number; staleUntil: number };
+
+export class Cache<T> {
+  entries = new Map<string, Entry<T>>();
+  inflight = new Map<string, Promise<T>>();
+  load: (key: string) => Promise<T>;
+  ttlMs: number;
+  staleMs: number;
+  singleFlight: boolean;
+
+  constructor(load: (key: string) => Promise<T>, ttlMs: number, staleMs = 0, singleFlight = true) {
+    this.load = load; this.ttlMs = ttlMs; this.staleMs = staleMs; this.singleFlight = singleFlight;
+  }
+
+  async get(key: string): Promise<T> {
+    const now = Date.now();
+    const hit = this.entries.get(key);
+    if (hit && now < hit.freshUntil) return hit.value;
+    if (hit && now < hit.staleUntil) {
+      void this.refresh(key).catch(() => {}); // serve the old value, refresh behind it
+      return hit.value;
+    }
+    return this.refresh(key);
+  }
+
+  refresh(key: string): Promise<T> {
+    if (this.singleFlight) {
+      const running = this.inflight.get(key);
+      if (running) return running;
+    }
+    const p = this.load(key)
+      .then((value) => {
+        const t = Date.now();
+        this.entries.set(key, { value, freshUntil: t + this.ttlMs, staleUntil: t + this.ttlMs + this.staleMs });
+        return value;
+      })
+      .finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
+  }
+}
+```
+
+I tested it with a fake slow query that takes 150 ms alone and gets 8 ms slower for each copy running at the same moment. The entry has a 50 ms TTL, and 200 requests arrive right after it expires:
+
+| Variant | Database calls | Peak at once | Median wait | Slowest 1 percent |
+|---|---|---|---|---|
+| no single flight | 200 | 200 | 959 ms | 1735 ms |
+| single flight | 1 | 1 | 158 ms | 158 ms |
+| single flight, plus 5 s of stale allowed | 1 | 1 | 0 ms | 0 ms |
+
+The last row is the **stale-while-revalidate** pattern: once an entry is past its fresh time but inside a stale window, serve the old value instantly and refresh in the background. It is standardised for HTTP caches as a `Cache-Control` extension ([RFC 5861](https://www.rfc-editor.org/rfc/rfc5861)) and it is what Next.js's `revalidateTag` does when you pass the `"max"` profile. The cost is that one user per expiry sees old data, which you priced earlier.
+
+One limit. This map lives inside one process. On serverless, every instance has its own, so a stampede across 30 cold instances is still 30 calls. Single flight reduces the herd, it does not eliminate it. A shared cache (Redis, the CDN) helps, and so does making the underlying query cheap.
+
+## Invalidation: TTL, tags, or both
+
+A **TTL** (time to live) is the lazy option: the entry dies after N seconds, whatever happens. It is simple and always eventually correct. **Tag-based invalidation** is the precise option: when you change a product, you throw away every entry tagged with that product, now.
+
+Next.js 16's `use cache` supports both ([use cache](https://nextjs.org/docs/app/api-reference/directives/use-cache), [cacheTag](https://nextjs.org/docs/app/api-reference/functions/cacheTag), [cacheLife](https://nextjs.org/docs/app/api-reference/functions/cacheLife)). It needs `cacheComponents: true` in your config. This type-checked against Next 16.5.3:
+
+```ts title="app/data.ts"
+import { cacheLife, cacheTag, updateTag, revalidateTag } from "next/cache";
+
+export async function getProduct(id: string) {
+  "use cache";
+  cacheTag(`product:${id}`);
+  cacheLife({ stale: 60, revalidate: 300, expire: 3600 });
+  return dbGetProduct(id);
+}
+
+export async function changePrice(id: string, cents: number) {
+  "use server";
+  await dbSetPrice(id, cents);
+  updateTag(`product:${id}`); // the editor sees their own change at once
+}
+
+export async function onSupplierWebhook(id: string) {
+  revalidateTag(`product:${id}`, "max"); // everyone else gets stale-while-revalidate
+}
+```
+
+The three numbers in `cacheLife` mean different things: `stale` is how long the browser's router may reuse it without asking, `revalidate` is when the next request triggers a background refresh, `expire` is when it is too old to serve at all. The two invalidation calls differ on purpose. `updateTag` is for the person who just made the change: it expires the entry so their next read waits for fresh data, and it only works in Server Actions. `revalidateTag` with `"max"` marks it stale and serves the old value while refreshing, which is right for changes from elsewhere ([updateTag](https://nextjs.org/docs/app/api-reference/functions/updateTag), [revalidateTag](https://nextjs.org/docs/app/api-reference/functions/revalidateTag)).
+
+If a tag is misspelled, nothing errors. The entry just never gets invalidated. Keep tag names in one function: `productTag(id)`.
+
+## The key is the security boundary
+
+A cache returns whatever is stored under a key. If the key leaves out something that changes the answer, the cache is a leak. This is the classic way for one user to see another's data, and it has two common forms.
+
+**Form 1: your own key forgets the user.** I wrote the smallest version and ran it:
+
+```text
+keyed by URL             | alice sees: cart for alice | bob sees: cart for alice
+keyed by URL and user    | alice sees: cart for alice | bob sees: cart for bob
+```
+
+Whoever asked first fills the entry. `use cache` builds its key from the function and every argument, plus anything it captures from the surrounding scope, and it refuses to run `cookies()` or `headers()` inside a cached function, so the usual way to forget the user is blocked. Pass the user id in as an argument, as `getCartCount(userId)` does in the example above, and it becomes part of the key. If you can't restructure, `'use cache: private'` allows request APIs, and in production it does not store results in a server cache that persists across requests ([docs](https://nextjs.org/docs/app/api-reference/directives/use-cache-private)). The documentation's own preferred pattern is to read the cookie outside and pass the value in.
+
+**Form 2: a shared cache you don't control.** A CDN or proxy stores one response and reuses it for many people. MDN's advice is to avoid storing personalised content in a shared cache ([Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control)). Two headers decide it: `Cache-Control: private` keeps a response out of shared caches, and `Vary` lists the request headers that change the answer, so `Vary: Cookie` makes the cache keep separate copies ([Vary](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Vary)). The failure is an agent adding `Cache-Control: public, s-maxage=60` to a route "for speed", and that route reads the session cookie. For anything personal, the safe default is `private, no-store`.
+
+## Layers
+
+Most requests pass through several caches, each with a different owner for invalidation.
+
+| Layer | Who clears it | Typical bug |
+|---|---|---|
+| Browser | You can't, only the TTL | User sees old data after you fixed it |
+| CDN | Purge call or TTL | Personal page stored for everyone |
+| Framework (`use cache`) | Tags and `cacheLife` | Tag typo, entry never refreshed |
+| In-process map | Restart | Different instances disagree |
+| Redis or similar | Your code | Forgotten delete on one write path |
+| Postgres page cache | Automatic | None, but it is why the second run of any query is faster |
+
+That last row matters for measuring. A query you run twice in a row is faster the second time because of the database's own cache. Compare a cold run with a cold run.
+
+Every extra layer multiplies the answer to "why is the user seeing this?". Add one at a time, and write down in the code which layer owns which entry.
+
+## Look at your own caching
+
+<Prompt title="Audit every cache">
+
+```text
+List every place this app stores an answer instead of computing it:
+fetch cache options, 'use cache', cacheTag/cacheLife, revalidate exports,
+Cache-Control headers, in-memory Maps, Redis, and any CDN config.
+
+For each, tell me in a table: what is cached, the key (and whether it
+includes the user or tenant when the data is personal), how long it can be
+stale, and exactly which code path invalidates it on write.
+
+Flag any entry where personal data could be stored under a key that does not
+include the user, any route with public or s-maxage that reads cookies or the
+session, and any cache with no invalidation on the write path.
+Report only. Change nothing.
+```
+
+</Prompt>
+
+<Checklist id="adv-data-caching" title="Check yourself">
+
+- For one cached item in my app I can finish "if it is N minutes old, then ...".
+- I checked whether an index would fix the slow thing before caching it.
+- I can explain why a stampede makes the database slower and what single flight changes.
+- Every cache of personal data in my app includes the user in its key, or sends `private`.
+- I know which call invalidates each cache on write, and a typo in a tag would be caught.
+- Checkout, permissions and stock decisions read the source of truth, not a cache.
+
+</Checklist>

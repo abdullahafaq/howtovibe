@@ -1,0 +1,181 @@
+---
+title: "Queues and background jobs"
+description: "How to move work out of the request safely: the outbox, visibility timeouts, poison messages, and the cron traps."
+sidebar:
+  order: 3
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="a job queue you can build on Postgres in one table, and a clear sense of when you shouldn't have one." time="About 45 minutes" need="Postgres, and the idempotency lesson read first" />
+
+The first background job in most apps is "send an email after checkout." It is also where most apps first lose data without noticing. Here is the code an agent writes:
+
+```ts
+const order = await createOrder(cart);     // 1. saved to the database
+await sendConfirmationEmail(order);          // 2. told the outside world
+```
+
+That is a **dual write**: two systems, no shared transaction. Whatever order you put them in, a crash between the two lines leaves them disagreeing.
+
+| Order of steps | Crash in the gap | Result |
+|---|---|---|
+| Save order, then send email | after save | A paid order and a customer who never heard back. Nothing records that an email is owed. |
+| Send email, then save order | after send | An email for an order that doesn't exist. |
+| Save, send, and retry on error | process dies, so nothing retries | Same as the first row. |
+
+Wrapping both in `try/catch` doesn't help, because the failure isn't an exception. The process simply stops existing.
+
+## The outbox: make it one write
+
+The fix is to stop doing two writes. Write the order and a row saying "an email is owed" in the **same database transaction**. A separate process reads those rows and does the sending. This is the transactional outbox pattern, described by Chris Richardson ([microservices.io](https://microservices.io/patterns/data/transactional-outbox.html)). Its guarantee is that the message exists if and only if the transaction committed. I checked that on Postgres 17: an order and an outbox row inserted in a transaction that then rolled back left 0 orders and 0 outbox rows.
+
+The pattern page is also honest about the cost: the relay can crash after sending but before recording that it sent, so the consumer sees some messages twice. **Delivery is at-least-once**, which is why the [idempotency lesson](/advanced/failure/idempotency/) comes first. A queue plus a non-idempotent handler is a machine for double emails.
+
+## One table is a queue
+
+You don't need a broker for most apps. A table and one clause are enough. The clause is `for update skip locked`: a worker locks the rows it picks, and other workers skip rows that are already locked instead of waiting ([PostgreSQL docs](https://www.postgresql.org/docs/17/sql-select.html)). The docs warn it gives an inconsistent view of the data, which is exactly what a queue wants.
+
+```sql
+create table jobs (
+  id bigint generated always as identity primary key,
+  payload jsonb not null,
+  state text not null default 'ready' check (state in ('ready','running','done','dead')),
+  attempts int not null default 0,
+  run_after timestamptz not null default now(),
+  locked_until timestamptz,
+  last_error text
+);
+create index jobs_ready on jobs (run_after) where state in ('ready','running');
+
+create function claim_jobs(n int, visibility_secs int, max_attempts int)
+returns setof jobs language sql as $$
+  with picked as (
+    select id from jobs
+    where (state = 'ready' and run_after <= now())
+       or (state = 'running' and locked_until < now())
+    order by run_after, id
+    limit n
+    for update skip locked
+  ),
+  claimed as (
+    update jobs j set
+      state = case when j.attempts >= max_attempts then 'dead' else 'running' end,
+      attempts = case when j.attempts >= max_attempts then j.attempts else j.attempts + 1 end,
+      locked_until = now() + make_interval(secs => visibility_secs)
+    from picked where j.id = picked.id
+    returning j.*
+  )
+  select * from claimed where state = 'running';
+$$;
+```
+
+Why does the claim matter this much? The version agents write first reads ready jobs, then marks them running in a second statement. Between those two statements another worker reads the same rows. With 4 workers and 200 jobs, that version processed **720 jobs for 200 real ones**, 3.6 times too many. The skip locked version processed exactly 200, and finished in 584 ms against 2045 ms (4 parallel connections, 10 ms of fake work per job, local Postgres 17).
+
+## The visibility timeout is the whole safety net
+
+Claiming a job doesn't remove it. It hides it until `locked_until`. If the worker finishes, it marks the job done. If the worker dies, nothing needs to happen: the time passes and the job becomes claimable again. SQS and pgmq work the same way, and the SQS docs say even the visibility timeout is no absolute guarantee against a message being delivered twice ([SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html)).
+
+I claimed a job with a 1 second timeout and never finished it. A second claim a moment later got nothing. After 1.1 seconds the same job came back with `attempts` at 2.
+
+Set the timeout longer than your slowest honest run. Too short, and a slow but healthy worker has its job handed to a second worker, so both run it. Too long, and a crash delays recovery by that long. If the work length varies, have the worker extend its own lease while it works. pgmq calls this `set_vt` ([pgmq docs](https://supabase.com/docs/guides/queues/pgmq)).
+
+## Poison messages
+
+A **poison message** is one that always fails: bad data, a deleted user, a bug. Without a limit it is retried forever and eats a worker slot each time. The loop below counts attempts, backs off, and the claim function above moves a job to `dead` once `attempts` reaches `max_attempts`. That is a **dead-letter queue**: the place failed messages go so a human can look, and so the rest keep flowing ([SQS DLQs](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html)).
+
+```ts title="worker.ts"
+export type Db = { query: (sql: string, params?: unknown[]) => Promise<{ rows: any[] }> };
+export type Job = { id: string; payload: Record<string, unknown>; attempts: number };
+
+export async function runWorker(db: Db, handle: (job: Job) => Promise<void>) {
+  for (;;) {
+    const { rows } = await db.query("select * from claim_jobs($1, $2, $3)", [5, 60, 3]);
+    if (rows.length === 0) return;
+    for (const job of rows as Job[]) {
+      try {
+        await handle(job);
+        await db.query("update jobs set state = 'done', locked_until = null where id = $1", [job.id]);
+      } catch (err) {
+        const backoffSecs = Math.min(300, 5 * 2 ** job.attempts);
+        await db.query(
+          "update jobs set state = 'ready', run_after = now() + make_interval(secs => $2), last_error = $3 where id = $1",
+          [job.id, backoffSecs, String(err)],
+        );
+      }
+    }
+  }
+}
+```
+
+I ran this with 3 workers on 50 jobs where 2 were poison. Result: 48 done, each handled once, 2 dead, with the error text kept on the row. A dead job that nobody looks at is a lost job, so alert on the count of `dead` rows. Don't dead-letter work whose order matters: the SQS docs warn against dead-letter queues on FIFO queues when order is the point, with a list of video edits as the example, because moving one aside changes the meaning of the rest.
+
+## Ordering is not free
+
+A queue with several workers gives you no order. Job 7 can finish before job 6. If "set status to active" and "set status to cancelled" are two jobs for one subscription, the wrong one can win. Your options, from cheapest: make jobs carry their target state and ignore stale ones (the version check in the idempotency lesson); process one entity's jobs in sequence by keying on the entity; or run one worker. Richardson's outbox page lists ordering as a requirement: messages for one aggregate must go out in the order the transactions ran, even across service instances ([microservices.io](https://microservices.io/patterns/data/transactional-outbox.html)).
+
+## pgmq, if you want it ready-made
+
+Supabase ships [pgmq](https://supabase.com/docs/guides/queues/pgmq), which is this design as an extension. `pgmq.send` inside your transaction gives you the outbox for free: I sent a message inside a rolled-back transaction and the queue stayed empty. `pgmq.read(queue, vt, qty)` claims with a timeout and bumps `read_ct`; `pgmq.archive` finishes a message. A read with a 1 second timeout that was never archived came back with `read_ct` 2. The dead-letter step is yours to write: I checked `read_ct` on each read, and my poison message was moved to a second queue when it reached 4.
+
+## Cron is a queue with a clock
+
+Scheduled jobs fail in their own ways.
+
+**Overlap.** pg_cron runs only one instance of each job at a time, and starts a late one when the first finishes ([pg_cron](https://github.com/citusdata/pg_cron)). That protects a SQL job. It doesn't protect you if the job just fires an HTTP call to a function and returns, because the function can still run twice at once. Treat every scheduled task as something that can overlap and make it safe with the claim pattern above.
+
+**Missed runs.** A job written as "handle what happened in the last minute" silently skips a minute whenever one run is late or missing. Write it as "handle everything that is due":
+
+```sql
+update offers set status = 'expired'
+where status = 'open' and expires_at <= now();
+```
+
+Run it ten times or skip ten runs, and the end state is the same.
+
+**Time zones.** pg_cron schedules in GMT unless you set `cron.timezone` ([pg_cron](https://github.com/citusdata/pg_cron)). Local time is worse than it looks. On Postgres 17 with `America/New_York`, 02:30 on 8 March 2026 doesn't exist: local time goes from 01:30 to 03:30. On 1 November 2026, 01:30 happens twice, at two different UTC instants. A "once a day at 1:30" job in local time fires twice or not at all on those days. Schedule in UTC, and convert at the edge.
+
+## When not to have a queue
+
+| Situation | Better than a queue |
+|---|---|
+| The user is waiting for the result anyway | Do it in the request, with a timeout |
+| It must succeed or fail with the request (charging a card, taking stock) | One transaction |
+| Fewer than a few jobs a minute, and losing one is fine | A cron job that scans for unfinished work |
+| You'd add Redis or SQS only for this one thing | A table in the database you already run |
+
+A queue adds a place work can pile up, fail silently, or run twice. The next lesson, [overload](/advanced/failure/overload/), is about the first of those.
+
+## Where agents go wrong
+
+They send the email inline and add `try/catch`. They write the two-statement claim. They retry forever with no cap. They give the handler no idempotency, then double their workers. And they report "queue added" without ever killing a worker mid-job, which is the only test that matters.
+
+## Try it on your code
+
+<Prompt title="Audit your background work">
+
+```text
+Find every place this repo does a database write and then calls an outside system
+(email, payment provider, webhook, storage, another API) in the same code path.
+For each: what is lost if the process dies between the two steps? Then check every
+scheduled job and background worker for these four things: can two copies run at
+once, is the handler idempotent, is there a retry cap with somewhere for failures
+to go, and is the schedule in UTC. Output a table. Then fix the worst dual write
+with an outbox row written in the same transaction, and write a test that throws
+after the database write and proves the work is still owed.
+```
+
+</Prompt>
+
+<Checklist id="adv-failure-queues-and-jobs" title="Check yourself">
+
+- You can draw the crash timeline for "save, then send" and say what the outbox changes.
+- You know why a claim needs `for update skip locked` and what goes wrong with a read then an update.
+- Your visibility timeout is longer than your slowest honest job, and you know what happens if it isn't.
+- Failed jobs stop at a cap and land somewhere you will notice.
+- No scheduled job depends on local time or on running exactly once per tick.
+- You have killed a worker mid-job at least once to see the job come back.
+
+</Checklist>

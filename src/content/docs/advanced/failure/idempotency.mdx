@@ -1,0 +1,197 @@
+---
+title: "Idempotency"
+description: "Networks deliver things twice. You can't stop that, so make the second delivery harmless."
+sidebar:
+  order: 2
+---
+
+import Glance from "../../../../components/Glance.astro";
+import Prompt from "../../../../components/Prompt.astro";
+import Compare from "../../../../components/Compare.astro";
+import Bad from "../../../../components/Bad.astro";
+import Good from "../../../../components/Good.astro";
+import Checklist from "../../../../components/Checklist.astro";
+
+<Glance outcome="a duplicate-proof endpoint, with a Postgres version that held up against 20 identical requests sent at once." time="About 30 minutes" need="Postgres, and the retry lesson read first" />
+
+A customer taps "Pay". The spinner hangs, the phone drops off wifi, they tap again. Two requests reach your server. Which one was the real one? You can't tell, and neither can they.
+
+The usual answer is "make the network reliable." It can't be done. A sender that gets no reply doesn't know if the message was lost on the way there or the answer was lost on the way back, so the only safe options are to send nothing or to send again. Everyone sends again, which is why [retries](/advanced/failure/timeouts-and-retries/) exist. So **exactly-once delivery doesn't exist, and exactly-once effects can**. The trick is to make doing the same thing twice leave the world the same as doing it once. That property is called **idempotency**.
+
+## What is naturally safe
+
+Some operations are already idempotent. "Set the order status to shipped" run twice leaves it shipped. "Delete invoice 7" run twice leaves it deleted. "Add a row" and "add 10 to the balance" are not: each run changes the result.
+
+So the job is mostly about the second group: creating things, charging, sending, incrementing. Two tools cover nearly everything.
+
+**A natural key** is an identifier that already exists in the data and that the database refuses to accept twice. A webhook from a payment provider carries the provider's payment id. Put a unique constraint on it and the second insert fails by itself. If your rule can be phrased that way, stop here. It is the cheapest and hardest to forget, for the same reason a constraint beats a check in the [race conditions](/advanced/data/race-conditions/) lesson.
+
+**An idempotency key** is for when no natural key exists, such as "create an order" from a checkout button. The client makes a random value once per user intent and sends it with every attempt of that intent, usually in an `Idempotency-Key` header. The server remembers the key together with the result, and answers a repeat with the saved result instead of doing the work again. Stripe documents this for its API, and keeps keys for at least 24 hours ([Stripe](https://docs.stripe.com/api/idempotent_requests)). There is also an IETF draft that standardises the header ([draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)).
+
+## The version that looks right
+
+An agent asked for "idempotent order creation" will write this: look up the key, return the saved response if found, otherwise do the work and save the key.
+
+<Compare>
+<Bad title="Check, then act">
+
+```sql
+select * into k from idempotency_keys where key = p_key;
+if found then return k.response; end if;
+
+-- ...create the order, call the provider...
+
+insert into idempotency_keys (key, response) values (p_key, result);
+```
+
+Two requests with the same key both see "not found", both create an order, and one of the key inserts loses.
+
+</Bad>
+<Good title="Claim the key first">
+
+```sql
+insert into idempotency_keys (user_id, key, request_hash)
+values (p_user, p_key, p_hash)
+on conflict (user_id, key) do nothing;
+
+if not found then
+  -- someone else owns this key; read their result
+end if;
+```
+
+The unique index decides who is first. Everyone else waits for that answer.
+
+</Good>
+</Compare>
+
+This is the same shape as every bug in the race conditions lesson. I ran the left version with 20 connections sending the same key at once on Postgres 17, with a 50 ms step standing in for a payment call: **20 orders were created**, with 20 different responses. The idempotency table existed and the endpoint was still not idempotent.
+
+## A version that survives
+
+Two tables, and one function so the key and the order commit together or not at all.
+
+```sql title="supabase/migrations/..._idempotent_orders.sql"
+create table idempotency_keys (
+  user_id      uuid not null,
+  key          text not null check (length(key) <= 255),
+  request_hash text not null,
+  response     jsonb,
+  created_at   timestamptz not null default now(),
+  primary key (user_id, key)
+);
+
+create function place_order(p_user uuid, p_key text, p_hash text, p_amount int)
+returns jsonb language plpgsql as $$
+declare
+  k idempotency_keys;
+  new_order orders;
+  result jsonb;
+begin
+  insert into idempotency_keys (user_id, key, request_hash)
+  values (p_user, p_key, p_hash)
+  on conflict (user_id, key) do nothing;
+
+  if not found then
+    -- Another request owns this key and has finished by the time we get here.
+    select * into k from idempotency_keys where user_id = p_user and key = p_key;
+    if k.request_hash <> p_hash then
+      raise exception 'idempotency key reused with different request' using errcode = 'P0422';
+    end if;
+    return k.response;
+  end if;
+
+  insert into orders (user_id, amount_cents) values (p_user, p_amount)
+  returning * into new_order;
+  result := jsonb_build_object('order_id', new_order.id, 'amount_cents', new_order.amount_cents);
+  update idempotency_keys set response = result where user_id = p_user and key = p_key;
+  return result;
+end $$;
+```
+
+The mechanism is the part worth understanding. When two transactions insert the same primary key, the second one **waits** until the first commits or rolls back. If the first commits, the second's `on conflict do nothing` sees the row and reports zero rows. If the first rolls back, the second goes ahead as the winner. So the unique index acts as the lock, and nobody wrote any locking code. The waiting request then reads a response that is already saved, because the order and the response were written in the first transaction.
+
+Result on 20 connections sending the same key at once: **1 order, 1 distinct response, 0 errors**. Reusing that key with a different amount raised the `P0422` error, which is the fingerprint check the IETF draft describes ([draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)). Without it, a client bug that reuses a key for a different cart silently gets the old order back.
+
+The key is scoped to `user_id`, so one customer can't read another's saved response by guessing keys. The route handler is thin. PostgREST passes the Postgres error code through as `error.code` ([PostgREST](https://docs.postgrest.org/en/stable/references/errors.html)):
+
+```ts title="app/api/orders/route.ts"
+export async function POST(request: Request) {
+  const key = request.headers.get("Idempotency-Key");
+  if (!key || key.length > 255) {
+    return Response.json({ error: "Idempotency-Key header required" }, { status: 400 });
+  }
+
+  const body = await request.json();
+  const userId = String(body.userId); // in real code: from the session, never the body
+  const amountCents = Number(body.amountCents);
+  const hash = createHash("sha256").update(JSON.stringify({ amountCents })).digest("hex");
+
+  const { data, error } = await db.rpc("place_order", {
+    p_user: userId, p_key: key, p_hash: hash, p_amount: amountCents,
+  });
+
+  if (error?.code === "P0422") {
+    return Response.json({ error: "Key was used with a different request" }, { status: 422 });
+  }
+  if (error) return Response.json({ error: "Try again" }, { status: 500 });
+  return Response.json(data);
+}
+```
+
+Two choices in there are deliberate. Errors roll everything back, key included, so a retry after a failure runs again from scratch. Stripe's v1 API instead saves even 500 responses against the key; either is defensible, but pick on purpose. And the keys table needs a cleanup job that deletes rows older than your expiry window, 24 hours is the common choice ([Brandur](https://brandur.org/idempotency-keys)), or it grows forever.
+
+## When the work leaves your database
+
+The function above is only correct because everything it touches sits in one transaction. The moment a step calls a payment provider or sends an email, a crash can land between "provider charged" and "we saved that". Brandur's write-up of this problem splits the request into steps, records which step finished in the key row, and resumes from there, and says to avoid the whole machinery if a single local transaction is enough ([Brandur](https://brandur.org/idempotency-keys)). Take that advice. If you must call out, pass your own key through to a provider that supports one, and never hold a transaction open across the call ([transactions and locks](/advanced/data/transactions-and-locks/)).
+
+## Webhooks arrive twice, and in the wrong order
+
+Providers retry. Stripe retries failed webhook deliveries for up to three days in live mode, and states it doesn't guarantee delivery in the order events were created ([Stripe](https://docs.stripe.com/webhooks)). Two rules follow. Record event ids and skip ones you've seen. And never let an old event overwrite newer state.
+
+```sql
+create function handle_webhook(p_event text, p_sub text, p_status text, p_version int)
+returns text language plpgsql as $$
+begin
+  insert into webhook_events (event_id) values (p_event) on conflict do nothing;
+  if not found then return 'duplicate'; end if;
+
+  insert into subscriptions (id, status, version) values (p_sub, p_status, p_version)
+  on conflict (id) do update set status = excluded.status, version = excluded.version
+    where subscriptions.version < excluded.version;
+  if not found then return 'stale'; end if;
+  return 'applied';
+end $$;
+```
+
+I delivered version 3, then 1, then 2, then 3 again: `applied`, `stale`, `stale`, `duplicate`, and the row ended at version 3. Stripe tells you not to rely on order, not to use the `created` time to order events (distinct events can share a second), and to retrieve the current objects from its API when you need them ([Stripe](https://docs.stripe.com/webhooks)). If your provider gives no version, do the same: treat the event as "something changed" and read the truth.
+
+## Where agents go wrong
+
+They write the check-then-act version above, they put the key check in application code outside the transaction, they skip the payload fingerprint, and they dedupe webhooks by `created` time. The tests pass because every test sends one request at a time.
+
+## Try it on your code
+
+<Prompt title="Find non-idempotent endpoints">
+
+```text
+List every endpoint, webhook handler and background job in this repo that creates
+a row, charges money, sends a message or increments a number. For each one, say:
+1. What happens if the same request arrives twice, one second apart?
+2. What happens if it arrives twice at the same instant?
+3. Is there a unique constraint or idempotency key that makes the second one harmless?
+Do not change anything yet. Give me a table, then propose the smallest fix for the
+worst one, with a test that fires 20 identical requests with Promise.all and
+expects exactly one effect.
+```
+
+</Prompt>
+
+<Checklist id="adv-failure-idempotency" title="Check yourself">
+
+- You can explain why "look up the key, then insert" lets two requests through, and what makes "insert the key first" safe.
+- Every webhook handler you own records event ids and ignores older state.
+- Reusing a key with a different payload returns an error instead of the old result.
+- Idempotency keys have an expiry and a cleanup job.
+- One of your endpoints has a test that sends 20 identical requests at once.
+
+</Checklist>
