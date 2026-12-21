@@ -138,7 +138,7 @@ Each `.env.local` kept the main checkout's other lines, such as `SUPABASE_URL`, 
 
 ## Split work so it does not collide
 
-Nicholas Carlini's sixteen-agent compiler run is the best public account of what decomposition needs. When there were hundreds of independent failing tests, parallelism was trivial: each agent took a different failing test. When the job became compiling the Linux kernel, one giant task, every agent hit the same bug and overwrote the others' fixes. His fix was to use GCC as a known-good oracle, compiling most files with GCC and a random few with the agents' compiler, so each agent could chase a different failure. Agents claimed work by writing a lock file to `current_tasks/` in git, so a second claim on the same task failed and forced a different choice ([source](https://www.anthropic.com/research/building-c-compiler)).
+Nicholas Carlini's sixteen-agent compiler run is the best public account of what decomposition needs. When there were hundreds of independent failing tests, parallelism was trivial: each agent took a different failing test. When the job became compiling the Linux kernel, one giant task, every agent hit the same bug and overwrote the others' fixes. The fix was to use GCC as a known-good oracle, compiling most files with GCC and a random few with the agents' compiler, so each agent could chase a different failure. Agents claimed work by writing a lock file to `current_tasks/` in git, so a second claim on the same task failed and forced a different choice ([source](https://www.anthropic.com/research/building-c-compiler)).
 
 Applied to a normal app:
 

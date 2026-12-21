@@ -107,7 +107,7 @@ An agent is useful in an incident for the same reasons it is dangerous: it is fa
 
 After the incident, write it up within two days. Google's guidance is that a good postmortem is blameless: it focuses on the contributing causes without indicting a person, assuming everyone acted sensibly with what they knew ([SRE book](https://sre.google/sre-book/postmortem-culture/)).
 
-Richard Cook's short paper "How Complex Systems Fail" explains why this is more than politeness ([paper](https://how.complexsystems.fail/)). He argues that overt failure needs several small faults to line up, each necessary and none sufficient, so there is no single root cause. Looking for one reflects a social need to blame something, not a technical understanding. Systems also run in a degraded state all the time, and hindsight makes the signals look obvious after the fact. Practical consequences for you:
+Richard Cook's short paper "How Complex Systems Fail" explains why this is more than politeness ([paper](https://how.complexsystems.fail/)). Cook argues that overt failure needs several small faults to line up, each necessary and none sufficient, so there is no single root cause. Looking for one reflects a social need to blame something, not a technical understanding. Systems also run in a degraded state all the time, and hindsight makes the signals look obvious after the fact. Practical consequences for you:
 
 - The headline of the postmortem is a list of **contributing factors**. If your document says "root cause: developer forgot X", you stopped early. Ask why the system let X through.
 - Ask what made the choice reasonable at the time. If someone did something odd, the system made it easy.

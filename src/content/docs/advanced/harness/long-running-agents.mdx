@@ -68,7 +68,7 @@ The **initialiser** writes three things: an `init.sh` that starts the app, a pro
 
 ## A loop that does not take your word
 
-Nicholas Carlini's compiler project used the smallest loop: start a session, let it finish, start another. He ran it in containers and warned to do the same, because the loop used a flag that skips permission prompts. In one run the agent killed its own shell with `pkill -9 bash` and ended the loop ([source](https://www.anthropic.com/research/building-c-compiler)).
+Nicholas Carlini's compiler project used the smallest loop: start a session, let it finish, start another. They ran it in containers and warned to do the same, because the loop used a flag that skips permission prompts. In one run the agent killed its own shell with `pkill -9 bash` and ended the loop ([source](https://www.anthropic.com/research/building-c-compiler)).
 
 Mine adds limits and a referee. The agent says `"passes": true`. The script does not believe it, and re-runs each feature's own `verify` command.
 

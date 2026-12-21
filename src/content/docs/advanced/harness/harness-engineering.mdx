@@ -32,7 +32,7 @@ Every later lesson in this chapter is one row of this table. This one is about t
 
 ## Guides and sensors
 
-Böckeler splits controls by timing. A **guide** acts before the agent does, to make the right result more likely: your rules file, a skill, a code template. A **sensor** acts after, and lets the agent notice and fix its own mistake: a test, a type checker, a reviewer. She says a harness with only sensors repeats the same mistakes, and one with only guides never learns whether its rules worked ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)).
+Böckeler splits controls by timing. A **guide** acts before the agent does, to make the right result more likely: your rules file, a skill, a code template. A **sensor** acts after, and lets the agent notice and fix its own mistake: a test, a type checker, a reviewer. They say a harness with only sensors repeats the same mistakes, and one with only guides never learns whether its rules worked ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)).
 
 The second split is by how the control runs. A **computational** control is ordinary code: deterministic, finished in milliseconds or seconds. An **inferential** control is another model call: slower, costlier, and not always the same twice.
 
@@ -59,7 +59,7 @@ Nothing here is the model being stupid. The fix on Wednesday was a request. Requ
 
 ## The ladder of fixes
 
-Mitchell Hashimoto describes the habit: whenever an agent makes a mistake, take the time to engineer a fix so it never makes that mistake again. He names two forms, a line in `AGENTS.md` and a real programmed tool, such as a script that takes screenshots or runs filtered tests ([source](https://mitchellh.com/writing/my-ai-adoption-journey)). OpenAI's Codex team describes the same loop and adds a rule for it: when documentation falls short, promote the rule into code ([source](https://openai.com/index/harness-engineering/)).
+Mitchell Hashimoto describes the habit: whenever an agent makes a mistake, take the time to engineer a fix so it never makes that mistake again. They name two forms, a line in `AGENTS.md` and a real programmed tool, such as a script that takes screenshots or runs filtered tests ([source](https://mitchellh.com/writing/my-ai-adoption-journey)). OpenAI's Codex team describes the same loop and adds a rule for it: when documentation falls short, promote the rule into code ([source](https://openai.com/index/harness-engineering/)).
 
 That gives you a ladder. Go as high as you can afford.
 
