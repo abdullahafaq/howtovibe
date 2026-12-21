@@ -2,6 +2,12 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.7.0 (unreleased)
+
+- New chapter, Level up: an advanced tutorial that adds a waitlist to StudyBuddy in ten steps and a bonus. It covers design docs, agent guard rails, race conditions, live migrations, background jobs, browser tests, query plans, gradual rollouts, incidents, and AI search with evals.
+- The tutorial's sign-in step uses `config.jsonc`, which the current Supabase CLI creates, and still explains `config.toml` for older projects.
+- Six new glossary terms, and links to Level up from the home page, Welcome and the end of the tutorial.
+
 ## 0.6.4 (2026-12-21)
 
 - Tutorial step 6 installs `server-only`, which its prompt imports, so the build no longer fails.

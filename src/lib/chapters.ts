@@ -19,6 +19,7 @@ export const chapters: Chapter[] = [
   { dir: "ship", label: "Ship it", short: "Ship", icon: "rocket", hue: "ship", blurb: "Put it online with Vercel, Cloudflare and Supabase." },
   { dir: "after-launch", label: "After launch", short: "Run", icon: "activity", hue: "after", blurb: "Monitoring, backups, costs and updates once people use it." },
   { dir: "tutorial", label: "Build one app", short: "Build", icon: "hammer", hue: "tutorial", blurb: "Make StudyBuddy from idea to live site, step by step." },
+  { dir: "advanced", label: "Level up", short: "Level up", icon: "mountain", hue: "advanced", blurb: "Take StudyBuddy from a live app to a product you can run, the way engineers do." },
   { dir: "toolkit", label: "The toolkit", short: "Toolkit", icon: "wrench", hue: "toolkit", blurb: "specstarter, groundwork and vibepatrol." },
   { dir: "reference", label: "Reference", short: "Reference", icon: "book-open", hue: "reference", blurb: "Glossary, cheatsheet, FAQ and further reading." },
 ];

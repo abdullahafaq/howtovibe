@@ -1,0 +1,215 @@
+---
+title: "Step 2: put up guard rails for your agent"
+description: "Block the dangerous commands, make checks run by themselves, and work on two things at once safely."
+sidebar:
+  order: 2
+---
+
+import { Steps, Tabs, TabItem } from "@astrojs/starlight/components";
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+
+<Glance outcome="an agent that can't touch production, checks its own work before it stops, and can run beside a second one." time="About 2 hours" need="step 1, and jq installed" install="jq, a small tool that reads JSON (brew install jq, or sudo apt install jq)" />
+
+From here on, mistakes cost more. You have a live database with real people in it. A line in `AGENTS.md` that says "never touch production" is a request. This step turns the important requests into walls.
+
+Birgitta Böckeler describes two kinds of control: **guides**, which steer the agent before it acts (your rules file, your docs), and **sensors**, which check the work after (tests, linters, reviewers) ([source](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html)). You have guides already. Now you add one wall and a few sensors.
+
+## A wall: block the dangerous commands
+
+A **hook** is a script your tool runs at a set moment. This one runs before every terminal command and can say no.
+
+<Steps>
+
+1. **Write the script.**
+
+   ```bash title="scripts/agent-guard.sh"
+   #!/bin/bash
+   # Stops the agent touching the live database or rewriting shared history.
+   command=$(jq -er '.tool_input.command // ""') || { echo "Blocked: could not read the command" >&2; exit 2; }
+
+   if echo "$command" | grep -Eq 'supabase .*--remote|git push .*(--force|-f)( |$)|drop (table|schema)'; then
+     echo "Blocked by scripts/agent-guard.sh: ask the human to run this one." >&2
+     exit 2
+   fi
+   ```
+
+   Exit code 2 means "block it", and the message goes back to the agent so it knows why. If the script can't read its input, it blocks. A guard that fails open is not a guard.
+
+2. **Make it executable and test it by hand.** Never trust a wall you haven't pushed.
+
+   ```bash
+   chmod +x scripts/agent-guard.sh
+   echo '{"tool_input":{"command":"npx supabase db push --remote"}}' | scripts/agent-guard.sh; echo "exit $?"
+   echo '{"tool_input":{"command":"npm test"}}' | scripts/agent-guard.sh; echo "exit $?"
+   ```
+
+   You should see `exit 2` and then `exit 0`.
+
+3. **Plug it in.**
+
+   <Tabs>
+   <TabItem label="Claude Code">
+
+   ```json title=".claude/settings.json"
+   {
+     "hooks": {
+       "PreToolUse": [
+         {
+           "matcher": "Bash",
+           "hooks": [
+             { "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/agent-guard.sh" }
+           ]
+         }
+       ]
+     }
+   }
+   ```
+
+   Type `/hooks` to see that it loaded. Docs: [Claude Code hooks](https://code.claude.com/docs/en/hooks-guide).
+
+   </TabItem>
+   <TabItem label="Codex">
+
+   ```toml title=".codex/config.toml"
+   [[hooks.PreToolUse]]
+   matcher = "^Bash$"
+   [[hooks.PreToolUse.hooks]]
+   type = "command"
+   command = '"$(git rev-parse --show-toplevel)/scripts/agent-guard.sh"'
+   ```
+
+   Codex asks you to trust a new hook before it runs. Type `/hooks` to do that. Docs: [Codex hooks](https://learn.chatgpt.com/docs/hooks).
+
+   </TabItem>
+   <TabItem label="Other agents">
+
+   Look for "hooks" or "command rules" in your tool's docs. If it has neither, take the power away instead: don't run `supabase link` on the machine the agent uses, so there is no live project to reach.
+
+   </TabItem>
+   </Tabs>
+
+4. **Ask the agent to break it.** Say: "Run `npx supabase db push --remote --dry-run`." It should be refused and tell you so.
+
+</Steps>
+
+:::caution[This stops accidents, not attackers]
+An agent could still write a script that runs the command. The real protection is that the live database password isn't on this machine at all. Step 9 moves it into GitHub, where only CI can use it.
+:::
+
+## A sensor: one command that says "it's fine"
+
+If checking takes five commands, the agent will run three of them. Give it one.
+
+```json title="package.json (scripts)"
+{
+  "check": "npm run lint && npm run typecheck && npm test && npx supabase test db"
+}
+```
+
+Then put one line in `AGENTS.md`:
+
+```md
+Before you say a task is done, run `npm run check` and paste the last lines of its output.
+If it fails, fix the cause. Never delete, skip or loosen a test to make it pass.
+```
+
+Asking for the output matters. "All tests pass" is easy to write. The real output is hard to make up, and you can check it at a glance.
+
+## A map, not a manual
+
+OpenAI's team ships a large product written by Codex, and keeps its `AGENTS.md` to about 100 lines. The file points to a `docs/` folder where the detail lives. They tried one giant file first, and it failed ([source](https://openai.com/index/harness-engineering/)).
+
+Yours needs two new lines, not two new pages:
+
+```md
+- Waitlist design and states: docs/design/waitlist.md. Read it before touching bookings.
+- Decisions we made on purpose: docs/architecture/adr/. Don't reverse one without asking.
+```
+
+**The habit that compounds:** when the agent makes a mistake, don't only fix the code. Ask which of these would have prevented it, and add the cheapest one:
+
+| The mistake | The fix that lasts |
+|---|---|
+| Used `getSession()` on the server again | A lint rule that bans it in `src/server/` |
+| Forgot to filter out held bookings | A database view called `real_bookings` |
+| Edited an old migration | A CI check that fails if an existing migration file changes |
+| Wrote a test that can't fail | A rule: show the test failing first |
+
+A lint rule beats a sentence in `AGENTS.md`, because the agent can't skim past it.
+
+## Two things at once, without a mess
+
+A **worktree** is a second folder with its own branch of the same repo. One agent can work on the emails while another works on the page, and neither trips over the other's files.
+
+<Tabs>
+<TabItem label="Claude Code">
+
+```bash
+claude --worktree waitlist-page
+```
+
+It makes the folder in `.claude/worktrees/` and the branch for you. Add that folder to `.gitignore`.
+
+</TabItem>
+<TabItem label="Codex">
+
+```bash
+codex --worktree
+```
+
+</TabItem>
+<TabItem label="Plain git">
+
+```bash
+git worktree add -b waitlist-page ../studybuddy-page
+cd ../studybuddy-page
+npm install
+```
+
+When the branch is merged: `git worktree remove ../studybuddy-page`.
+
+</TabItem>
+</Tabs>
+
+Three things catch people out:
+
+- **`.env.local` isn't copied**, because git ignores it. Claude Code and Codex both read a `.worktreeinclude` file that lists ignored files to copy. Put `.env.local` in it.
+- **Both copies want port 3000.** Start the second with `npm run dev -- --port 3001`.
+- **Both copies share one local database.** If two agents write migrations at the same time, they break each other. Only one worktree touches `supabase/` at a time.
+
+Addy Osmani makes the honest point: running more agents doesn't make more of you. Starting work is cheap. Checking it and finishing it is not ([source](https://addyosmani.com/blog/orchestration-tax/)). Two is plenty for this tutorial.
+
+## A reviewer who didn't write it
+
+Agents are kind to their own work. Anthropic found that when asked to grade what they made, models praise it even when it is mediocre, and that a separate, deliberately strict reviewer works better than self-criticism ([source](https://www.anthropic.com/research/harness-design-long-running-apps)).
+
+Save this as a file so you never retype it:
+
+```md title="docs/playbooks/review.md"
+# Review a change
+
+You did not write this code. Run `git diff main...HEAD` and read all of it.
+
+Check, in this order:
+1. Does it do what the task asked, and nothing else?
+2. What happens if two people do this at the same time?
+3. What happens if it stops halfway?
+4. Can a student see or change something that isn't theirs?
+5. Would each new test fail if the code were wrong? Break the code and see.
+
+Report only problems you can describe as a sequence of events with a bad ending.
+Give file and line. If there are none, say "no blocking problems" and stop.
+```
+
+Use it in a new session before every pull request: "Follow docs/playbooks/review.md for this branch."
+
+<Checklist id="advanced-guards" title="Done when">
+
+- `scripts/agent-guard.sh` returns exit code 2 for a live database push, tested by hand and by the agent.
+- `npm run check` runs lint, types, tests and database tests, and `AGENTS.md` says to paste its output.
+- `AGENTS.md` is still short, and points at the design doc and the ADR folder.
+- You have opened and removed one worktree.
+- `docs/playbooks/review.md` exists and you have used it once in a fresh session.
+
+</Checklist>

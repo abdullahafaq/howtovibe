@@ -72,6 +72,7 @@ const routes = [
   { title: "I've already built something", text: "Check it for the ten common leaks before someone else finds them.", href: "security/the-big-ten/", icon: "shield-alert" },
   { title: "I learn by doing", text: "Build StudyBuddy, a real app with accounts and a database.", href: "tutorial/overview/", icon: "hammer" },
   { title: "I'm about to launch", text: "Go through the launch checklist and tick things off.", href: "after-launch/launch-checklist/", icon: "list-checks" },
+  { title: "I've shipped one, what's next?", text: "Level up: races, background jobs, safe rollouts and a fire drill.", href: "advanced/overview/", icon: "mountain" },
 ];
 ---
 <!doctype html>
@@ -137,6 +138,7 @@ const routes = [
             <div class="top__panel">
               <a href={to("start/welcome/")}>Course</a>
               <a href={to("tutorial/overview/")}>Tutorial</a>
+              <a href={to("advanced/overview/")}>Level up</a>
               <a href={to("extend/overview/")}>Skills and MCP</a>
               <a href={to("toolkit/overview/")}>Toolkit</a>
               <a class="top__panel-xs" href="https://github.com/abdullahafaq/howtovibe">GitHub</a>
@@ -470,6 +472,7 @@ tests/</pre>
             <div>
               <p class="foot__h">Build</p>
               <a href={to("tutorial/overview/")}>StudyBuddy tutorial</a>
+              <a href={to("advanced/overview/")}>Level up (advanced)</a>
               <a href={to("agents/pick-your-tools/")}>Pick your agent</a>
               <a href={to("agents/how-engineers-work/")}>How engineers work</a>
               <a href={to("after-launch/launch-checklist/")}>Launch checklist</a>

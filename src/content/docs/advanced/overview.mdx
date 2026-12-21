@@ -1,0 +1,91 @@
+---
+title: "Level up: run StudyBuddy like an engineer"
+description: "Ten steps that take a live beginner app to one you can change, scale and fix without fear."
+sidebar:
+  order: 0
+---
+
+import Glance from "../../../components/Glance.astro";
+import Checklist from "../../../components/Checklist.astro";
+import Flow from "../../../components/Flow.astro";
+
+<Glance outcome="a StudyBuddy that survives rushes, crashes, bad deploys and your own mistakes, and the habits that made it so." time="10 steps, about three weeks of evenings" need="the StudyBuddy you built in the first tutorial, or your own live app on Next.js and Supabase" />
+
+You shipped an app. This tutorial is about the part after that: changing it while people use it, proving it works when a hundred of them click at once, and finding out it broke before they tell you.
+
+You do it by building one hard feature on StudyBuddy, the **waitlist**. A pod is full, so you join the queue. Someone cancels, and the pod is held for you for 30 minutes while you decide. If you don't answer, it goes to the next person.
+
+That sounds small. It needs a queue that can't be cheated, work that happens when nobody is on the site, emails that send exactly when they should, and a change to a live table full of real bookings. That is why it's the feature.
+
+## What changes at this level
+
+| | First tutorial | This one |
+|---|---|---|
+| The question | Does it work? | Does it still work when two things happen at once, or half of it fails? |
+| Before coding | A spec | A design doc that says what you rejected and why |
+| Checking | You click around | Tests that attack the app, run on every push |
+| Changing the database | `db reset` | Steps that never lock out a live user |
+| Shipping | Merge and hope | Behind a switch, to 10% first, with a way back |
+| When it breaks | Someone messages you | An alert, a rollback, a written lesson |
+| Your agent | You watch it | It has guard rails and checks its own work |
+
+You don't write more code by hand here. You make more decisions, and you build the checks that let an agent work without you watching every line. Mitchell Hashimoto calls this engineering the harness: each time the agent gets something wrong, you change the setup so it can't happen again ([source](https://mitchellh.com/writing/my-ai-adoption-journey)).
+
+## The ten steps
+
+<Flow
+  label="The ten Level up steps"
+  items={[
+    { icon: "pencil-ruler", label: "1. Design doc", note: "Decide, and write down why", href: "/advanced/01-design-doc/" },
+    { icon: "shield-check", label: "2. Guard rails", note: "Hooks, worktrees, a reviewer", href: "/advanced/02-guard-rails/" },
+    { icon: "swords", label: "3. Races", note: "Break your own app", href: "/advanced/03-races/" },
+    { icon: "database", label: "4. Live migrations", note: "Change tables in use", href: "/advanced/04-live-migrations/" },
+    { icon: "list-ordered", label: "5. The waitlist", note: "States and transactions", href: "/advanced/05-waitlist/" },
+    { icon: "timer", label: "6. Background jobs", note: "Queues, cron, retries", href: "/advanced/06-background-jobs/" },
+    { icon: "drama", label: "7. Browser tests", note: "Two students at once", href: "/advanced/07-browser-tests/" },
+    { icon: "gauge", label: "8. Speed", note: "Half a million bookings", href: "/advanced/08-speed/" },
+    { icon: "toggle-right", label: "9. Roll out", note: "Flags, CI, rollback", href: "/advanced/09-roll-out/" },
+    { icon: "siren", label: "10. Run it", note: "Alerts and a fire drill", href: "/advanced/10-run-it/" },
+  ]}
+/>
+
+| Step | You learn | Roughly |
+|---|---|---|
+| [1. Design doc](/advanced/01-design-doc/) | Trade-offs, non-goals, decision records | 2 hours |
+| [2. Guard rails](/advanced/02-guard-rails/) | Hooks, worktrees, separate reviewers | 2 hours |
+| [3. Races](/advanced/03-races/) | Concurrency, row locks, tests that attack | 2 hours |
+| [4. Live migrations](/advanced/04-live-migrations/) | Expand and contract, lock timeouts | 2 hours |
+| [5. The waitlist](/advanced/05-waitlist/) | State machines, transactions, `skip locked` | 4 hours |
+| [6. Background jobs](/advanced/06-background-jobs/) | Queues, cron, retries, idempotency | 4 hours |
+| [7. Browser tests](/advanced/07-browser-tests/) | Playwright, two users in one test | 3 hours |
+| [8. Speed](/advanced/08-speed/) | Reading query plans, indexes, load tests | 2 hours |
+| [9. Roll out](/advanced/09-roll-out/) | Feature flags, migrations in CI, rollback | 3 hours |
+| [10. Run it](/advanced/10-run-it/) | Targets, alerts, incidents, postmortems | 2 hours |
+| [Bonus: AI search](/advanced/11-ai-search/) | Structured output, evals | 3 hours |
+
+Go in order. Step 3 fixes a real bug in the app you already have live, so if you only do one, do that one.
+
+## Is it for you yet?
+
+Come back later if any of these is still shaky. There is no rush.
+
+<Checklist id="advanced-overview" title="Ready to start">
+
+- StudyBuddy (or your own app) is live and you can explain what each table is for.
+- You read a diff before every commit, without being reminded.
+- `npx supabase db reset` and `npx supabase test db` both work on your machine.
+- CI runs on every pull request, and you have fixed it at least once when it went red.
+- You can say in one line what Row Level Security does.
+
+</Checklist>
+
+:::note[Using your own app?]
+Swap the waitlist for your own hard feature: anything with a limited resource, a deadline or an email. The steps are the same. Keep the SQL here open as the example your agent copies the shape of.
+:::
+
+## How to work through it
+
+- **One branch and one pull request per step**, as before.
+- **Read the SQL.** It is the part that has to be right. Ask your agent to explain any line you can't.
+- **Do the "break it" parts.** Watching the failure is what makes the fix stick.
+- **Write down what surprised you** in `docs/HANDBOOK.md`. That note is for you in six months.

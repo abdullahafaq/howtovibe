@@ -8,7 +8,7 @@ export const SITE = "https://howtovibe.iabd.dev";
 /** The day this build ran, shown as "Course last updated". */
 export const UPDATED = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-const ORDER = ["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial", "toolkit", "reference"];
+const ORDER = ["start", "plan", "structure", "prompting", "agents", "extend", "security", "ship", "after-launch", "tutorial", "advanced", "toolkit", "reference"];
 
 /** All course pages in reading order (sidebar group, then sidebar order). */
 export async function pages() {

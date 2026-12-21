@@ -29,7 +29,7 @@ const TOOLS = [
 const HUES = {
   start: "#A8B0BD", plan: "#60A5FA", structure: "#2DD4BF", prompting: "#FBBF24",
   agents: "#F472B6", extend: "#A3E635", security: "#F87171", ship: "#4ADE80",
-  "after-launch": "#22D3EE", tutorial: ORANGE, toolkit: "#E7E5E4", reference: "#A8B0BD",
+  "after-launch": "#22D3EE", tutorial: ORANGE, advanced: "#A78BFA", toolkit: "#E7E5E4", reference: "#A8B0BD",
 };
 
 const MARK = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#24211E"/><path d="M15 21.5 25.5 32 15 42.5" fill="none" stroke="${PAPER}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 37.5c3.2-5.5 6.4-5.5 9.6 0s6.4 5.5 9.4 0" fill="none" stroke="${ORANGE}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

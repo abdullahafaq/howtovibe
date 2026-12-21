@@ -1,0 +1,182 @@
+---
+title: "Step 8: make it fast, with proof"
+description: "Fill the database with half a million bookings, find the slow query and fix it with one index."
+sidebar:
+  order: 8
+---
+
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+
+<Glance outcome="you can read a query plan, and you have before and after numbers for a real fix." time="About 2 hours" need="your local Supabase running (never your live one)" />
+
+Everything is fast with twelve rows. StudyBuddy after two years has hundreds of thousands, and some pages will quietly have got slower every week. You can't see that coming on an empty database, so you fill one.
+
+The order matters: **measure, change one thing, measure again**. Agents love to suggest caching. Most of the time the answer is an index.
+
+## Make a lot of data
+
+This is for your local copy only. Save it outside `supabase/migrations/`, or it will run on the live one.
+
+```sql title="scripts/fill-local.sql"
+insert into auth.users (id, email)
+select gen_random_uuid(), 'load' || n || '@example.com' from generate_series(1, 5000) n;
+
+insert into public.rooms (name)
+select 'Load pod ' || n from generate_series(1, 500) n;
+
+alter table public.bookings disable trigger user;
+
+insert into public.bookings (room_id, user_id, starts_at, ends_at)
+select r.id,
+       (array(select id from public.profiles order by id))[1 + ((h * 37 + r.n * 101) % 5000)],
+       date_trunc('hour', now()) - (h || ' hours')::interval,
+       date_trunc('hour', now()) - ((h - 1) || ' hours')::interval
+from (select id, row_number() over () as n from public.rooms where name like 'Load pod%') r,
+     generate_series(1, 1000) h;
+
+alter table public.bookings enable trigger user;
+analyze public.bookings;
+```
+
+Paste it into the SQL Editor in your local Studio (`http://127.0.0.1:54323`). If your `rooms` table needs more columns, ask your agent to adjust it. When you're done with this step, `npx supabase db reset` puts everything back.
+
+You added the index for this in step 4. Take it off, so you can see what it does:
+
+```sql
+drop index public.bookings_by_student;
+```
+
+## Read a query plan
+
+`explain analyze` runs a query and tells you how Postgres did it. Run it **as a student**, not as the admin. Your access rules are part of the query, and the admin skips them.
+
+```sql
+begin;
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "PASTE_A_PROFILE_ID", "role": "authenticated"}';
+
+explain (analyze, buffers)
+select id, room_id, starts_at, ends_at
+from public.bookings
+where status = 'confirmed'
+order by starts_at desc
+limit 20;
+
+rollback;
+```
+
+This is the "My bookings" page. It came out like this on a laptop, with the noise removed:
+
+```text {3-5}
+Limit  (actual time=11.351..11.352 rows=20)
+  ->  Sort  (Sort Key: bookings.starts_at DESC)
+        ->  Seq Scan on bookings  (actual time=0.087..11.346 rows=98)
+              Rows Removed by Filter: 499979
+              Buffers: shared hit=7146
+Execution Time: 11.355 ms
+```
+
+Read it from the inside out. You only need three things:
+
+| Look for | Here | It means |
+|---|---|---|
+| `Seq Scan` | Yes | It read the whole table |
+| `Rows Removed by Filter` | 499,979 | It read half a million rows to keep 98 |
+| `Buffers` | 7,146 | It touched 7,146 pages of 8 KB each, about 56 MB |
+
+Eleven milliseconds sounds fine. But that's one student, on a fast laptop, with everything already in memory. Fifty students at once is a different day. **Buffers is the honest number**, because it doesn't change with the machine.
+
+## Why the access rule is the cause
+
+The query never mentions `user_id`. Your **policy** does: `user_id = (select auth.uid())`. Postgres adds that to every query, and nothing helps it find one student's rows.
+
+So: **every column your policies filter on needs an index**. It's the first thing in Supabase's own advice on fast access rules ([docs](https://supabase.com/docs/guides/database/postgres/row-level-security-performance)).
+
+```sql
+create index bookings_by_student on public.bookings (user_id, starts_at desc);
+```
+
+(Plain `create index` is fine on your laptop. The live one uses `concurrently`, from step 4.) Run the same query again:
+
+```text {2}
+Limit  (actual time=0.002..0.005 rows=20)
+  ->  Index Scan using bookings_by_student on bookings
+        Index Cond: (user_id = (InitPlan 1).col1)
+        Buffers: shared hit=23
+Execution Time: 0.007 ms
+```
+
+From 7,146 pages to **23**. The sort has gone too, because the index is already in date order. That's why `starts_at desc` is in it.
+
+One more experiment. The first tutorial told you to write `(select auth.uid())` and never the bare `auth.uid()`. Without an index, the bare version of this same query took **77 ms instead of 11**, because Postgres worked out who you are again for every row.
+
+:::caution[Don't index everything]
+Every index makes writes a little slower and takes space. Add one when a plan shows you need it.
+:::
+
+## Let the tools look for more
+
+```bash
+npx supabase db advisors --type performance
+```
+
+That finds unindexed foreign keys, slow policies and similar. On the live project, which queries take the most time in total is under **Query Performance** in the dashboard. A query that takes 5 ms and runs a million times a day matters more than a slow report you run on Fridays.
+
+<Prompt title="Fix slow queries with evidence">
+
+```text
+Goal: find and fix the three most expensive queries behind our pages.
+
+For each page in src/app: list the queries it runs. Against the LOCAL database,
+which has 500,000 bookings, run explain (analyze, buffers) for each one as a
+signed-in student, not as the admin.
+
+Report a table: page, query, buffers, time, seq scan yes or no. Then propose at
+most three changes. For each one show the plan before and after.
+
+Constraints: an index, or a simpler query, before any cache. No caching without
+asking me. Don't touch the live project. Index migrations use concurrently.
+```
+
+</Prompt>
+
+Also ask it to look for **N+1 queries**: a page that loads 20 bookings, then asks for each pod one by one, makes 21 trips. One query with a join makes one.
+
+## Put it under pressure
+
+One fast query is not the same as a fast app. `autocannon` sends many requests at once:
+
+```bash
+npx autocannon -c 50 -d 10 \
+  -H "apikey: LOCAL_PUBLISHABLE_KEY" \
+  -H "Authorization: Bearer A_STUDENT_ACCESS_TOKEN" \
+  "http://127.0.0.1:54321/rest/v1/bookings?select=id,starts_at&order=starts_at.desc&limit=20"
+```
+
+That's 50 connections for 10 seconds. Run it with the index and without, and write both down. Look at the **97.5%** and **99%** columns, not the average. An average hides the people having a bad time: if 99% is two seconds, one request in a hundred is misery.
+
+:::danger[Only aim this at your own laptop]
+Vercel lists load testing without permission under things that are never fair use ([policy](https://vercel.com/docs/limits/fair-use-guidelines)), and Supabase asks larger customers to warn them two weeks ahead of heavy tests ([checklist](https://supabase.com/docs/guides/deployment/going-into-prod)). To their systems, an unannounced load test looks like an attack.
+:::
+
+## Write the number down
+
+Performance rots quietly, so leave a trace. In `docs/HANDBOOK.md`:
+
+```md
+## Performance, checked 14 February
+500,000 bookings, local. My bookings: 23 buffers (was 7,146 before bookings_by_student).
+Pods grid: 41 buffers. Check again when bookings pass 1 million, or after changing a policy.
+```
+
+<Checklist id="advanced-speed" title="Done when">
+
+- You ran a plan as a signed-in student on 500,000 rows, before and after an index.
+- You can point at `Seq Scan`, `Rows Removed by Filter` and `Buffers` and say what each means.
+- Every column used in a policy has an index that starts with it.
+- You have load test numbers from your own machine, with the 99% figure.
+- The numbers and the date are in your handbook.
+
+</Checklist>

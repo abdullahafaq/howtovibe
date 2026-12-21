@@ -82,16 +82,25 @@ By default a magic link only works in the browser that asked for it. Students of
    <p>If you did not ask for this, ignore this email.</p>
    ```
 
-2. **Point `supabase/config.toml` at it.** `supabase init` already wrote an `[auth]` section: edit that one rather than pasting a second, because a duplicate section stops `supabase start`. It should end up with these lines:
+2. **Point the config at it.** Open `supabase/config.jsonc`, which `supabase init` wrote. Find the `"auth"` section and change these two parts of it. The `"template"` block is already there, commented out:
 
-   ```toml
-   [auth]
-   site_url = "http://localhost:3000"
-
-   [auth.email.template.magic_link]
-   subject = "Your StudyBuddy sign-in link"
-   content_path = "./supabase/templates/magic_link.html"
+   ```jsonc title="supabase/config.jsonc"
+   "auth": {
+     "site_url": "http://localhost:3000",
+     // ...leave the rest of the section as it is
+     "email": {
+       // ...
+       "template": {
+         "magic_link": {
+           "subject": "Your StudyBuddy sign-in link",
+           "content_path": "./supabase/templates/magic_link.html"
+         }
+       }
+     }
+   }
    ```
+
+   Projects made with an older CLI have `config.toml` instead. The settings are the same: `site_url` under `[auth]`, and `subject` and `content_path` under `[auth.email.template.magic_link]`.
 
 3. **Restart the local stack.**
 

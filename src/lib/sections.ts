@@ -10,6 +10,7 @@ export const sections: [string, string][] = [
   ["ship", "Ship it"],
   ["after-launch", "After launch"],
   ["tutorial", "Build one app"],
+  ["advanced", "Level up"],
   ["toolkit", "The toolkit"],
   ["reference", "Reference"],
 ];

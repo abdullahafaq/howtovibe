@@ -1,0 +1,201 @@
+---
+title: "Step 7: test it like two real students"
+description: "Playwright opens two browsers, signs in two people and checks the whole waitlist from click to email."
+sidebar:
+  order: 7
+---
+
+import Glance from "../../../components/Glance.astro";
+import Prompt from "../../../components/Prompt.astro";
+import Checklist from "../../../components/Checklist.astro";
+
+<Glance outcome="one test that proves the whole feature, running on every pull request." time="About 3 hours" need="step 6 working locally" install="Playwright and its browsers (npm init playwright@latest)" />
+
+Your database tests prove the rules. Your unit tests prove the pieces. Nothing yet proves that a real person can click **Join the waitlist** and end up with a pod. A form that forgets to send the room id passes every test you have.
+
+**End-to-end tests** drive a real browser through the real app. They are slow and a little fussy, so you write few of them, for the journeys that would embarrass you if they broke.
+
+| Kind | How many | What it catches |
+|---|---|---|
+| Unit (Vitest) | Lots | Wrong logic in one function |
+| Database (pgTAP, races) | One or more per rule | Broken rules, leaks, races |
+| End to end (Playwright) | Three to five | Pieces that don't fit together |
+
+## Set it up
+
+```bash
+git switch -c e2e-tests
+npm init playwright@latest
+```
+
+Choose TypeScript, a folder called `e2e`, and **no** to the GitHub Actions file, because you'll add it to the CI you have. Then edit the config:
+
+```ts title="playwright.config.ts"
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  retries: process.env.CI ? 2 : 0,
+  use: {
+    baseURL: "http://localhost:3000",
+    trace: "on-first-retry",
+  },
+  webServer: {
+    command: "npm run build && npm run start",
+    url: "http://localhost:3000",
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+});
+```
+
+It tests the **built** app, not the dev server, because that's what students get. A **trace** is a recording of every click and network call in a failed test. You can step through it afterwards like a video.
+
+## Sign in for real
+
+Magic links look hard to test. They aren't: your local Supabase catches every email in **Mailpit** at `http://127.0.0.1:54324`, and Mailpit has an API. So the test does what a student does: ask for a link, open the email, click.
+
+```ts title="e2e/sign-in.ts"
+import { expect, type Page } from "@playwright/test";
+
+const MAILPIT = "http://127.0.0.1:54324";
+
+export async function signIn(page: Page, email: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send link" }).click();
+
+  let id = "";
+  await expect
+    .poll(async () => {
+      const res = await page.request.get(`${MAILPIT}/api/v1/search`, {
+        params: { query: `to:"${email}"` },
+      });
+      id = (await res.json()).messages?.[0]?.ID ?? "";
+      return id;
+    })
+    .not.toBe("");
+
+  const mail = await (await page.request.get(`${MAILPIT}/api/v1/message/${id}`)).json();
+  const link = /href="([^"]*\/auth\/confirm[^"]*)"/.exec(mail.HTML)?.[1];
+  await page.goto(link!.replaceAll("&amp;", "&"));
+  await expect(page).toHaveURL(/\/pods/);
+}
+```
+
+`expect.poll` keeps asking until the email shows up. **Never write "wait three seconds".** On a fast day it wastes time, and on a slow day it fails for no reason.
+
+## Two students, one pod
+
+A **browser context** is like a separate private window. Two contexts, two people.
+
+<Prompt title="Write the waitlist journey test">
+
+```text
+Read AGENTS.md, docs/design/waitlist.md and e2e/sign-in.ts. Look at the real
+pages before you write any selectors.
+
+Goal: e2e/waitlist.spec.ts with one test, "a cancelled pod goes to the next
+student in line", using two browser contexts:
+1. Amina signs in and books a free pod for tomorrow.
+2. Ben signs in, sees that slot as taken, and joins its waitlist.
+3. Amina cancels.
+4. Ben opens /waitlist, sees the offer with a deadline, and accepts it.
+5. Ben sees it in his bookings. Amina does not see it in hers.
+
+Constraints:
+- Find things the way a person does: getByRole, getByLabel, getByText. No CSS
+  classes and no test ids, unless there is truly nothing visible to use.
+- No fixed waits. Use assertions that retry, like toBeVisible.
+- New email addresses every run, so runs can't affect each other.
+- If something can't be found by its role or label, fix the page, not the test.
+
+Done when it passes three times in a row, and you show me that removing the
+Accept button makes it fail.
+```
+
+</Prompt>
+
+That last constraint pays twice. If a test can't find your button by its name, a screen reader can't either.
+
+Run it and watch:
+
+```bash
+npx playwright test --ui
+```
+
+## Let the agent see what it built
+
+The same tool gives your agent eyes. Until now it has written screens without looking at them.
+
+```bash
+claude mcp add playwright npx @playwright/mcp@latest
+```
+
+Other agents take the same command in their own MCP settings ([docs](https://playwright.dev/docs/getting-started-mcp)). Then ask for more than "does it work":
+
+```text
+Open http://localhost:3000/waitlist as a signed-in student with one live offer.
+Use it like someone in a hurry on a phone, 375 pixels wide. Then try to break it:
+double-click Accept, press Back after accepting, let the offer expire while the
+page is open. List what confused you. Don't fix anything yet.
+```
+
+Simon Willison's rule is worth stealing: never assume generated code works until it has been run ([source](https://simonwillison.net/guides/agentic-engineering-patterns/)). Tests passing and the feature working are two different facts.
+
+## Put it in CI
+
+Add a job to the workflow you have. It starts a whole Supabase inside GitHub's machine, so tests never touch your live project.
+
+```yaml title=".github/workflows/ci.yml (new job)"
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - run: |
+          npx supabase status -o env \
+            --override-name api.url=NEXT_PUBLIC_SUPABASE_URL \
+            --override-name auth.publishable_key=NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY \
+            | grep NEXT_PUBLIC_ >> .env.local
+          echo "ALLOWED_EMAIL_DOMAIN=your-university.ac.uk" >> .env.local
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v5
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+```
+
+When it fails on GitHub but passes for you, download `playwright-report` from the run and open the trace. Guessing takes an hour. The trace takes a minute.
+
+## Flaky tests
+
+A test that fails sometimes is worse than no test. After a week everyone presses "re-run", and that's how a real bug ships. Playwright marks a test **flaky** when it fails and then passes on a retry. Treat that as a bug:
+
+| Usual cause | Fix |
+|---|---|
+| A fixed wait | An assertion that retries |
+| Two tests sharing a student or a pod | Fresh data for each test |
+| A real race in your app | Congratulations, it found one. Go back to [step 3](/advanced/03-races/). |
+
+Fix it the same day, or delete it.
+
+<Checklist id="advanced-e2e" title="Done when">
+
+- Two students complete the whole waitlist in one test, signing in through real emails.
+- It passes three times in a row, and fails when you break the feature.
+- There isn't a single fixed wait in `e2e/`.
+- CI runs it on every pull request against its own throwaway database.
+- You opened one trace and stepped through it.
+
+</Checklist>
