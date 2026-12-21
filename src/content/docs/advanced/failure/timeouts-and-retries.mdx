@@ -39,12 +39,12 @@ AWS describes a five-deep stack that adds up to [243 times the traffic](https://
 
 A server has a fixed number of worker slots. A request waiting on a dependency still holds its slot. We simulated 10 slots and 400 requests over 10 seconds, all calling one dependency:
 
-| The dependency is... | Answered fine | Turned away, no free slot |
-|---|---|---|
-| healthy (20 ms) | 400 | 0 |
-| down (refuses in 2 ms) | 0 | 0 |
-| slow (answers after 4 s) | 30 | **370** |
-| slow, with a 300 ms timeout | 0 | 66 |
+| The dependency is... | Answered fine | Got a quick error | Turned away, no free slot |
+|---|---|---|---|
+| healthy (20 ms) | 400 | 0 | 0 |
+| down (refuses in 2 ms) | 0 | 400 | 0 |
+| slow (answers after 4 s) | 30 | 0 | **370** |
+| slow, with a 300 ms timeout | 0 | 334 | 66 |
 
 Down gives quick, honest errors, so the slots stay free. Slow fills every slot in a quarter of a second, and then even requests that never needed the dependency get turned away. A timeout doesn't fix the dependency. It turns a slow failure into a fast one.
 

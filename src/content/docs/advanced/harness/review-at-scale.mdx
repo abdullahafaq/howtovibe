@@ -76,6 +76,8 @@ We ran the full version on a scratch branch that adds refunds:
 1  docs/notes.md                         docs
 ```
 
+The patterns are broad on purpose. `*auth*` also flags `authors.ts`, and that costs you a glance. A missed login file costs more.
+
 Its second half greps added lines for `delete from`, `drop policy`, `using (true)` and similar. It flagged a new route that deletes rows, and a migration that swapped the owner-only policy for `using (true)`, which lets everyone read and write every order. Skimming by filename, you'd have read the button.
 
 <Sort

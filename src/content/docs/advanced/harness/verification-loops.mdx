@@ -67,17 +67,24 @@ Asking the agent to run the check is a request. A **Stop hook** is a wall: it ru
 ```bash title="scripts/stop-gate.sh"
 #!/bin/bash
 input=$(cat)
-# Already continuing because of this hook? Let it go, or it loops.
-if [ "$(echo "$input" | jq -r '.stop_hook_active // false')" = "true" ]; then exit 0; fi
+tries="${TMPDIR:-/tmp}/stop-gate-$(echo "$input" | jq -r '.session_id')"
+# A fresh stop, not a retry we caused: start counting again.
+[ "$(echo "$input" | jq -r '.stop_hook_active // false')" = "true" ] || rm -f "$tries"
 
-if ! output=$(npm run check --silent 2>&1); then
-  echo "Do not stop yet. npm run check failed:" >&2
-  echo "$output" | tail -n 15 >&2
-  exit 2
+if output=$(npm run check --silent 2>&1); then rm -f "$tries"; exit 0; fi
+
+n=$(( $(cat "$tries" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$tries"
+if [ "$n" -gt 5 ]; then
+  echo '{"systemMessage": "STILL FAILING: npm run check failed 6 times. Not done."}'; exit 0
 fi
+echo "Do not stop yet. npm run check failed (try $n of 5):" >&2
+echo "$output" | tail -n 15 >&2
+exit 2
 ```
 
-Exit code 2 on a `Stop` hook [continues the conversation](https://code.claude.com/docs/en/hooks-guide). Claude Code also overrides a hook that blocks eight times in a row, so read the final message, not just the green tick. Register it under `hooks.Stop` in `.claude/settings.json`.
+Exit code 2 on a `Stop` hook [sends the agent back to work](https://code.claude.com/docs/en/hooks-guide). We ran it against a check that never passes: it blocked five times, then let go with a warning you can see.
+
+The limit matters. The shorter script you'll find everywhere exits as soon as `stop_hook_active` is true, so it only sends the agent back once. With no limit, a check that can't pass keeps the agent spending. Register the script under `hooks.Stop` in `.claude/settings.json`.
 
 Gates are easy to get wrong. Find the bug in this one.
 

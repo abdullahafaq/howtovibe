@@ -90,12 +90,14 @@ If you can name the row both sides need, a lock is cheaper than Serializable.
 | Tool | What it does | Use it for |
 |---|---|---|
 | `for update` | Others wanting this row wait | Read a row, then change it |
-| `for no key update` | Same, but child inserts still pass | Locking a parent to serialise its children |
+| `for no key update` | Same, but rows pointing at this one can still be added | Making requests for one user take turns |
 | `for update nowait` | Fails at once, error `55P03` | "Someone else is editing this" |
 | `for update skip locked` | Skips rows others hold | Workers taking jobs from a table |
 | `pg_advisory_xact_lock(key)` | Locks a number you pick | No row to lock: a nightly job |
 
 The second row surprised us. With `for update` held, inserting a child row waited until our 300 ms timeout. With `for no key update` it took 1 ms ([docs](https://www.postgresql.org/docs/current/sql-select.html)).
+
+So that lock only queues code that asks for the same lock. A plain insert walks past it. To hold a limit per user, take the lock inside the insert trigger, where nothing can skip it ([race conditions](/advanced/data/race-conditions/)).
 
 ## Deadlocks: the order is the bug
 

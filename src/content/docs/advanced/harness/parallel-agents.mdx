@@ -71,15 +71,18 @@ const slug = basename(root).toLowerCase().replace(/[^a-z0-9]+/g, "_").slice(0, 3
 // Postgres names max out at 63 bytes. The hash keeps them unique after trimming.
 const dbName = `app_${slug}_${hash.slice(0, 6)}`;
 
-let port = 3100 + (parseInt(hash.slice(0, 8), 16) % 900);
-while (!(await isFree(port))) port = port >= 3999 ? 3100 : port + 1;
+// Set up before? Keep the port, or a running dev server makes it look taken.
+const env = existsSync(envFile) ? readFileSync(envFile, "utf8") : "";
+const saved = env.includes(`/${dbName}`) && env.match(/^PORT=(\d+)/m)?.[1];
+let port = Number(saved || 3100 + (parseInt(hash.slice(0, 8), 16) % 900));
+while (!saved && !(await isFree(port))) port = port >= 3999 ? 3100 : port + 1;
 
 if (!exists.rowCount) await admin.query(`create database ${dbName}`);
-writeFileSync(join(root, ".env.local"),
+writeFileSync(envFile,
   [...kept, `PORT=${port}`, `DATABASE_URL=${url}`, ""].join("\n"));
 ```
 
-On Postgres 17, from two worktrees of one repo, it printed `port 3757, database app_wta_2231dc` and `port 3739, database app_wtb_de8671`. Each saw only its own rows. Running it twice gave the same answer, so it's safe in a setup hook.
+On Postgres 17, from two worktrees of one repo, it printed `port 3757, database app_wta_2231dc` and `port 3739, database app_wtb_de8671`. Each saw only its own rows. Run it again, even with the dev server up, and you keep the same port. So it's safe in a setup hook.
 
 ## Split it, or keep it in one agent
 

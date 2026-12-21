@@ -2,6 +2,14 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 0.7.1 (2026-12-21)
+
+- Live migrations: the sync trigger now keeps `total_cents` right when old code changes a total after the backfill.
+- Model the states: the invoice check refuses sent or paid rows that are also void, and unknown statuses.
+- Verification loops: the stop gate blocks five times instead of once, then lets go with a visible warning.
+- Decision records: the timestamp guard catches `add column` and capitals. Parallel agents: rerunning the setup script keeps the port.
+- Corrected numbers and wording in rollouts, timeouts, cost, transactions, flaky tests and review at scale.
+
 ## 0.7.0 (2026-12-21)
 
 - A second course, howtovibe advanced, at /advanced/: its own home page, sidebar and look, with standalone lessons on design, agent harnesses, data under pressure, failure, testing, AI engineering, security and running systems.
