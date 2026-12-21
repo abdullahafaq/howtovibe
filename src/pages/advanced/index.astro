@@ -2,11 +2,12 @@
 // Home page of the advanced course. Its own page, look and sidebar; shares only the font and theme switch.
 import { getCollection } from "astro:content";
 import { ADVANCED, advancedChapters } from "../../lib/advanced";
-import { ui } from "../../lib/icons";
+import { brand, ui } from "../../lib/icons";
 import { AUTHOR, REPO, SITE_NAME, SITE_URL, ogImage } from "../../lib/seo";
 import ThemeToggle from "../../components/ThemeToggle.astro";
 import "../../styles/font.css";
 import "../../styles/theme.css";
+import "../../styles/home.css";
 import "../../styles/advanced.css";
 import "../../styles/advanced-home.css";
 
@@ -29,10 +30,10 @@ const description = `The advanced course for people who already ship with AI age
 const answers = [
   { q: "The page got slow.", quick: "Add a cache.", deep: "Read the query plan first. This one read 7,146 pages of data to show 20 rows. One index made it 23, and there is no stale cache to explain later.", to: "data/query-plans", lesson: "Query plans" },
   { q: "An email went out twice.", quick: "Check if it was sent, then send it.", deep: "Two workers can both check at the same moment. Assume every job runs twice, and give it a key that makes the second run harmless.", to: "failure/idempotency", lesson: "Idempotency" },
-  { q: "The agent keeps breaking one rule.", quick: "Write the rule in AGENTS.md again, in capitals.", deep: "Turn it into a lint rule, and write the error message for the agent: what is wrong, and what to do instead. It can skim past a sentence. It can't skim past a red build.", to: "harness/harness-engineering", lesson: "Harness engineering" },
+  { q: "The agent ignores a rule.", quick: "Write the rule in AGENTS.md again, in capitals.", deep: "Turn it into a lint rule, and write the error message for the agent: what is wrong, and what to do instead. It can skim past a sentence. It can't skim past a red build.", to: "harness/harness-engineering", lesson: "Harness engineering" },
   { q: "We need to rename a column.", quick: "Rename it and deploy.", deep: "The old code is still running while you deploy. Add the new column, write to both, copy the old rows, switch the reads, and drop the old one next week.", to: "data/live-migrations", lesson: "Live migrations" },
   { q: "The new prompt feels better.", quick: "Ship it.", deep: "Score both prompts on the same real inputs, several times each. It may have fixed the two you tried and broken five you didn't.", to: "ai/evals", lesson: "Evals" },
-  { q: "It's down and people are waiting.", quick: "Find the bug.", deep: "Put it back the way it was. Turn the feature off or roll back, and look for the cause once nobody is being hurt.", to: "production/incidents", lesson: "Incidents" },
+  { q: "The site is down.", quick: "Find the bug.", deep: "Put it back the way it was. Turn the feature off or roll back, and look for the cause once nobody is being hurt.", to: "production/incidents", lesson: "Incidents" },
 ];
 
 const agentPrompt = `Read ${SITE_URL}/advanced/llms.txt. It lists the lessons of an advanced engineering course.
@@ -40,6 +41,14 @@ const agentPrompt = `Read ${SITE_URL}/advanced/llms.txt. It lists the lessons of
 Look at this repo, then ask me what worries me most about it. Pick the one lesson that fits, read it, and teach it to me on my own code. Show me where the problem is, or prove that it isn't there.
 
 Don't change any files until I ask.`;
+
+const lessonCount = (dir: string) => chapters.find((c) => c.dir === dir)?.lessons.length ?? 0;
+const kicker = (dir: string) => {
+  const c = advancedChapters.find((x) => x.dir === dir)!;
+  return `${ui(c.icon)} ${c.label} · ${lessonCount(dir)} lessons`;
+};
+// 20 dots per group, with the first n lit.
+const lit = (n: number) => Array.from({ length: 20 }, (_, i) => i < n);
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -71,7 +80,7 @@ const jsonLd = {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="alternate" type="text/plain" title="llms.txt" href="/advanced/llms.txt" />
-    <meta name="theme-color" content="#0f1317" />
+    <meta name="theme-color" content="#101116" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:url" content={`${SITE_URL}/advanced/`} />
@@ -95,140 +104,262 @@ const jsonLd = {
       })();
     </script>
   </head>
-  <body class="adv">
-    <a class="adv-skip" href="#main">Skip to content</a>
-    <header class="adv-top adv-wrap">
-      <a class="adv-brand" href="/advanced/" rel="home"><img src="/mark.svg" alt="" width="28" height="28" /><span>howtovibe</span><em>advanced</em></a>
-      <nav aria-label="Main">
-        <a href="#lessons">Lessons</a>
-        <a href="/">Basics<span class="adv-top__long"> course</span></a>
-        <ThemeToggle />
-      </nav>
+  <body class="home adv">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top">
+      <div class="top__inner">
+        <a class="brand" href="/advanced/" rel="home"><img src="/mark.svg" alt="" width="30" height="30" /><span>howtovibe</span><em>advanced</em></a>
+        <nav class="top__nav" aria-label="Main">
+          <a class="adv-hide" href="#lessons">Lessons</a>
+          <a href="/">Basics<span class="adv-hide"> course</span></a>
+          <a class="top__gh" href={REPO} aria-label="howtovibe on GitHub"><Fragment set:html={brand("github").svg} /></a>
+          <ThemeToggle />
+          <a class="btn btn--primary btn--sm adv-hide" href={first}>Start reading</a>
+        </nav>
+      </div>
     </header>
 
     <main id="main">
-      <section class="adv-hero adv-wrap">
-        <h1>It works.<br />Now make it hold.</h1>
-        <div class="adv-hero__side">
-          <p>The advanced course for people who already ship with AI agents. {count} lessons on what happens next: crowds, crashes, bad deploys and agents left alone.</p>
-          <a class="adv-btn" href={first}>Start reading</a>
-        </div>
+      <section class="ahero">
+        <div class="wrap ahero__in">
+          <h1>It works.<br /><span>Now make it hold.</span></h1>
+          <p class="hero__lede">The advanced course for people who already ship with AI agents. {count} lessons on what breaks next, and how engineers stop it.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary" href={first}>Start reading <Fragment set:html={ui("arrow-right")} /></a>
+            <a class="btn btn--ghost" href="/">New here? Do the basics first</a>
+          </div>
 
-        <figure class="race" data-race aria-labelledby="race-title">
-          <div class="race__head">
-            <div>
-              <h2 id="race-title">Eight clicks, a limit of two</h2>
-              <p class="race__say" data-say aria-live="polite">Every one of them counts 0. Nothing is saved yet.</p>
-            </div>
-            <p class="race__score"><strong data-saved>0</strong> <span>saved</span></p>
-          </div>
-          <div class="race__stage" data-stage aria-hidden="true">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div class="race__lane" data-lane><span class="race__n">{i + 1}</span><div class="race__track" data-track></div><span class="race__end" data-end></span></div>
-            ))}
-            <div class="race__head-line" data-line></div>
-          </div>
-          <div class="race__controls">
-            <button type="button" class="race__play" data-play><span data-play-icon set:html={ui("play")} /><span data-play-text>Play</span></button>
-            <input type="range" min="0" max="1000" value="290" data-seek aria-label="Position in time" />
-            <div class="race__modes" role="group" aria-label="How requests are handled">
-              <button type="button" data-mode="free" aria-pressed="true">All at once</button>
-              <button type="button" data-mode="lock" aria-pressed="false">One at a time</button>
-            </div>
-          </div>
-          <template data-icon="play" set:html={ui("play")} />
-          <template data-icon="pause" set:html={ui("pause")} />
-        </figure>
-        <p class="adv-hero__note">An illustration of a real bug. On Postgres 17, between six and eight of eight got past this check. <a href="/advanced/data/race-conditions/">Read the lesson</a></p>
-      </section>
-
-      <section class="adv-who adv-wrap" aria-labelledby="who-title">
-        <h2 id="who-title">Is this one for you?</h2>
-        <p><strong>Yes, if</strong> you've shipped something with an agent, you read the diffs, and you've started to wonder what you're missing.</p>
-        <p><strong>Not yet, if</strong> git, Row Level Security or a failing CI run still feel like guesswork. The <a href="/">basics course</a> covers those first, and it's free too.</p>
-      </section>
-
-      <section class="adv-ask" aria-labelledby="ask-title">
-        <div class="adv-wrap adv-ask__grid" data-ask>
-          <h2 id="ask-title">Same problem, better answer.</h2>
-          <div class="adv-ask__list" role="tablist" aria-label="Problems" aria-orientation="vertical">
-            {answers.map((a, i) => (
-              <button type="button" role="tab" id={`ask-${i}`} aria-controls={`say-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{a.q}</button>
-            ))}
-          </div>
-          <div class="adv-ask__panels">
-            {answers.map((a, i) => (
-              <div role="tabpanel" id={`say-${i}`} aria-labelledby={`ask-${i}`} hidden={i !== 0}>
-                <p class="adv-ask__quick"><span>The quick answer</span>{a.quick}</p>
-                <p class="adv-ask__deep"><span>What this course teaches</span>{a.deep}</p>
-                <a class="adv-link" href={`/advanced/${a.to}/`}>{a.lesson}</a>
+          <div class="session-wrap ahero__stage">
+            <canvas class="session__dither" aria-hidden="true" data-dots="dither"></canvas>
+            <figure class="session race" data-race aria-labelledby="race-title">
+              <div class="session__bar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="session__title" id="race-title">8 clicks, limit of 2</span>
+                <div class="race__modes" role="group" aria-label="How the app handles them">
+                  <button type="button" data-mode="free" aria-pressed="true">No lock</button>
+                  <button type="button" data-mode="lock" aria-pressed="false">Lock</button>
+                </div>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section class="adv-scale adv-wrap" aria-labelledby="scale-title">
-        <div>
-          <h2 id="scale-title">You measure it. Then you fix it.</h2>
-          <p>Each square is a page of data Postgres read to show one person their 20 latest bookings, out of half a million. The second picture is the same query after adding one index.</p>
-          <a class="adv-link" href="/advanced/data/query-plans/">How to read a query plan</a>
-        </div>
-        <figure><canvas data-squares="7146" role="img" aria-label="7,146 small squares filling a block"></canvas><figcaption><strong>7,146</strong> before</figcaption></figure>
-        <figure><canvas data-squares="23" role="img" aria-label="23 small squares, barely one short row"></canvas><figcaption><strong>23</strong> after</figcaption></figure>
-      </section>
-
-      <section class="adv-lessons" id="lessons" aria-labelledby="lessons-title">
-        <div class="adv-wrap">
-          <h2 id="lessons-title">Read it in order, or start where it hurts.</h2>
-          {chapters.map((c) => (
-            <section class="adv-ch" aria-labelledby={`ch-${c.dir}`}>
-              <div class="adv-ch__about">
-                <span set:html={ui(c.icon)} />
-                <h3 id={`ch-${c.dir}`}>{c.label}</h3>
-                <p>{c.blurb}</p>
+              <div class="race__body">
+                <div class="race__stage" data-stage aria-hidden="true">
+                  {Array.from({ length: 8 }, () => (
+                    <div class="race__lane" data-lane><div class="race__track" data-track></div><span class="race__end" data-end></span></div>
+                  ))}
+                  <div class="race__line" data-line></div>
+                </div>
+                <div class="race__foot">
+                  <button type="button" class="race__play" data-play aria-label="Pause"><span data-play-icon set:html={ui("pause")} /></button>
+                  <p data-say></p>
+                  <p class="race__score"><strong data-saved>0</strong> saved</p>
+                </div>
               </div>
-              <ul>
-                {c.lessons.map((l) => (
-                  <li><a href={`/${l.id}/`}><strong>{l.data.title}</strong><span>{l.data.description}</span></a></li>
+              <template data-icon="play" set:html={ui("play")} />
+              <template data-icon="pause" set:html={ui("pause")} />
+            </figure>
+          </div>
+          <p class="ahero__note">A real bug: on Postgres 17, six to eight of the eight got past this check. <a href="/advanced/data/race-conditions/">See why</a></p>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="can-title">
+        <div class="wrap">
+          <div class="head"><h2 id="can-title">What you'll be able to do.</h2></div>
+          <div class="bento">
+            <a class="tile t-wide" href="/advanced/data/query-plans/" data-hue="adv-data">
+              <div class="tile__text">
+                <span class="tile__k" set:html={kicker("data")} />
+                <h3>Find the slow query. Prove the fix.</h3>
+                <p>Every dot is a page of data read to show 20 bookings. Then someone added one index.</p>
+              </div>
+              <div class="viz viz--pages" aria-hidden="true">
+                <canvas data-squares="7146"></canvas>
+                <p><b>7,146</b> before</p>
+                <canvas data-squares="23" class="is-after"></canvas>
+                <p><b>23</b> after</p>
+              </div>
+            </a>
+
+            <a class="tile" href="/advanced/harness/walls-not-rules/" data-hue="adv-harness">
+              <span class="tile__k" set:html={kicker("harness")} />
+              <h3>Give your agent walls, not wishes.</h3>
+              <div class="viz viz--scan" aria-hidden="true">
+                <p>$ npm run check</p>
+                <p class="ok">24 passed</p>
+                <p>$ supabase db push --remote</p>
+                <p><b class="crit">BLOCKED</b>ask the human</p>
+              </div>
+            </a>
+
+            <a class="tile" href="/advanced/failure/idempotency/" data-hue="adv-failure">
+              <span class="tile__k" set:html={kicker("failure")} />
+              <h3>Make twice as harmless as once.</h3>
+              <div class="viz viz--calls" aria-hidden="true">
+                <p><span>Pay order 812</span><b>charged £24</b></p>
+                <p><span>Pay order 812</span><i>already done</i></p>
+                <p><span>Pay order 812</span><i>already done</i></p>
+              </div>
+            </a>
+
+            <a class="tile t-wide" href="/advanced/production/rollouts/" data-hue="adv-production">
+              <div class="tile__text">
+                <span class="tile__k" set:html={kicker("production")} />
+                <h3>Release to a few. Then to everyone.</h3>
+                <p>Ship the code on Monday, switch it on when you're ready, and take it back from your phone.</p>
+              </div>
+              <div class="viz viz--roll" aria-hidden="true">
+                {[[2, "10%", "Tuesday"], [10, "50%", "Thursday"], [20, "100%", "Monday"]].map(([n, p, d]) => (
+                  <div><div class="people">{lit(n as number).map((on) => <i class:list={{ on }}></i>)}</div><p><b>{p}</b> {d}</p></div>
                 ))}
-              </ul>
-            </section>
-          ))}
+              </div>
+            </a>
+
+            <a class="tile t-wide" href="/advanced/ai/evals/" data-hue="adv-ai">
+              <div class="tile__text">
+                <span class="tile__k" set:html={kicker("ai")} />
+                <h3>Know if the new prompt is better.</h3>
+                <p>Score both on the same 20 real inputs, instead of trying two and hoping.</p>
+              </div>
+              <div class="viz viz--evals" aria-hidden="true">
+                <p>Old prompt</p>
+                <div class="people">{lit(15).map((on) => <i class:list={{ on }}></i>)}</div>
+                <p>New prompt</p>
+                <div class="people">{lit(18).map((on) => <i class:list={{ on }}></i>)}</div>
+              </div>
+            </a>
+
+            <a class="tile" href="/advanced/security/supply-chain/" data-hue="adv-security">
+              <span class="tile__k" set:html={kicker("security")} />
+              <h3>Sit out the next npm attack.</h3>
+              <div class="viz viz--time" aria-hidden="true">
+                <p><b>19:20</b> 84 bad versions go up</p>
+                <p><b>19:46</b> Someone spots them</p>
+                <p class="safe"><b>+7 days</b> Your install looks</p>
+              </div>
+            </a>
+
+            <a class="tile" href="/advanced/testing/tests-that-bite/" data-hue="adv-testing">
+              <span class="tile__k" set:html={kicker("testing")} />
+              <h3>Break your code. See if the tests notice.</h3>
+              <div class="viz viz--scan" aria-hidden="true">
+                <p>- if (total &gt;= 5000)</p>
+                <p>+ if (total &gt; 5000)</p>
+                <p><b class="high">SURVIVED</b>no test failed</p>
+              </div>
+            </a>
+
+            <a class="tile t-wide" href="/advanced/failure/overload/" data-hue="adv-failure">
+              <div class="tile__text">
+                <span class="tile__k" set:html={kicker("failure")} />
+                <h3>See the cliff before you drive off it.</h3>
+                <p>At 50% busy a request takes 0.2 seconds. At 99% it takes 7.8. Nothing broke. It's just maths.</p>
+              </div>
+              <svg class="viz viz--curve" viewBox="0 0 300 130" preserveAspectRatio="none" aria-hidden="true">
+                <path class="fill" d="M10 118 L10 116.4 L98 115.3 L142 112.6 L186 108.6 L230 101 L252 86.8 L270 8 L270 118 Z" />
+                <path class="line" d="M10 116.4 L98 115.3 L142 112.6 L186 108.6 L230 101 L252 86.8 L270 8" />
+              </svg>
+            </a>
+          </div>
         </div>
       </section>
 
-      <section class="adv-how adv-wrap" aria-labelledby="how-title">
-        <h2 id="how-title">What a lesson looks like</h2>
-        <dl>
-          <div><dt>The failure</dt><dd>What goes wrong, in order, moment by moment.</dd></div>
-          <div><dt>The mechanism</dt><dd>What the machine really does, so you can work out cases nobody listed.</dd></div>
-          <div><dt>The price</dt><dd>What the fix costs, and when you shouldn't bother.</dd></div>
-          <div><dt>The agent's version</dt><dd>How coding agents get this wrong, and what to say to them.</dd></div>
-          <div><dt>Your turn</dt><dd>Something to try on your own code in under half an hour.</dd></div>
-        </dl>
+      <section class="band band--alt" aria-labelledby="ask-title">
+        <div class="wrap">
+          <div class="head"><h2 id="ask-title">Same problem. Better answer.</h2></div>
+          <div class="switch" data-ask>
+            <div class="switch__tabs" role="tablist" aria-label="Problems">
+              {answers.map((a, i) => (
+                <button type="button" role="tab" id={`ask-${i}`} aria-controls={`say-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{a.q}</button>
+              ))}
+            </div>
+            {answers.map((a, i) => (
+              <div class="ask__panel" role="tabpanel" id={`say-${i}`} aria-labelledby={`ask-${i}`} hidden={i !== 0}>
+                <div class="ask__quick"><p class="ask__k">{<Fragment set:html={ui("x")} />} The quick answer</p><p>{a.quick}</p></div>
+                <div class="ask__deep"><p class="ask__k">{<Fragment set:html={ui("check")} />} The answer that holds</p><p>{a.deep}</p><a class="textlink" href={`/advanced/${a.to}/`}>{a.lesson} <Fragment set:html={ui("arrow-right")} /></a></div>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
-      <section class="adv-agent" aria-labelledby="agent-title">
-        <div class="adv-wrap adv-agent__grid">
-          <div>
+      <section class="band" id="lessons" aria-labelledby="lessons-title">
+        <div class="wrap">
+          <div class="head">
+            <h2 id="lessons-title">All {count} lessons.</h2>
+            <p>Each one stands alone. Read them in order, or go straight to what hurts.</p>
+          </div>
+          <div class="chs">
+            {chapters.map((c) => (
+              <section class="ch" data-hue={`adv-${c.dir}`} aria-labelledby={`ch-${c.dir}`}>
+                <div class="ch__top"><span class="ch__icon" set:html={ui(c.icon)} /><div><h3 id={`ch-${c.dir}`}>{c.label}</h3><p>{c.blurb}</p></div></div>
+                <ol>
+                  {c.lessons.map((l) => <li><a href={`/${l.id}/`} title={l.data.description}>{l.data.title}<Fragment set:html={ui("arrow-right")} /></a></li>)}
+                </ol>
+              </section>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="band band--alt" aria-labelledby="agent-title">
+        <div class="wrap split">
+          <div class="head head--tight">
             <h2 id="agent-title">Or let your agent teach it, on your code.</h2>
             <p>Every lesson is also plain Markdown. Paste this into Claude Code, Codex or whatever you use, inside your own project.</p>
-            <button type="button" class="adv-btn" data-copy>Copy the prompt</button>
+            <button type="button" class="btn btn--primary" data-copy><Fragment set:html={ui("copy")} /><span>Copy the prompt</span></button>
           </div>
-          <pre tabindex="0"><code data-prompt>{agentPrompt}</code></pre>
+          <div class="session agentwin">
+            <div class="session__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="session__title">your project</span></div>
+            <pre tabindex="0"><code data-prompt>{agentPrompt}</code></pre>
+          </div>
         </div>
-      </section>
-
-      <section class="adv-end adv-wrap" aria-labelledby="end-title">
-        <h2 id="end-title">Now make yours hold.</h2>
-        <a class="adv-btn" href={first}>Start reading</a>
+        <div class="wrap">
+          <div class="cta">
+            <h2>Go and break something on purpose.</h2>
+            <p>Free, open source, no sign-up.</p>
+            <a class="btn btn--primary" href={first}>Start reading <Fragment set:html={ui("arrow-right")} /></a>
+          </div>
+        </div>
       </section>
     </main>
 
-    <footer class="adv-foot adv-wrap">
-      <p>Free and open source. Made by <a href="https://byabd.com">byabd.com</a>, someone who builds for fun, from official docs and engineers' own writing. Spot a mistake? <a href={`${REPO}/issues`}>Open an issue</a>.</p>
-      <nav aria-label="Footer"><a href="/">Basics course</a><a href="/reference/glossary/">Glossary</a><a href={REPO}>GitHub</a></nav>
+    <footer class="foot">
+      <div class="foot__glow" aria-hidden="true"></div>
+      <div class="wrap">
+        <div class="foot__top">
+          <div class="foot__intro">
+            <a class="brand" href="/advanced/"><img src="/mark.svg" alt="" width="30" height="30" /><span>howtovibe</span><em>advanced</em></a>
+            <p>For people whose app already works, and who want it to keep working.</p>
+            <p class="foot__note">Made by someone who enjoys tech for fun, from official docs and engineers' own writing. Spot a mistake? <a href={`${REPO}/issues`}>Open an issue</a>.</p>
+            <div class="foot__row"><a class="foot__gh" href={REPO}><Fragment set:html={brand("github").svg} /> Star on GitHub</a></div>
+          </div>
+          <nav class="foot__cols" aria-label="Footer">
+            {[chapters.slice(0, 5), chapters.slice(5)].map((group, i) => (
+              <div>
+                <p class="foot__h">{i === 0 ? "Chapters" : "More chapters"}</p>
+                {group.map((c) => <a href={`/${c.lessons[0]!.id}/`}>{c.label}</a>)}
+              </div>
+            ))}
+            <div>
+              <p class="foot__h">Tools I made</p>
+              <a href="https://abdullahafaq.github.io/specstarter/">specstarter</a>
+              <a href="https://github.com/abdullahafaq/groundwork">groundwork</a>
+              <a href="https://github.com/abdullahafaq/vibepatrol">vibepatrol</a>
+            </div>
+            <div>
+              <p class="foot__h">Elsewhere</p>
+              <a href="/">Basics course</a>
+              <a href="/reference/glossary/">Glossary</a>
+              <a href="/advanced/llms.txt">For AI agents</a>
+            </div>
+          </nav>
+        </div>
+        <div class="foot__word"><canvas aria-hidden="true" data-dots="word"></canvas><span class="sr">advanced</span></div>
+        <div class="foot__bottom">
+          <p>Maintained by <a class="foot__by" href="https://byabd.com"><strong>byabd.com</strong></a></p>
+          <ThemeToggle />
+        </div>
+      </div>
     </footer>
 
     <script>

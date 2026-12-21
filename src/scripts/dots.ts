@@ -1,6 +1,6 @@
 // Animated dot fields for the home page. Canvas only, pauses off-screen, still frame for reduced motion.
 
-type Opts = { gap: number; text?: string; mode: "field" | "word" | "dither" };
+type Opts = { gap: number; text?: string; mode: "field" | "word" | "dither"; palette?: string[] };
 
 const PALETTE = ["#ff7a4d", "#f0568c", "#8b6cff", "#38bdf8"];
 
@@ -8,8 +8,7 @@ function hexToRgb(h: string) {
   const n = parseInt(h.slice(1), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-const RGB = PALETTE.map(hexToRgb);
-const mix = (t: number) => {
+const mixer = (RGB: number[][]) => (t: number) => {
   // t in [0,1] across the palette
   const x = Math.min(0.9999, Math.max(0, t)) * (RGB.length - 1);
   const i = Math.floor(x), f = x - i;
@@ -29,6 +28,8 @@ type Critter = { x: number; dir: number; speed: number; phase: number; sprite: s
 
 export function dotField(canvas: HTMLCanvasElement, opts: Opts) {
   const ctx = canvas.getContext("2d")!;
+  const RGB = (opts.palette ?? PALETTE).map(hexToRgb);
+  const mix = mixer(RGB);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let w = 0, h = 0, dpr = 1, cols = 0, rows = 0;
   let mask: Uint8Array | null = null;

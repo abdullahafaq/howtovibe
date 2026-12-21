@@ -28,7 +28,7 @@ export const chapters: Chapter[] = [
 export const chapterFor = (slug: string): Chapter | undefined => {
   if (isAdvanced(slug)) {
     const c = advancedChapters.find((a) => slug.startsWith(`${ADVANCED}${a.dir}/`));
-    return c && { ...c, short: c.label, hue: "advanced" };
+    return c && { ...c, short: c.label, hue: `adv-${c.dir}` };
   }
   return chapters.find((c) => slug === c.dir || slug.startsWith(c.dir + "/"));
 };

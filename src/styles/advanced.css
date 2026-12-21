@@ -1,50 +1,59 @@
-/* The advanced course. Cooler and quieter than the basics: ice on dark slate, ink on cool paper.
+/* The advanced course. Same bones as the basics, a cooler light: sky, violet and pink on near-black.
    On lesson pages the sidebar sets data-course; on the home page the html element sets data-edition. */
 :root:is([data-edition="advanced"], :has([data-course="advanced"])) {
-  --sl-color-accent-low: #17293a;
-  --sl-color-accent: #9cc7f2;
-  --sl-color-accent-high: #d3e6fa;
-  --sl-color-text-accent: #9cc7f2;
-  --sl-color-white: #f1f5f9;
-  --sl-color-gray-1: #dfe6ed;
-  --sl-color-gray-2: #b6c1cc;
-  --sl-color-gray-3: #8795a3;
-  --sl-color-gray-4: #4b5865;
-  --sl-color-gray-5: #2a343e;
-  --sl-color-gray-6: #181f26;
-  --sl-color-black: #0f1317;
-  --sl-color-bg-nav: #0f1317;
-  --sl-color-bg-sidebar: #0f1317;
-  --sl-color-hairline-light: #222b34;
-  --sl-color-hairline: #222b34;
-  --hv-surface: #151b21;
-  --hv-surface-2: #1c242c;
-  --glow-a: #9cc7f2;
-  --glow-b: #7fa6cf;
-  --glow-c: #6b8db1;
-  --glow-d: #9cc7f2;
+  --sl-color-accent-low: #14273d;
+  --sl-color-accent: #62b6ff;
+  --sl-color-accent-high: #cde6ff;
+  --sl-color-text-accent: #7fc3ff;
+  --sl-color-white: #f5f6fa;
+  --sl-color-gray-1: #e4e6ee;
+  --sl-color-gray-2: #c0c4d0;
+  --sl-color-gray-3: #8d92a3;
+  --sl-color-gray-4: #545968;
+  --sl-color-gray-5: #303441;
+  --sl-color-gray-6: #1c1f28;
+  --sl-color-black: #101116;
+  --sl-color-bg-nav: #101116;
+  --sl-color-bg-sidebar: #101116;
+  --sl-color-hairline-light: #262935;
+  --sl-color-hairline: #262935;
+  --hv-surface: #171921;
+  --hv-surface-2: #1e212b;
+  --glow-a: #38bdf8;
+  --glow-b: #6c8cff;
+  --glow-c: #a78bfa;
+  --glow-d: #f472b6;
 }
 :root[data-theme="light"]:is([data-edition="advanced"], :has([data-course="advanced"])) {
-  --sl-color-accent-low: #dbe8f5;
-  --sl-color-accent: #1f5688;
-  --sl-color-accent-high: #143a5e;
-  --sl-color-text-accent: #1f5688;
-  --sl-color-white: #10161c;
-  --sl-color-gray-1: #1d262f;
-  --sl-color-gray-2: #37434f;
-  --sl-color-gray-3: #596775;
-  --sl-color-gray-4: #97a3af;
-  --sl-color-gray-5: #cfd7df;
-  --sl-color-gray-6: #e9eef2;
-  --sl-color-black: #f5f7f9;
-  --sl-color-bg-nav: #f5f7f9;
-  --sl-color-bg-sidebar: #f5f7f9;
-  --sl-color-hairline-light: #d9e0e7;
-  --sl-color-hairline: #d9e0e7;
+  --sl-color-accent-low: #dcebfb;
+  --sl-color-accent: #1767b0;
+  --sl-color-accent-high: #0f3f6e;
+  --sl-color-text-accent: #1767b0;
+  --sl-color-white: #12141b;
+  --sl-color-gray-1: #20232c;
+  --sl-color-gray-2: #3a3f4c;
+  --sl-color-gray-3: #5d6373;
+  --sl-color-gray-4: #9aa0ae;
+  --sl-color-gray-5: #d2d6df;
+  --sl-color-gray-6: #eaecf2;
+  --sl-color-black: #f8f9fc;
+  --sl-color-bg-nav: #f8f9fc;
+  --sl-color-bg-sidebar: #f8f9fc;
+  --sl-color-hairline-light: #dfe2ea;
+  --sl-color-hairline: #dfe2ea;
   --hv-surface: #ffffff;
-  --hv-surface-2: #edf1f5;
+  --hv-surface-2: #eff1f7;
 }
-[data-hue="advanced"] { --hue: #6f9fcf; }
+[data-hue="adv-start"] { --hue: #7c8aa5; }
+[data-hue="adv-design"] { --hue: #3b82f6; }
+[data-hue="adv-harness"] { --hue: #db4b9a; }
+[data-hue="adv-data"] { --hue: #0ea5e9; }
+[data-hue="adv-failure"] { --hue: #e08a0b; }
+[data-hue="adv-testing"] { --hue: #22a85a; }
+[data-hue="adv-ai"] { --hue: #8b5cf6; }
+[data-hue="adv-security"] { --hue: #ef4444; }
+[data-hue="adv-production"] { --hue: #12a594; }
+[data-hue="adv-next"] { --hue: #8a8f98; }
 
 /* ---------- Which course am I in ---------- */
 .hv-edition { margin-inline-start: 0.55rem; font-size: 0.95rem; font-weight: 500; color: var(--sl-color-accent); text-decoration: none; align-self: center; }
@@ -56,9 +65,17 @@
 .hv-switchcourse a:hover { color: var(--sl-color-white); }
 .hv-switchcourse a[aria-current="true"] { background: var(--sl-color-black); color: var(--sl-color-white); }
 
-/* One colour for every chapter here. The icons do the telling apart. */
-#starlight__sidebar [data-course="advanced"] .top-level > li { --c: #7fa9d4; }
-:root[data-theme="light"] #starlight__sidebar [data-course="advanced"] .top-level > li { --c: #2d6699; }
+/* Chapter colours in the sidebar, in the order of src/lib/advanced.ts */
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(1) { --c: #7c8aa5; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(2) { --c: #3b82f6; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(3) { --c: #db4b9a; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(4) { --c: #0ea5e9; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(5) { --c: #e08a0b; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(6) { --c: #22a85a; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(7) { --c: #8b5cf6; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(8) { --c: #ef4444; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(9) { --c: #12a594; }
+#starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(10) { --c: #8a8f98; }
 
 /* Chapter icons, generated from Lucide in the order of src/lib/advanced.ts */
 #starlight__sidebar [data-course="advanced"] .top-level > li:nth-child(1) { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20%3E%20%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%2210%22%20%2F%3E%20%3Cpath%20d%3D%22m16.24%207.76-1.804%205.411a2%202%200%200%201-1.265%201.265L7.76%2016.24l1.804-5.411a2%202%200%200%201%201.265-1.265z%22%20%2F%3E%20%3C%2Fsvg%3E"); }

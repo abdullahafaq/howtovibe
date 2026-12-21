@@ -1,10 +1,16 @@
-// The advanced home page: the race player, the problem tabs, the page squares and the copy button.
+// The advanced home page: dot fields, the race player, the problem tabs, the page dots and the copy button.
+import { dotField } from "./dots";
+
+const PALETTE = ["#38bdf8", "#6c8cff", "#a78bfa", "#f472b6"];
+document.querySelectorAll<HTMLCanvasElement>("canvas[data-dots]").forEach((c) =>
+  dotField(c, c.dataset.dots === "word" ? { gap: 9, mode: "word", text: "advanced", palette: PALETTE } : { gap: 7, mode: "dither", palette: PALETTE }),
+);
 
 // ---------- Race ----------
 // Each request counts the bookings, decides, then saves. Times are in arbitrary units.
 type Step = { kind: "wait" | "count" | "decide" | "save"; from: number; to: number; sees?: number };
 type Lane = { steps: Step[]; end: number; saved: boolean };
-type Run = { lanes: Lane[]; length: number; still: number; say: [number, string][] };
+type Run = { lanes: Lane[]; length: number; say: [number, string][] };
 
 const COUNT = 5;
 const DECIDE = 3;
@@ -32,7 +38,6 @@ function free(): Run {
   return {
     lanes,
     length: 25,
-    still: 0.29,
     say: [
       [0, "Eight requests arrive. Each one counts the bookings first."],
       [6, "Every one of them counts 0. Nothing is saved yet."],
@@ -66,7 +71,6 @@ function locked(): Run {
   return {
     lanes,
     length: clock + 2,
-    still: 0.42,
     say: [
       [0, "The first request locks this person's row. The others wait."],
       [8, "It counts 0, so it saves."],
@@ -80,18 +84,22 @@ function locked(): Run {
 function setupRace(root: HTMLElement) {
   const q = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const runs: Record<string, Run> = { free: free(), lock: locked() };
-  const seek = q<HTMLInputElement>("[data-seek]");
   const laneEls = [...root.querySelectorAll<HTMLElement>("[data-lane]")];
+  const modes = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
   const icon = (name: string) => q<HTMLTemplateElement>(`template[data-icon="${name}"]`).innerHTML;
-  let run = runs.free!;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let mode = "free";
+  let run = runs[mode]!;
   let bars: { el: HTMLElement; step: Step }[] = [];
-  let playing = 0;
+  let at = 0; // 0 to 1 is the run, anything above is a pause on the result
+  let paused = still;
+  let seen = false;
+  let last = 0;
 
   const build = () => {
     bars = [];
     laneEls.forEach((el, i) => {
-      const track = el.querySelector<HTMLElement>("[data-track]")!;
-      track.replaceChildren(
+      el.querySelector<HTMLElement>("[data-track]")!.replaceChildren(
         ...run.lanes[i]!.steps.map((step) => {
           const bar = document.createElement("i");
           bar.className = `race__bar is-${step.kind}`;
@@ -105,7 +113,7 @@ function setupRace(root: HTMLElement) {
     });
   };
   const show = () => {
-    const p = Number(seek.value) / 1000;
+    const p = Math.min(1, at);
     const t = p * run.length;
     for (const { el, step } of bars) {
       const done = Math.min(1, Math.max(0, (t - step.from) / (step.to - step.from)));
@@ -115,68 +123,62 @@ function setupRace(root: HTMLElement) {
     let saved = 0;
     laneEls.forEach((el, i) => {
       const lane = run.lanes[i]!;
-      const over = t >= lane.end;
-      if (over && lane.saved) saved++;
-      el.dataset.state = !over ? "" : lane.saved ? "saved" : "refused";
-      el.querySelector("[data-end]")!.textContent = !over ? "" : lane.saved ? "saved" : "refused";
+      const state = t < lane.end ? "" : lane.saved ? "saved" : "refused";
+      if (state === "saved") saved++;
+      if (el.dataset.state !== state) {
+        el.dataset.state = state;
+        el.querySelector("[data-end]")!.textContent = state;
+      }
     });
     q("[data-saved]").textContent = String(saved);
     root.toggleAttribute("data-over", saved > LIMIT);
     q("[data-line]").style.setProperty("--at", String(p));
     const line = run.say.filter(([from]) => t >= from).at(-1)![1];
-    const say = q("[data-say]");
-    if (say.textContent !== line) say.textContent = line;
-    seek.setAttribute("aria-valuetext", `${line} ${saved} saved.`);
+    if (q("[data-say]").textContent !== line) q("[data-say]").textContent = line;
   };
-  const label = (on: boolean) => {
-    q("[data-play-icon]").innerHTML = icon(on ? "pause" : "play");
-    q("[data-play-text]").textContent = on ? "Pause" : "Play";
+  const pick = (next: string) => {
+    mode = next;
+    run = runs[mode]!;
+    modes.forEach((m) => m.setAttribute("aria-pressed", String(m.dataset.mode === mode)));
+    build();
+    at = still ? 1 : 0;
+    show();
   };
-  const stop = () => {
-    cancelAnimationFrame(playing);
-    playing = 0;
-    label(false);
+  const setPaused = (on: boolean) => {
+    paused = on;
+    q("[data-play-icon]").innerHTML = icon(on ? "play" : "pause");
+    q("[data-play]").setAttribute("aria-label", on ? "Play" : "Pause");
   };
-  const play = () => {
-    if (Number(seek.value) >= 1000) seek.value = "0";
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      seek.value = "1000";
+  const tick = (now: number) => {
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (seen && !paused) {
+      const seconds = mode === "free" ? 7 : 9;
+      at += dt / 1000 / seconds;
+      // Hold the result for three seconds, then show the other way of doing it.
+      if (at > 1 + 3 / seconds) pick(mode === "free" ? "lock" : "free");
       show();
-      return;
     }
-    const from = Number(seek.value);
-    const began = performance.now();
-    const total = run.length > 40 ? 9000 : 6000;
-    label(true);
-    const tick = (now: number) => {
-      seek.value = String(Math.min(1000, from + ((now - began) / total) * 1000));
-      show();
-      if (Number(seek.value) >= 1000) stop();
-      else playing = requestAnimationFrame(tick);
-    };
-    playing = requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   };
 
-  q("[data-play]").addEventListener("click", () => (playing ? stop() : play()));
-  seek.addEventListener("input", () => {
-    stop();
-    show();
-  });
-  const modes = [...root.querySelectorAll<HTMLButtonElement>("[data-mode]")];
   modes.forEach((b) =>
     b.addEventListener("click", () => {
-      stop();
-      run = runs[b.dataset.mode!]!;
-      modes.forEach((m) => m.setAttribute("aria-pressed", String(m === b)));
-      build();
-      seek.value = "0";
-      show();
-      play();
+      pick(b.dataset.mode!);
+      if (!still) setPaused(false);
     }),
   );
-  build();
-  seek.value = String(run.still * 1000);
+  q("[data-play]").addEventListener("click", () => {
+    if (still) pick(mode === "free" ? "lock" : "free");
+    else setPaused(!paused);
+  });
+  new IntersectionObserver(([e]) => (seen = e!.isIntersecting), { threshold: 0.2 }).observe(root);
+  pick("free");
+  // Open with the race under way, not on an empty track.
+  if (!still) at = 0.3;
   show();
+  setPaused(paused);
+  requestAnimationFrame(tick);
 }
 document.querySelectorAll<HTMLElement>("[data-race]").forEach(setupRace);
 
@@ -203,13 +205,13 @@ document.querySelectorAll<HTMLElement>("[data-ask]").forEach((root) => {
   });
 });
 
-// ---------- Squares: one per page read, drawn at the same size in both pictures ----------
+// ---------- One dot per page read, drawn at the same size in both pictures ----------
 function drawSquares() {
   document.querySelectorAll<HTMLCanvasElement>("canvas[data-squares]").forEach((canvas) => {
     const n = Number(canvas.dataset.squares);
     const width = canvas.clientWidth;
     if (!width) return;
-    const cell = 5;
+    const cell = 2.5;
     const cols = Math.floor(width / cell);
     const height = Math.ceil(n / cols) * cell;
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -219,7 +221,7 @@ function drawSquares() {
     const ctx = canvas.getContext("2d")!;
     ctx.scale(dpr, dpr);
     ctx.fillStyle = getComputedStyle(canvas).color;
-    for (let i = 0; i < n; i++) ctx.fillRect((i % cols) * cell, Math.floor(i / cols) * cell, cell - 1.5, cell - 1.5);
+    for (let i = 0; i < n; i++) ctx.fillRect((i % cols) * cell, Math.floor(i / cols) * cell, cell - 0.8, cell - 0.8);
   });
 }
 drawSquares();
@@ -229,13 +231,14 @@ new MutationObserver(drawSquares).observe(document.documentElement, { attributeF
 // ---------- Copy ----------
 document.querySelector<HTMLButtonElement>("[data-copy]")?.addEventListener("click", async (e) => {
   const button = e.currentTarget as HTMLButtonElement;
+  const label = button.querySelector("span")!;
   const code = document.querySelector<HTMLElement>("[data-prompt]")!;
   try {
     await navigator.clipboard.writeText(code.textContent ?? "");
-    button.textContent = "Copied";
+    label.textContent = "Copied";
   } catch {
     getSelection()?.selectAllChildren(code);
-    button.textContent = "Selected. Press copy";
+    label.textContent = "Selected. Press copy";
   }
-  setTimeout(() => (button.textContent = "Copy the prompt"), 2500);
+  setTimeout(() => (label.textContent = "Copy the prompt"), 2500);
 });
