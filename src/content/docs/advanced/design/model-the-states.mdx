@@ -106,16 +106,28 @@ Types vanish at runtime. A script, a bug or an agent holding a service key can s
 ```sql
 constraint invoice_shape check (
   case status
-    when 'draft'    then sent_at is null and paid_at is null and voided_at is null
-    when 'sent'     then sent_at is not null and due_at is not null and paid_at is null
+    when 'draft'    then sent_at is null and paid_at is null
+                     and refunded_at is null and voided_at is null
+    when 'sent'     then sent_at is not null and due_at is not null
+                     and paid_at is null and refunded_at is null and voided_at is null
     when 'paid'     then sent_at is not null and paid_at is not null and payment_ref is not null
-    when 'refunded' then paid_at is not null and refunded_at is not null and voided_at is null
-    when 'void'     then voided_at is not null and void_reason is not null and paid_at is null
+                     and refunded_at is null and voided_at is null
+    when 'refunded' then paid_at is not null and payment_ref is not null
+                     and refunded_at is not null and voided_at is null
+    when 'void'     then voided_at is not null and void_reason is not null
+                     and paid_at is null and refunded_at is null
+    else false
   end
 )
 ```
 
-Each status lists the columns that must be filled and those that must be empty. Moves between states live in a small table, checked by a trigger, because a `check` sees only the new row:
+Each status lists the columns that must be filled and those that must be empty.
+
+:::caution[A check passes when it isn't sure]
+Postgres only refuses a row when the check is false. A `case` with no match gives `NULL`, and `NULL` passes. That's why `else false` is there. Leave out one `voided_at is null` and a paid invoice can be void too.
+:::
+
+Moves between states live in a small table, checked by a trigger, because a `check` sees only the new row:
 
 ```sql
 insert into invoice_transitions values

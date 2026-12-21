@@ -109,7 +109,9 @@ The `update ... where spent + cost <= limit` is the whole trick. Under Postgres'
   note="40 parallel connections, each asking for $0.10, on Postgres 17."
 />
 
-If the model call throws, keep the full reservation until you decide otherwise. That fails closed. After a good call, settle: in our run, reserving 100,000 and paying 40,000 left 940,000 spent.
+If the model call throws, keep the full reservation until you decide otherwise. That fails closed.
+
+After a good call, settle: give back what you didn't use. In our run, ten reservations had used the full 1,000,000. One call really cost 40,000 of its 100,000, so settling it brought the total down to 940,000.
 
 ## Count cost per solved ticket
 

@@ -67,7 +67,7 @@ Every time column is `timestamptz`. Never plain `timestamp`.
 - Imports from systems that send local times need converting.
 
 ## Guard
-deny \.sql$ ^\s*\w+\s+timestamp\b(?!\s+with\s+time\s+zone) :: Use timestamptz, not timestamp
+deny \.sql$ ^(?!\s*--).*\w\s+timestamp\b(?!(\(\d\))?\s+with\s+time\s+zone) :: Use timestamptz, not timestamp
 ```
 
 Three habits help a reader with no memory:
@@ -108,17 +108,17 @@ for (const path of walk(".")) {
 }
 ```
 
-The rest of the script covers the other rules. We ran each case on a scratch repo:
+Build each pattern with the `i` flag, or `TIMESTAMP` in capitals slips through. The rest of the script covers the other rules. We ran each case on a scratch repo:
 
 | What changed | Result |
 |---|---|
-| A migration adds `joined_at timestamp` | Fails, names the ADR |
+| A migration adds `joined_at timestamp`, in any case | Fails, names the ADR |
 | Someone edits an accepted record's text | Fails: write a new one instead |
 | A record is deleted | Fails: records are never deleted |
 | A comment still says `ADR-0006` after it's superseded | Fails: update the comment |
 | 0009 supersedes 0006, but 0006 isn't marked | Fails: the records disagree |
 
-The error text is the useful part. Birgitta Boeckeler's advice for [harness linters](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html) applies: write the message for a model that will read it and correct itself.
+The error text is the useful part. Birgitta Böckeler's advice for [harness linters](https://martinfowler.com/articles/exploring-gen-ai/harness-engineering.html) applies: write the message for a model that will read it and correct itself.
 
 ## What a regex can't protect
 

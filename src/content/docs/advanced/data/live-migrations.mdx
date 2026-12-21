@@ -106,7 +106,8 @@ alter table invoices add column total_cents bigint;
 
 create function sync_cents() returns trigger language plpgsql as $$
 begin
-  if new.total_cents is null then
+  -- an update to total always wins; an insert keeps cents if the new code sent them
+  if tg_op = 'UPDATE' or new.total_cents is null then
     new.total_cents := round(new.total * 100);
   end if;
   return new;
@@ -115,6 +116,10 @@ end $$;
 create trigger sync before insert or update of total on invoices
   for each row execute function sync_cents();
 ```
+
+:::caution[The version agents write goes stale]
+They check only `new.total_cents is null`. After the backfill nothing is null, so when old code changes a total from 10 to 25, the cents stay at 1000. No error, just wrong money.
+:::
 
 Every step is safe to stop at. Only step 6 can't be undone, so it gets its own migration, a day later. For a new table, or a column nobody reads yet, a plain migration is fine.
 

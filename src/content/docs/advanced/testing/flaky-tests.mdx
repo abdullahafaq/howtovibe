@@ -127,10 +127,13 @@ In our two-test example, 8 of 20 seeds failed.
 A test builds "tomorrow at 09:00" and expects it to be bookable more than 24 hours ahead. At 08:00 it passes. At 10:00 it fails, because tomorrow 09:00 is under 24 hours away. The test was right about a rule nobody wrote down. Pass the clock in:
 
 ```ts
+const HOUR = 60 * 60 * 1000;
+
 export function isBookableAt(slotStart: Date, now: Date): boolean {
   return slotStart.getTime() - now.getTime() > 24 * HOUR;
 }
 
+const slot = new Date("2026-12-22T09:00:00");
 expect(isBookableAt(slot, new Date("2026-12-21T09:00:00"))).toBe(false); // exactly 24h left
 ```
 
