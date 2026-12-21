@@ -2,7 +2,7 @@
 
 All notable changes to howtovibe are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 0.7.0 (unreleased)
+## 0.7.0 (2026-12-21)
 
 - A second course, howtovibe advanced, at /advanced/: its own home page, sidebar and look, with standalone lessons on design, agent harnesses, data under pressure, failure, testing, AI engineering, security and running systems.
 - Advanced lessons are built to be played with: step-by-step replays with a broken and a fixed version, click-the-buggy-line games, sorting games, guess-first questions, sliders and sourced true stories. Each one opens with a three-line short version.
