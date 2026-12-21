@@ -46,6 +46,7 @@
 .top__inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: min(100% - 2 * var(--pad), 76rem); margin-inline: auto; height: 4rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; color: var(--sl-color-white) !important; }
 .brand img { border-radius: 8px; }
+.brand em { font-style: normal; font-weight: 500; font-size: 0.95rem; letter-spacing: 0; color: var(--sl-color-accent); }
 .top__nav { display: flex; align-items: center; gap: clamp(0.8rem, 2vw, 1.75rem); font-weight: 500; font-size: 0.95rem; }
 .top__nav > a:not(.btn) { text-decoration: none; color: var(--sl-color-gray-2); }
 .top__nav > a:not(.btn):hover { color: var(--sl-color-white); }

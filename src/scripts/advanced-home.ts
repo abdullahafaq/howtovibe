@@ -3,7 +3,14 @@ import { dotField } from "./dots";
 
 const PALETTE = ["#38bdf8", "#6c8cff", "#a78bfa", "#f472b6"];
 document.querySelectorAll<HTMLCanvasElement>("canvas[data-dots]").forEach((c) =>
-  dotField(c, c.dataset.dots === "word" ? { gap: 9, mode: "word", text: "advanced", palette: PALETTE } : { gap: 7, mode: "dither", palette: PALETTE }),
+  dotField(
+    c,
+    c.dataset.dots === "word"
+      ? { gap: 9, mode: "word", text: "advanced", palette: PALETTE }
+      : c.dataset.dots === "field"
+        ? { gap: 14, mode: "field", palette: PALETTE }
+        : { gap: 7, mode: "dither", palette: PALETTE },
+  ),
 );
 
 // ---------- Race ----------
@@ -182,27 +189,143 @@ function setupRace(root: HTMLElement) {
 }
 document.querySelectorAll<HTMLElement>("[data-race]").forEach(setupRace);
 
-// ---------- Problem tabs ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------- Problem tabs: move on by themselves until someone picks one ----------
 document.querySelectorAll<HTMLElement>("[data-ask]").forEach((root) => {
   const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
-  const pick = (tab: HTMLButtonElement, focus = false) => {
-    for (const t of tabs) {
-      const on = t === tab;
+  let current = 0;
+  let auto = !calm;
+  let seen = false;
+  const pick = (i: number, focus = false) => {
+    current = (i + tabs.length) % tabs.length;
+    tabs.forEach((t, n) => {
+      const on = n === current;
       t.setAttribute("aria-selected", String(on));
       t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")!)!.hidden = !on;
-    }
-    if (focus) tab.focus();
+      const panel = document.getElementById(t.getAttribute("aria-controls")!)!;
+      panel.hidden = !on;
+      panel.classList.toggle("is-in", on && !calm);
+    });
+    if (focus) tabs[current]!.focus();
   };
+  const stop = () => (auto = false);
   tabs.forEach((tab, i) => {
-    tab.addEventListener("click", () => pick(tab));
+    tab.addEventListener("click", () => (stop(), pick(i)));
     tab.addEventListener("keydown", (e) => {
       const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
       if (to === undefined) return;
       e.preventDefault();
-      pick(tabs[(to + tabs.length) % tabs.length]!, true);
+      stop();
+      pick(to, true);
     });
   });
+  root.addEventListener("focusin", stop);
+  root.addEventListener("pointerenter", stop);
+  new IntersectionObserver(
+    ([e]) => {
+      if (e!.isIntersecting && !seen) pick(current);
+      seen = e!.isIntersecting;
+    },
+    { threshold: 0.35 },
+  ).observe(root);
+  setInterval(() => seen && auto && !document.hidden && pick(current + 1), 5500);
+});
+
+// ---------- The road: a line through every stop, with a light driving along it ----------
+document.querySelectorAll<HTMLElement>("[data-road]").forEach((road) => {
+  const svg = road.querySelector("svg")!;
+  const stops = [...road.querySelectorAll<HTMLElement>(".stop")];
+  const dots = stops.map((s) => s.querySelector<HTMLElement>("[data-dot]")!);
+  const make = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string>) => {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    return el;
+  };
+  let whole: SVGPathElement;
+  let light: SVGGElement;
+  let reach: number[] = []; // how far along the line each stop is
+  let total = 0;
+  let gone = 0;
+  let next = 0;
+  let seen = false;
+  let last = 0;
+
+  const draw = () => {
+    const box = road.getBoundingClientRect();
+    const at = dots.map((d) => {
+      const r = d.parentElement!.getBoundingClientRect();
+      // offset, not the dot's own box, so a hovered (scaled) dot doesn't bend the line
+      return { x: r.left - box.left + d.offsetLeft - d.parentElement!.offsetLeft + d.offsetWidth / 2, y: r.top - box.top + d.offsetTop - d.parentElement!.offsetTop + d.offsetHeight / 2 };
+    });
+    svg.replaceChildren();
+    whole = make("path", { fill: "none" });
+    let all = `M${at[0]!.x} ${at[0]!.y}`;
+    reach = [0];
+    for (let i = 1; i < at.length; i++) {
+      const a = at[i - 1]!;
+      const b = at[i]!;
+      const turn = Math.abs(a.y - b.y) > 4 && Math.abs(a.x - b.x) < 4 && at[0]!.x !== at[1]!.x;
+      // Swing just past the edge, so the bend clears the title under the last stop. A curve like
+      // this reaches three quarters of the way to its control points.
+      const right = a.x > box.width / 2;
+      const swing = (((right ? box.width - a.x : a.x) + 5) / 0.75) * (right ? 1 : -1);
+      const d = turn
+        ? `C${a.x + swing} ${a.y} ${b.x + swing} ${b.y} ${b.x} ${b.y}`
+        : `L${b.x} ${b.y}`;
+      const color = stops[i - 1]!.dataset.color!;
+      const start = `M${a.x} ${a.y}`;
+      svg.append(make("path", { d: start + d, fill: "none", stroke: color, "stroke-width": "14", "stroke-linecap": "round", opacity: "0.16" }));
+      svg.append(make("path", { d: start + d, fill: "none", stroke: color, "stroke-width": "4", "stroke-linecap": "round" }));
+      all += d;
+      whole.setAttribute("d", all);
+      reach.push(whole.getTotalLength());
+    }
+    total = reach.at(-1)!;
+    light = make("g", {});
+    light.append(make("circle", { r: "15", fill: "currentColor", opacity: "0.16" }), make("circle", { r: "8", fill: "currentColor", opacity: "0.35" }), make("circle", { r: "4.5", fill: "currentColor" }));
+    if (!calm) svg.append(light);
+    next = reach.findIndex((r) => r >= gone);
+  };
+  const drive = (now: number) => {
+    const dt = Math.min(64, now - last);
+    last = now;
+    if (seen && total) {
+      gone += (dt / 1000) * 210;
+      if (gone > total) {
+        gone = 0;
+        next = 0;
+      }
+      const p = whole.getPointAtLength(gone);
+      light.setAttribute("transform", `translate(${p.x} ${p.y})`);
+      if (next < reach.length && gone >= reach[next]!) {
+        const dot = dots[next]!;
+        dot.classList.remove("is-hot");
+        void dot.offsetWidth;
+        dot.classList.add("is-hot");
+        next++;
+      }
+    }
+    requestAnimationFrame(drive);
+  };
+  draw();
+  document.fonts?.ready.then(draw);
+  new ResizeObserver(draw).observe(road);
+  new IntersectionObserver(([e]) => (seen = e!.isIntersecting)).observe(road);
+  if (!calm) requestAnimationFrame(drive);
+});
+
+// ---------- Sample agent session: one line at a time, then again ----------
+document.querySelectorAll<HTMLElement>("[data-session]").forEach((body) => {
+  if (calm) return;
+  const lines = [...body.children] as HTMLElement[];
+  const play = () => {
+    lines.forEach((l) => l.classList.remove("is-in"));
+    lines.forEach((l, i) => setTimeout(() => l.classList.add("is-in"), 300 + i * 850));
+    setTimeout(play, 300 + lines.length * 850 + 6000);
+  };
+  body.classList.add("is-animated");
+  play();
 });
 
 // ---------- One dot per page read, drawn at the same size in both pictures ----------

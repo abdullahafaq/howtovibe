@@ -1,5 +1,4 @@
 /* Home page of the advanced course. Shared parts (header, buttons, tiles, footer) come from home.css. */
-.adv .brand em { font-style: normal; font-weight: 500; font-size: 0.95rem; letter-spacing: 0; color: var(--sl-color-accent); }
 @media (max-width: 40rem) { .adv .adv-hide { display: none; } }
 @media (max-width: 26rem) { .adv .top__gh { display: none; } }
 
@@ -12,8 +11,8 @@
     radial-gradient(26rem 20rem at 77% 66%, color-mix(in oklab, var(--glow-d) 14%, transparent), transparent 70%); }
 .ahero__in { display: grid; justify-items: center; text-align: center; gap: 1.15rem; }
 .ahero h1 { font-size: clamp(2.7rem, 1.5rem + 4.6vw, 5rem); line-height: 1; font-weight: 700; letter-spacing: -0.05em; color: var(--sl-color-white); }
-.ahero h1 span { background: linear-gradient(95deg, var(--glow-a), var(--glow-b) 35%, var(--glow-c) 65%, var(--glow-d)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-inline: 0.06em; margin-inline: -0.06em; }
-:root[data-theme="light"] .ahero h1 span { background-image: linear-gradient(95deg, #0b7fc0, #4361d8 35%, #7a55d6 65%, #c93a83); }
+.grad { background: linear-gradient(95deg, var(--glow-a), var(--glow-b) 35%, var(--glow-c) 65%, var(--glow-d)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-inline: 0.06em; margin-inline: -0.06em; }
+:root[data-theme="light"] .grad { background-image: linear-gradient(95deg, #0b7fc0, #4361d8 35%, #7a55d6 65%, #c93a83); }
 .ahero .hero__lede { max-width: 38rem; }
 .ahero .hero__actions { justify-content: center; }
 .ahero__stage { width: min(100%, 60rem); margin-top: clamp(1.5rem, 3vw, 2.6rem); }
@@ -85,34 +84,112 @@
 .viz--curve .line { fill: none; stroke: var(--hue); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .viz--curve .fill { fill: color-mix(in oklab, var(--hue) 16%, transparent); }
 
+.adv .btn { border: 1px solid transparent; font-family: inherit; cursor: pointer; }
+.adv .btn--ghost { border-color: var(--line); }
+
 /* ---------- Same problem, better answer ---------- */
-.ask__panel:not([hidden]) { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); min-height: 17rem; }
-.ask__panel > div { display: grid; align-content: start; gap: 0.9rem; padding: clamp(1.4rem, 3vw, 2.2rem); }
-.ask__k { display: flex; align-items: center; gap: 0.5rem; font-weight: 650; font-size: 0.95rem; }
-.ask__quick .ask__k { color: var(--hv-bad); }
-.ask__deep .ask__k { color: var(--hv-good); }
-.ask__quick > p:last-child { font-size: 1.25rem; line-height: 1.4; color: var(--sl-color-gray-3); }
-.ask__deep { border-inline-start: 1px solid var(--line); background: var(--card-2); }
-.ask__deep > p:not(.ask__k) { font-size: clamp(1.2rem, 1rem + 0.8vw, 1.5rem); line-height: 1.42; letter-spacing: -0.01em; font-weight: 550; color: var(--sl-color-white); text-wrap: pretty; }
-.ask__deep .textlink { margin-top: 0; justify-self: start; }
-@media (max-width: 48rem) { .ask__panel:not([hidden]) { grid-template-columns: minmax(0, 1fr); } .ask__deep { border-inline-start: 0; border-top: 1px solid var(--line); } }
+.ask, .route, .live { position: relative; isolation: isolate; overflow: hidden; }
+.ask { padding-block: clamp(3rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem); }
+.ask h2, .route h2, .live h2, .fin h2 { font-size: clamp(2.2rem, 1.2rem + 3.4vw, 4rem); line-height: 1.02; letter-spacing: -0.045em; font-weight: 700; }
+.ask__head { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1.5rem clamp(2rem, 5vw, 5rem); align-items: end; margin-bottom: 1.75rem; }
+.ask__tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ask__tabs button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--sl-color-gray-2); font: inherit; font-size: 0.98rem; font-weight: 600; cursor: pointer; transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease; }
+.ask__tabs button span { display: inline-flex; font-size: 1.1rem; color: var(--hue-ink); }
+.ask__tabs button:hover { border-color: var(--hue); color: var(--sl-color-white); }
+.ask__tabs button[aria-selected="true"] { border-color: var(--hue); background: color-mix(in oklab, var(--hue) 26%, var(--card)); color: var(--sl-color-white); }
+.paths:not([hidden]) { position: relative; display: grid; gap: clamp(1.5rem, 3vw, 2.25rem); justify-items: stretch; padding: clamp(1.4rem, 3.2vw, 2.75rem); border-radius: 28px; border: 1px solid color-mix(in oklab, var(--hue) 40%, var(--line));
+  background: radial-gradient(70% 120% at 100% 100%, color-mix(in oklab, var(--hue) 30%, transparent), transparent 70%), radial-gradient(50% 90% at 0% 0%, color-mix(in oklab, var(--hue) 14%, transparent), transparent 70%), var(--card); }
+.path h3 { margin-bottom: 0.9rem !important; font-size: 1.05rem !important; }
+.path--bad { --t: var(--hv-bad); }
+.path--good { --t: var(--hv-good); }
+.path--bad h3 { color: var(--hv-bad); }
+.path--good h3 { color: var(--hv-good); }
+.path ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3.5rem); list-style: none; margin: 0; padding: 0; }
+.path li { position: relative; display: flex; align-items: center; gap: 0.8rem; min-height: 5rem; padding: 0.9rem 1.1rem; border-radius: 16px; background: color-mix(in oklab, var(--sl-color-black) 72%, transparent); border: 1px solid var(--line); font-size: clamp(1.02rem, 0.9rem + 0.4vw, 1.22rem); line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--sl-color-white); }
+.path li:last-child { background: color-mix(in oklab, var(--t) 17%, var(--sl-color-black)); border-color: color-mix(in oklab, var(--t) 55%, transparent); }
+.path__n { flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; font-size: 0.95rem; font-weight: 700; color: var(--sl-color-gray-2); background: var(--card-2); }
+.path li:last-child .path__n { color: var(--sl-color-black); background: var(--t); font-size: 1.05rem; }
+/* The moving line between two steps. */
+.path li + li::before { content: ""; position: absolute; top: 50%; right: 100%; width: clamp(1.5rem, 4vw, 3.5rem); height: 2px; background: repeating-linear-gradient(90deg, var(--t) 0 7px, transparent 7px 13px) 0 0 / 13px 2px; animation: march 700ms linear infinite; }
+@keyframes march { to { background-position-x: 13px; } }
+.paths.is-in li { animation: arrive 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--d) * 230ms); }
+@keyframes arrive { from { opacity: 0; transform: translateX(-14px); } }
+.paths .textlink { margin-top: 0; justify-self: start; }
+@media (max-width: 56rem) {
+  .ask__head { grid-template-columns: minmax(0, 1fr); }
+  .path ol { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }
+  .path li { min-height: 3.8rem; }
+  .path li + li::before { top: auto; bottom: 100%; right: auto; left: 2rem; width: 2px; height: 1.4rem; background: repeating-linear-gradient(var(--t) 0 5px, transparent 5px 9px); animation: none; }
+}
+@media (max-width: 40rem) { .ask__tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad); scrollbar-width: none; } .ask__tabs button { flex: none; } }
 
-/* ---------- Chapters ---------- */
-#lessons { scroll-margin-top: 4rem; }
-.chs { columns: 3 20rem; column-gap: 1rem; }
-.ch { position: relative; break-inside: avoid; margin-bottom: 1rem; padding: 1.25rem 0.75rem 0.75rem; border-radius: 20px; border: 1px solid var(--line); background: linear-gradient(180deg, color-mix(in oklab, var(--hue) 13%, var(--card)), var(--card) 8.5rem); }
-.ch__top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.85rem; padding: 0 0.6rem 0.9rem; }
-.ch__icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; font-size: 1.25rem; color: var(--hue-ink); background: color-mix(in oklab, var(--hue) 20%, transparent); }
-.ch__top p { margin-top: 0.15rem; font-size: 0.93rem; line-height: 1.45; color: var(--sl-color-gray-2); }
-.ch ol { list-style: none; margin: 0; padding: 0; }
-.ch li a { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.6rem; padding: 0.45rem 0.6rem; border-radius: 10px; font-weight: 550; line-height: 1.35; text-decoration: none; color: var(--sl-color-gray-1); }
-.ch li a:hover { background: color-mix(in oklab, var(--hue) 14%, transparent); color: var(--sl-color-white); }
-.ch li .hv-icon { flex: none; color: var(--hue-ink); opacity: 0; transform: translateX(-4px); transition: opacity 150ms ease, transform 150ms ease; }
-.ch li a:is(:hover, :focus-visible) .hv-icon { opacity: 1; transform: none; }
+/* ---------- The road: every lesson on one line ---------- */
+.route { padding-block: clamp(4rem, 8vw, 7rem); scroll-margin-top: 3rem; }
+.route::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background:
+  radial-gradient(40rem 26rem at 8% 26%, color-mix(in oklab, #3b82f6 17%, transparent), transparent 70%),
+  radial-gradient(40rem 28rem at 96% 44%, color-mix(in oklab, #db4b9a 14%, transparent), transparent 70%),
+  radial-gradient(44rem 28rem at 14% 78%, color-mix(in oklab, #8b5cf6 16%, transparent), transparent 70%),
+  radial-gradient(36rem 24rem at 92% 92%, color-mix(in oklab, #12a594 15%, transparent), transparent 70%); }
+.route__head { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 1rem clamp(2rem, 5vw, 5rem); align-items: end; margin-bottom: clamp(2rem, 4vw, 3.25rem); }
+.route__head p { max-width: 32rem; font-size: 1.15rem; color: var(--sl-color-gray-2); text-wrap: pretty; }
+.road { position: relative; }
+.road > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; color: var(--sl-color-white); }
+.road ol { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.stop { position: relative; grid-row: var(--row); grid-column: var(--col); min-height: 10.4rem; padding: 0 0.6rem; }
+.stop__ch { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 0.4rem; height: 1.9rem; font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; color: var(--hue-ink); }
+.stop__ch .hv-icon { font-size: 1.1rem; }
+.stop a { display: grid; justify-items: center; gap: 0.75rem; padding-top: 2.45rem; text-align: center; text-decoration: none; border-radius: 16px; }
+.stop__dot { position: relative; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 4px solid var(--hue); background: var(--sl-color-black); box-shadow: 0 0 0 6px var(--sl-color-black); transition: transform 200ms ease, background-color 200ms ease; }
+.stop__ch + a .stop__dot { background: var(--hue); }
+.stop__dot.is-hot { animation: ping 900ms ease-out; }
+@keyframes ping { 0% { box-shadow: 0 0 0 6px var(--sl-color-black), 0 0 0 6px var(--hue); } 100% { box-shadow: 0 0 0 6px var(--sl-color-black), 0 0 0 22px transparent; } }
+.stop__t { max-width: 11rem; font-size: 1.02rem; font-weight: 600; line-height: 1.28; letter-spacing: -0.01em; color: var(--sl-color-gray-1); text-wrap: balance; transition: color 150ms ease; }
+.stop a:is(:hover, :focus-visible) .stop__t { color: var(--hue-ink); }
+.stop a:is(:hover, :focus-visible) .stop__dot { transform: scale(1.3); background: var(--hue); }
+.stop__more { position: absolute; z-index: 5; top: 8.4rem; left: 50%; width: 17rem; padding: 0.85rem 1rem; border-radius: 14px; border: 1px solid color-mix(in oklab, var(--hue) 55%, var(--line)); background: color-mix(in oklab, var(--hue) 14%, var(--card)); font-size: 0.93rem; line-height: 1.45; color: var(--sl-color-gray-1); box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.6); opacity: 0; visibility: hidden; transform: translate(-50%, -6px); transition: opacity 150ms ease, transform 150ms ease, visibility 150ms; pointer-events: none; }
+.stop:hover .stop__more, .stop:focus-within .stop__more { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.stop:is(:hover, :focus-within) { z-index: 6; }
+@media (min-width: 62.01rem) {
+  /* Leave room for the bends at both ends. */
+  .stop:is([style*="--col:1;"], [style*="--col:6;"]) .stop__t { max-width: 8.4rem; }
+  .stop[style*="--col:1;"] .stop__more { left: 0; transform: none; }
+  .stop[style*="--col:6;"] .stop__more { left: auto; right: 0; transform: none; }
+}
+@media (max-width: 62rem) {
+  .route__head { grid-template-columns: minmax(0, 1fr); }
+  .road ol { grid-template-columns: minmax(0, 1fr); }
+  .stop { grid-row: auto; grid-column: 1; min-height: 0; padding: 0; }
+  .stop__ch { position: static; justify-content: flex-start; height: auto; padding: 1.5rem 0 0.5rem 3rem; font-size: 1.15rem; }
+  .stop:first-child .stop__ch { padding-top: 0; }
+  .stop a { grid-template-columns: 1.6rem minmax(0, 1fr); align-items: center; justify-items: start; gap: 1.4rem; padding: 0; min-height: 3rem; text-align: start; }
+  .stop__t { max-width: none; font-size: 1.08rem; }
+  .stop__more { display: none; }
+}
 
-/* ---------- Agent ---------- */
-.agentwin pre { margin: 0; padding: clamp(1.1rem, 2.5vw, 1.6rem); }
-.agentwin code { font-size: 0.92rem; line-height: 1.7; color: var(--sl-color-gray-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* ---------- Agent on your code ---------- */
+.live { padding-block: clamp(4rem, 8vw, 7rem); }
+.live__grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 3rem clamp(3rem, 7vw, 7rem); align-items: center; }
+.live__copy { display: grid; gap: 1.3rem; justify-items: start; }
+.live__copy h2 { font-size: clamp(2.1rem, 1.2rem + 2.7vw, 3.4rem); }
+.live__copy > p { font-size: 1.15rem; color: var(--sl-color-gray-2); text-wrap: pretty; }
+.live details { width: 100%; }
+.live summary { width: fit-content; min-height: 2.5rem; display: flex; align-items: center; font-weight: 600; color: var(--sl-color-gray-2); cursor: pointer; }
+.live summary:hover { color: var(--sl-color-white); }
+.live pre { margin: 0.4rem 0 0; padding: 1rem 1.1rem; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+.live pre code { font-size: 0.88rem; line-height: 1.6; color: var(--sl-color-gray-1); white-space: pre-wrap; overflow-wrap: anywhere; }
+.live .session__body { min-height: 21rem; gap: 0.85rem; font-size: 1rem; }
+@media (max-width: 60rem) { .live__grid { grid-template-columns: minmax(0, 1fr); } .live .session__body { min-height: 0; } }
+
+/* ---------- Finale ---------- */
+.fin { position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(6rem, 13vw, 11rem); text-align: center;
+  background: radial-gradient(50% 70% at 50% 100%, color-mix(in oklab, var(--glow-b) 38%, transparent), transparent 75%), radial-gradient(34% 60% at 18% 100%, color-mix(in oklab, var(--glow-a) 28%, transparent), transparent 75%), radial-gradient(34% 60% at 82% 100%, color-mix(in oklab, var(--glow-d) 26%, transparent), transparent 75%); }
+.fin canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; mask-image: linear-gradient(transparent, #000 60%); -webkit-mask-image: linear-gradient(transparent, #000 60%); }
+.fin .wrap { display: grid; justify-items: center; gap: 1.2rem; }
+.fin h2 { font-size: clamp(2.5rem, 1.2rem + 5.4vw, 5.4rem); }
+.fin p { font-size: 1.15rem; color: var(--sl-color-gray-2); }
+.fin .hero__actions { justify-content: center; }
+
+@media (prefers-reduced-motion: reduce) { .path li, .path li + li::before, .stop__dot { animation: none !important; } }
 
 @media (max-width: 40rem) {
   .race__stage { --end: 4.3rem; }

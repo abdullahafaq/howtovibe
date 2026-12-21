@@ -56,7 +56,7 @@
 [data-hue="adv-next"] { --hue: #8a8f98; }
 
 /* ---------- Which course am I in ---------- */
-.hv-edition { margin-inline-start: 0.55rem; font-size: 0.95rem; font-weight: 500; color: var(--sl-color-accent); text-decoration: none; align-self: center; }
+.hv-edition { margin-inline-start: 0.55rem; font-size: 0.95rem; font-weight: 500; letter-spacing: 0; color: var(--sl-color-accent); text-decoration: none; align-self: center; }
 .title-wrapper { display: flex; align-items: center; }
 @media (max-width: 24rem) { .hv-edition { display: none; } }
 

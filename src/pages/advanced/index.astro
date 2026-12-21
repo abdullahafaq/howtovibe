@@ -26,14 +26,14 @@ const first = `/${chapters[0]?.lessons[0]?.id ?? "advanced"}/`;
 const title = "howtovibe advanced | Build systems people can depend on";
 const description = `The advanced course for people who already ship with AI agents: ${count} lessons on races, failure, evals, security and running what you build.`;
 
-// The same problem, answered twice.
+// The same problem, answered twice: what each answer leads to.
 const answers = [
-  { q: "The page got slow.", quick: "Add a cache.", deep: "Read the query plan first. This one read 7,146 pages of data to show 20 rows. One index made it 23, and there is no stale cache to explain later.", to: "data/query-plans", lesson: "Query plans" },
-  { q: "An email went out twice.", quick: "Check if it was sent, then send it.", deep: "Two workers can both check at the same moment. Assume every job runs twice, and give it a key that makes the second run harmless.", to: "failure/idempotency", lesson: "Idempotency" },
-  { q: "The agent ignores a rule.", quick: "Write the rule in AGENTS.md again, in capitals.", deep: "Turn it into a lint rule, and write the error message for the agent: what is wrong, and what to do instead. It can skim past a sentence. It can't skim past a red build.", to: "harness/harness-engineering", lesson: "Harness engineering" },
-  { q: "We need to rename a column.", quick: "Rename it and deploy.", deep: "The old code is still running while you deploy. Add the new column, write to both, copy the old rows, switch the reads, and drop the old one next week.", to: "data/live-migrations", lesson: "Live migrations" },
-  { q: "The new prompt feels better.", quick: "Ship it.", deep: "Score both prompts on the same real inputs, several times each. It may have fixed the two you tried and broken five you didn't.", to: "ai/evals", lesson: "Evals" },
-  { q: "The site is down.", quick: "Find the bug.", deep: "Put it back the way it was. Turn the feature off or roll back, and look for the cause once nobody is being hurt.", to: "production/incidents", lesson: "Incidents" },
+  { q: "The page got slow", icon: "gauge", hue: "data", quick: ["Add a cache", "Fast for a day", "Someone sees an old price"], deep: ["Read the query plan", "7,146 pages for 20 rows", "One index. Now it's 23"], to: "data/query-plans", lesson: "Reading query plans" },
+  { q: "An email went out twice", icon: "mail", hue: "failure", quick: ["Check if it was sent", "Two workers check at once", "Two emails, again"], deep: ["Give the job a key", "It runs twice anyway", "The second run does nothing"], to: "failure/idempotency", lesson: "Idempotency" },
+  { q: "The agent ignores a rule", icon: "bot", hue: "harness", quick: ["Write it again, in capitals", "Line 240 of a long file", "Skimmed. Broken again"], deep: ["Make it a lint rule", "The build goes red", "The error says how to fix it"], to: "harness/harness-engineering", lesson: "Fix the environment, not the prompt" },
+  { q: "Rename a column", icon: "database", hue: "production", quick: ["Rename it and deploy", "Old code is still running", "Every request fails"], deep: ["Add the new column", "Write to both, copy the rest", "Switch, then drop it next week"], to: "data/live-migrations", lesson: "Migrations on a live database" },
+  { q: "The new prompt feels better", icon: "sparkles", hue: "ai", quick: ["Try two examples", "Looks good, ship it", "Five other cases broke"], deep: ["Score both on real inputs", "See what got worse too", "Ship a number, not a feeling"], to: "ai/evals", lesson: "Evals" },
+  { q: "The site is down", icon: "siren", hue: "security", quick: ["Go looking for the bug", "Everyone waits while you read", "An hour later, still down"], deep: ["Roll back first", "People are fine in a minute", "Find the bug in peace"], to: "production/incidents", lesson: "Incidents" },
 ];
 
 const agentPrompt = `Read ${SITE_URL}/advanced/llms.txt. It lists the lessons of an advanced engineering course.
@@ -41,6 +41,15 @@ const agentPrompt = `Read ${SITE_URL}/advanced/llms.txt. It lists the lessons of
 Look at this repo, then ask me what worries me most about it. Pick the one lesson that fits, read it, and teach it to me on my own code. Show me where the problem is, or prove that it isn't there.
 
 Don't change any files until I ask.`;
+
+// Every lesson in reading order, six to a row, turning back on itself like a road.
+const PER_ROW = 6;
+const stops = chapters.flatMap((c) => c.lessons.map((lesson, n) => ({ c, lesson, first: n === 0 })));
+const place = (i: number) => {
+  const row = Math.floor(i / PER_ROW);
+  const col = i % PER_ROW;
+  return `--row:${row + 1};--col:${(row % 2 ? PER_ROW - 1 - col : col) + 1};`;
+};
 
 const lessonCount = (dir: string) => chapters.find((c) => c.dir === dir)?.lessons.length ?? 0;
 const kicker = (dir: string) => {
@@ -123,7 +132,7 @@ const jsonLd = {
     <main id="main">
       <section class="ahero">
         <div class="wrap ahero__in">
-          <h1>It works.<br /><span>Now make it hold.</span></h1>
+          <h1>It works.<br /><span class="grad">Now make it hold.</span></h1>
           <p class="hero__lede">The advanced course for people who already ship with AI agents. {count} lessons on what breaks next, and how engineers stop it.</p>
           <div class="hero__actions">
             <a class="btn btn--primary" href={first}>Start reading <Fragment set:html={ui("arrow-right")} /></a>
@@ -263,62 +272,87 @@ const jsonLd = {
         </div>
       </section>
 
-      <section class="band band--alt" aria-labelledby="ask-title">
-        <div class="wrap">
-          <div class="head"><h2 id="ask-title">Same problem. Better answer.</h2></div>
-          <div class="switch" data-ask>
-            <div class="switch__tabs" role="tablist" aria-label="Problems">
+      <section class="ask" aria-labelledby="ask-title">
+        <div class="wrap" data-ask>
+          <div class="ask__head">
+            <h2 id="ask-title">Same problem.<br /><span class="grad">Better answer.</span></h2>
+            <div class="ask__tabs" role="tablist" aria-label="Problems">
               {answers.map((a, i) => (
-                <button type="button" role="tab" id={`ask-${i}`} aria-controls={`say-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{a.q}</button>
+                <button type="button" role="tab" data-hue={`adv-${a.hue}`} id={`ask-${i}`} aria-controls={`say-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}><span set:html={ui(a.icon)} />{a.q}</button>
               ))}
             </div>
-            {answers.map((a, i) => (
-              <div class="ask__panel" role="tabpanel" id={`say-${i}`} aria-labelledby={`ask-${i}`} hidden={i !== 0}>
-                <div class="ask__quick"><p class="ask__k">{<Fragment set:html={ui("x")} />} The quick answer</p><p>{a.quick}</p></div>
-                <div class="ask__deep"><p class="ask__k">{<Fragment set:html={ui("check")} />} The answer that holds</p><p>{a.deep}</p><a class="textlink" href={`/advanced/${a.to}/`}>{a.lesson} <Fragment set:html={ui("arrow-right")} /></a></div>
-              </div>
-            ))}
           </div>
+          {answers.map((a, i) => (
+            <div class="paths" role="tabpanel" data-hue={`adv-${a.hue}`} id={`say-${i}`} aria-labelledby={`ask-${i}`} hidden={i !== 0}>
+              {[{ kind: "bad", name: "The quick answer", steps: a.quick, end: "x" }, { kind: "good", name: "The answer that holds", steps: a.deep, end: "check" }].map((p, row) => (
+                <div class:list={["path", `path--${p.kind}`]}>
+                  <h3>{p.name}</h3>
+                  <ol>
+                    {p.steps.map((step, n) => (
+                      <li style={`--d:${row * 3 + n}`}><span class="path__n">{n === 2 ? <Fragment set:html={ui(p.end)} /> : n + 1}</span><span>{step}</span></li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+              <a class="textlink" href={`/advanced/${a.to}/`}>{a.lesson} <Fragment set:html={ui("arrow-right")} /></a>
+            </div>
+          ))}
         </div>
       </section>
 
-      <section class="band" id="lessons" aria-labelledby="lessons-title">
+      <section class="route" id="lessons" aria-labelledby="lessons-title">
         <div class="wrap">
-          <div class="head">
-            <h2 id="lessons-title">All {count} lessons.</h2>
-            <p>Each one stands alone. Read them in order, or go straight to what hurts.</p>
+          <div class="route__head">
+            <h2 id="lessons-title">{count} stops.<br /><span class="grad">One road.</span></h2>
+            <p>Every lesson stands alone, so get on wherever it hurts. Or start at the top and follow the line.</p>
           </div>
-          <div class="chs">
-            {chapters.map((c) => (
-              <section class="ch" data-hue={`adv-${c.dir}`} aria-labelledby={`ch-${c.dir}`}>
-                <div class="ch__top"><span class="ch__icon" set:html={ui(c.icon)} /><div><h3 id={`ch-${c.dir}`}>{c.label}</h3><p>{c.blurb}</p></div></div>
-                <ol>
-                  {c.lessons.map((l) => <li><a href={`/${l.id}/`} title={l.data.description}>{l.data.title}<Fragment set:html={ui("arrow-right")} /></a></li>)}
-                </ol>
-              </section>
-            ))}
+          <div class="road" data-road>
+            <svg aria-hidden="true"></svg>
+            <ol>
+              {stops.map(({ c, lesson, first: isFirst }, i) => (
+                <li class="stop" data-hue={`adv-${c.dir}`} data-color={c.hue} style={place(i)}>
+                  {isFirst && <span class="stop__ch"><Fragment set:html={ui(c.icon)} />{c.label}</span>}
+                  <a href={`/${lesson.id}/`}><i class="stop__dot" data-dot></i><span class="stop__t">{lesson.data.title}</span></a>
+                  <span class="stop__more" aria-hidden="true">{lesson.data.description}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
 
-      <section class="band band--alt" aria-labelledby="agent-title">
-        <div class="wrap split">
-          <div class="head head--tight">
-            <h2 id="agent-title">Or let your agent teach it, on your code.</h2>
-            <p>Every lesson is also plain Markdown. Paste this into Claude Code, Codex or whatever you use, inside your own project.</p>
+      <section class="live" aria-labelledby="agent-title">
+        <div class="wrap live__grid">
+          <div class="live__copy">
+            <h2 id="agent-title">Let your agent teach it.<br /><span class="grad">On your code.</span></h2>
+            <p>Paste one prompt into Claude Code, Codex or whatever you use. It reads the course, looks at your project and finds the lesson you need today.</p>
             <button type="button" class="btn btn--primary" data-copy><Fragment set:html={ui("copy")} /><span>Copy the prompt</span></button>
+            <details><summary>Read it first</summary><pre tabindex="0"><code data-prompt>{agentPrompt}</code></pre></details>
           </div>
-          <div class="session agentwin">
-            <div class="session__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="session__title">your project</span></div>
-            <pre tabindex="0"><code data-prompt>{agentPrompt}</code></pre>
+          <div class="session-wrap">
+            <canvas class="session__dither" aria-hidden="true" data-dots="dither"></canvas>
+            <figure class="session" aria-label="Sample session: an agent finds a race condition in a project">
+              <div class="session__bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="session__title">your project</span><span class="session__live">sample</span></div>
+              <ul class="session__body" data-session>
+                <li class="ln"><span class="who who--agent">agent</span><span>What worries you most about this app?</span></li>
+                <li class="ln"><span class="who">you</span><span>Two people booking the same slot.</span></li>
+                <li class="ln"><span class="ic" set:html={ui("book-open")} /><span>Reading <code>data/race-conditions</code></span></li>
+                <li class="ln"><span class="ic" set:html={ui("search")} /><span><code>bookings.ts:41</code> counts first, then inserts</span></li>
+                <li class="ln"><span class="ic" set:html={ui("flask-conical")} /><span>8 bookings at once, limit of 2</span><span class="diff"><em class="del">7 saved</em></span></li>
+                <li class="ln"><span class="ic" set:html={ui("lock")} /><span>Lock the row first, run it again</span><span class="diff"><em class="add">2 saved</em></span></li>
+                <li class="ln"><span class="who who--agent">agent</span><span>That bug is live right now. Want me to walk you through the fix?</span></li>
+              </ul>
+            </figure>
           </div>
         </div>
+      </section>
+
+      <section class="fin" aria-labelledby="end-title">
+        <canvas aria-hidden="true" data-dots="field"></canvas>
         <div class="wrap">
-          <div class="cta">
-            <h2>Go and break something on purpose.</h2>
-            <p>Free, open source, no sign-up.</p>
-            <a class="btn btn--primary" href={first}>Start reading <Fragment set:html={ui("arrow-right")} /></a>
-          </div>
+          <h2 id="end-title">Go and break something<br /><span class="grad">on purpose.</span></h2>
+          <p>Free, open source, no sign-up.</p>
+          <div class="hero__actions"><a class="btn btn--primary" href={first}>Start reading <Fragment set:html={ui("arrow-right")} /></a><a class="btn btn--ghost" href="/advanced/next/practice/">Give me an exercise</a></div>
         </div>
       </section>
     </main>
