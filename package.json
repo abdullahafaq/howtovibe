@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@fontsource/figtree": "^5.3.1",
-    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
     "satori": "^0.67.1"
   }
 }
